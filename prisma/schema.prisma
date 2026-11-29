@@ -333,6 +333,8 @@ model Contact {
   touches                ContactTouch[]
   /// Comunidades y grupos de WhatsApp a los que se invitó o en los que está.
   whatsAppCommunities    WhatsAppCommunityMember[]
+  /// Regalos (grabaciones, audios, material) enviados a esta persona.
+  giftDeliveries         GiftDelivery[]
 
   /// Columna de búsqueda plegada: nombre, apellido, display, email y teléfono
   /// (con y sin separadores) en minúsculas y sin tildes.
@@ -3026,4 +3028,79 @@ model StaffUiState {
 
   @@id([staffUserId, key])
   @@map("staff_ui_states")
+}
+
+/// Un regalo para quien se registró: grabación, audio, material. NO es
+/// marketing: se entrega algo a quien ya se inscribió (taller, evento gratuito,
+/// diagnóstico, material) o pagó. Se arma a mano cada vez y se envía solo
+/// cuando alguien del equipo lo dispara (sin barrido automático). Ver
+/// `lib/crm/gifts/` y `docs/regalos.md`.
+model GiftSend {
+  id            String    @id @default(cuid())
+  /// Nombre interno («Grabación del taller de noviembre»).
+  title         String
+  /// Mensaje para la persona; admite {nombre} (solo si el nombre es seguro).
+  message       String    @db.Text
+  /// [{ label, url }]
+  links         Json      @default("[]")
+  /// [{ id, kind: image|video|audio|document, filename, mimeType, size, blobUrl, waMediaId?, waMediaAt? }]
+  files         Json      @default("[]")
+  /// Canales elegidos: ["whatsapp","email","sms"]
+  channels      String[]
+  /// all = por cada canal elegido que la persona tenga; first = solo el primero
+  /// disponible en el orden WhatsApp → correo → SMS.
+  channelMode   String    @default("first") @map("channel_mode")
+  /// El filtro de audiencia tal como se previsualizó (fuentes, ediciones…).
+  audience      Json
+  /// Copias del mismo regalo comparten originId: así «enviar a las nuevas»
+  /// excluye a quien ya lo recibió en una copia anterior.
+  originId      String?   @map("origin_id")
+  /// PREPARED | SENDING | DONE | CANCELLED
+  status        String    @default("PREPARED")
+  total         Int       @default(0)
+  sent          Int       @default(0)
+  failed        Int       @default(0)
+  skipped       Int       @default(0)
+  createdById   String?   @map("created_by_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  startedAt     DateTime? @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
+
+  deliveries GiftDelivery[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([originId])
+  @@map("gift_sends")
+}
+
+/// Una entrega de un regalo a una persona por un canal.
+model GiftDelivery {
+  id          String    @id @default(cuid())
+  sendId      String    @map("send_id")
+  contactId   String    @map("contact_id")
+  /// whatsapp | email | sms
+  channel     String
+  /// PENDING | SENDING | SENT | SKIPPED | FAILED | CANCELLED
+  status      String    @default("PENDING")
+  /// Motivo de SKIPPED/FAILED (no_phone, opted_out, needs_template, quota…).
+  reason      String?
+  /// whatsapp: text | template
+  mode        String?
+  /// Correo o teléfono al que salió.
+  recipient   String?
+  providerId  String?   @map("provider_id")
+  error       String?   @db.Text
+  /// Por qué entró en la audiencia: [{ source, id?, label, at }]
+  tags        Json      @default("[]")
+  processedAt DateTime? @map("processed_at")
+  openedAt    DateTime? @map("opened_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  send    GiftSend @relation(fields: [sendId], references: [id], onDelete: Cascade)
+  contact Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([sendId, contactId, channel])
+  @@index([sendId, status])
+  @@index([contactId])
+  @@map("gift_deliveries")
 }
