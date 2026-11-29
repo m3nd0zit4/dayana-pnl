@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ChartColumn,
   Clapperboard,
+  Gift,
   CreditCard,
   Inbox,
   GraduationCap,
@@ -46,6 +47,7 @@ export type CrmMenuItemId =
   | "free-events"
   | "free-events-list"
   | "free-events-people"
+  | "gifts"
   | "inbox"
   | "whatsapp"
   | "content"
@@ -220,6 +222,8 @@ export const crmMenuSections: CrmMenuSection[] = [
           },
         ],
       },
+      // Dar algo (una grabación, un audio, material) a quien se registró o pagó.
+      { id: "gifts", icon: Gift, label: "Regalos", href: "/admin/regalos" },
     ],
   },
   {

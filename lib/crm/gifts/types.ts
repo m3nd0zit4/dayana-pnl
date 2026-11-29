@@ -158,3 +158,34 @@ export const GIFT_TEMPLATE_KEY = "regalo_registro";
 export const GIFT_FILE_MAX_BYTES = 4 * 1024 * 1024;
 /** Adjuntos de correo: si suman más, el correo solo lleva enlaces. */
 export const GIFT_EMAIL_ATTACH_MAX_BYTES = 8 * 1024 * 1024;
+
+/** Lo que el selector de la pantalla ofrece para armar la audiencia (`listGiftAudienceOptions`). Conteos por contacto distinto. */
+export type GiftAudienceOptions = {
+  workshops: { id: string; title: string; dateLabel: string | null; registered: number; interested: number }[];
+  freeEvents: { id: string; title: string; dateLabel: string | null; registered: number }[];
+  products: { id: string; title: string; kind: string; paid: number }[];
+  magnets: { id: string; title: string; claims: number }[];
+  diagnostics: number;
+};
+
+/**
+ * Los únicos tipos que se guardan y se sirven (los de la ruta de subida). La
+ * página pública nunca sirve otro: un `text/html` en línea sería código en
+ * nuestro dominio.
+ */
+export const GIFT_ALLOWED_MIME: ReadonlySet<string> = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/aac",
+  "audio/ogg",
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+]);

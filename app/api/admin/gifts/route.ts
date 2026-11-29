@@ -1,0 +1,151 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+
+import { apiError, readJson, withStaff } from "@/lib/api/handler";
+import { listGiftAudienceOptions } from "@/lib/crm/gifts/audience";
+import { isSafeGiftUrl } from "@/lib/crm/gifts/message";
+import { createGift, listGifts, previewGift } from "@/lib/crm/gifts/send";
+import {
+  GIFT_ALLOWED_MIME,
+  GIFT_CHANNELS,
+  GIFT_FILE_MAX_BYTES,
+  GIFT_SOURCES,
+  GIFT_TEMPLATE_KEY,
+} from "@/lib/crm/gifts/types";
+import { canBroadcastNotifications } from "@/lib/crm/staff-permissions";
+import { getWhatsAppTemplateStatus } from "@/lib/crm/whatsapp-templates";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const filterSchema = z.object({
+  sources: z
+    .array(z.object({ source: z.enum(GIFT_SOURCES), ids: z.array(z.string().min(1).max(64)).max(200).optional() }))
+    .min(1)
+    .max(GIFT_SOURCES.length),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  excludeOriginId: z.string().min(1).max(64).optional(),
+});
+
+const channelsSchema = z.array(z.enum(GIFT_CHANNELS)).min(1).max(GIFT_CHANNELS.length);
+const modeSchema = z.enum(["first", "all"]);
+
+const fileSchema = z.object({
+  id: z.string().min(1).max(64),
+  kind: z.enum(["image", "video", "audio", "document"]),
+  filename: z.string().min(1).max(200),
+  mimeType: z.string().refine((m) => GIFT_ALLOWED_MIME.has(m)),
+  size: z.number().int().min(1).max(GIFT_FILE_MAX_BYTES),
+  // Solo archivos que subió el panel a su carpeta de regalos.
+  blobUrl: z
+    .string()
+    .url()
+    .refine((u) => {
+      try {
+        const url = new URL(u);
+        return url.protocol === "https:" && url.hostname.endsWith(".blob.vercel-storage.com") && url.pathname.startsWith("/gifts/");
+      } catch {
+        return false;
+      }
+    }),
+});
+
+const contentSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  message: z.string().trim().min(1).max(3000),
+  links: z
+    .array(z.object({ label: z.string().trim().min(1).max(60), url: z.string().trim().max(1000).refine(isSafeGiftUrl) }))
+    .max(10),
+  files: z.array(fileSchema).max(10),
+});
+
+const count = z.number().int().min(0).max(1_000_000);
+const schema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("preview"),
+    filter: filterSchema,
+    channels: channelsSchema,
+    mode: modeSchema,
+    message: z.string().max(3000).default(""),
+  }),
+  z.object({
+    action: z.literal("create"),
+    content: contentSchema,
+    filter: filterSchema,
+    channels: channelsSchema,
+    mode: modeSchema,
+    originId: z.string().min(1).max(64).nullish(),
+    // Lo que la confirmación mostró: si al crear no cuadra, no se crea.
+    expect: z.object({
+      people: count,
+      byChannel: z.object({ whatsapp: count, email: count, sms: count }),
+    }),
+  }),
+  z.object({ action: z.literal("submit_template") }),
+]);
+
+/**
+ * Regalos (`lib/crm/gifts/`, `docs/regalos.md`).
+ * GET: los envíos; con `?options=1`, las opciones de audiencia (talleres,
+ * eventos, productos…) y el estado de la plantilla.
+ */
+export const GET = withStaff("read", async ({ req, staff }) => {
+  if (req.nextUrl.searchParams.get("options") === "1") {
+    const [options, templateStatus] = await Promise.all([
+      listGiftAudienceOptions(),
+      getWhatsAppTemplateStatus(GIFT_TEMPLATE_KEY).catch(() => null),
+    ]);
+    return NextResponse.json({ options, templateStatus, canSend: canBroadcastNotifications(staff.role) });
+  }
+  return NextResponse.json({ gifts: await listGifts(), canSend: canBroadcastNotifications(staff.role) });
+});
+
+/**
+ * POST:
+ * - `preview` (cualquiera con escritura): a cuántas llega, por qué canal y
+ *   por qué a las demás no. No envía nada.
+ * - `create` (solo la dueña): crea el envío con lo confirmado; la página pide
+ *   las tandas en `/api/admin/gifts/<id>`.
+ * - `submit_template` (solo la dueña): manda a aprobar la plantilla para
+ *   quien está fuera de las 24 h.
+ */
+export const POST = withStaff("write", async ({ req, staff }) => {
+  const parsed = schema.safeParse(await readJson(req));
+  if (!parsed.success) return apiError("invalid_body", 400, { issues: parsed.error.issues.slice(0, 5) });
+  const body = parsed.data;
+
+  if (body.action === "preview") {
+    const preview = await previewGift({ filter: body.filter, channels: body.channels, mode: body.mode, message: body.message });
+    return NextResponse.json({ ...preview, canSend: canBroadcastNotifications(staff.role) });
+  }
+
+  if (!canBroadcastNotifications(staff.role)) {
+    return apiError("forbidden", 403, { message: "Solo la dueña puede enviar regalos a muchas personas a la vez." });
+  }
+
+  if (body.action === "submit_template") {
+    const { submitGiftTemplate } = await import("@/lib/crm/gifts/template");
+    const result = await submitGiftTemplate();
+    if (result.status === "failed") return apiError("template_failed", 502, { message: `Meta no recibió la plantilla: ${result.error}` });
+    return NextResponse.json(result);
+  }
+
+  const result = await createGift({
+    content: body.content,
+    filter: body.filter,
+    channels: body.channels,
+    mode: body.mode,
+    expect: body.expect,
+    originId: body.originId ?? null,
+    staffId: staff.id,
+  });
+  if (result.status === "changed") {
+    return apiError("preview_changed", 409, {
+      message: "La audiencia cambió desde la vista previa. Revisa los números y confirma otra vez.",
+      preview: result.preview,
+    });
+  }
+  if (result.status === "empty") return apiError("empty_audience", 400, { message: "No hay a quién enviarle el regalo." });
+  return NextResponse.json(result);
+});

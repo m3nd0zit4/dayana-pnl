@@ -199,6 +199,20 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     body: "Hola {{nombre}}, te bendigo 💛 Te escribo para retomar nuestra conversación. {{mensaje}} Quedo atenta a tu respuesta por aquí.",
     example: { nombre: "Ana", mensaje: "Quería saber cómo sigues." },
   },
+  // Regalos (`lib/crm/gifts/`): entrega lo prometido al inscribirse —una
+  // grabación, un audio, material—, sin venta. UTILITY; Meta puede
+  // reclasificarla. El enlace lleva a la página personal del regalo.
+  {
+    key: "regalo_registro",
+    title: "Regalo para inscritas (grabación, material)",
+    category: "UTILITY",
+    body: "Hola {{nombre}}, por tu registro Dayana te comparte {{regalo}}. Aquí lo encuentras: {{enlace}}",
+    example: {
+      nombre: "Ana",
+      regalo: "la grabación del taller",
+      enlace: "https://www.dayanabeltran.com/regalo/abc123",
+    },
+  },
   // Citas: de UTILIDAD (informativas, sin palabras de venta) para que Meta las
   // apruebe rápido y se cobren como utilidad.
   {

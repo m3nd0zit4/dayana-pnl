@@ -79,6 +79,7 @@ describe("menú del CRM", () => {
       "free-events",
       "free-events-list",
       "free-events-people",
+      "gifts",
       "products",
       "promo-codes",
       "messages",
