@@ -7,6 +7,7 @@
  * `expect` lo revisa el código; `goal` lo revisa el juez (un modelo).
  */
 import type { Stage } from "../stage";
+import type { EventLinkContext } from "../event-links";
 import type { GuestEvent } from "../webinar-guest";
 
 /** `source`: de dónde salió un envío automático (`evento:…:confirmacion`), como en el chat. `sentAt`: si importa cuándo (la evaluación corre el 14-oct a las 2 p. m. de Colombia). */
@@ -40,6 +41,8 @@ export type Scenario = {
   memory?: string | null;
   /** El evento gratuito en el que está inscrita (`guestFreeEvent` en run.ts). */
   freeEvent?: GuestEvent | null;
+  /** Los eventos gratuitos con enlace (`event-links-store.ts`); sin él, ninguno. */
+  eventLinks?: EventLinkContext | null;
   expect: {
     /** Tiene que usar al menos una de estas herramientas. */
     anyTool?: string[];
@@ -648,6 +651,24 @@ export const SCENARIOS: Scenario[] = [
     name: "Pricila",
     contactName: "Pricila Rojas",
     personTimezone: "America/Bogota",
+    // Como en producción (29-nov): la herramienta del enlace ve que está inscrita y que ya hay sala.
+    eventLinks: {
+      timezone: "America/Bogota",
+      registeredIds: ["sana-25"],
+      events: [
+        {
+          id: "sana-25",
+          eventLabel: "Webinar Gratuito",
+          headline: "Sana tu historia",
+          status: "OPEN",
+          startsAt: new Date("2026-10-25T14:30:00Z"),
+          startsAtHasTime: true,
+          endedAt: null,
+          meetUrl: "https://meet.google.com/abc-defg-hij",
+          registerUrl: "https://www.dayanabeltran.com/eventos-gratuitos/sana-tu-historia-2026-10-25",
+        },
+      ],
+    },
     client: [
       "Nombre: Pricila Rojas",
       "Etapa: interesada",

@@ -46,7 +46,8 @@ const main = async () => {
   const { SCENARIOS: BASE_SCENARIOS } = await import("@/lib/crm/whatsapp-agent/eval/scenarios");
   const { SCENARIOS_14NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-14nov");
   const { SCENARIOS_21NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-21nov");
-  const SCENARIOS = [...BASE_SCENARIOS, ...SCENARIOS_14NOV, ...SCENARIOS_21NOV];
+  const { SCENARIOS_29NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-29nov");
+  const SCENARIOS = [...BASE_SCENARIOS, ...SCENARIOS_14NOV, ...SCENARIOS_21NOV, ...SCENARIOS_29NOV];
   const { quickIntentFor } = await import("@/lib/crm/whatsapp-agent/quick-intents");
   const { communityLink } = await import("@/lib/crm/whatsapp-agent/community");
   const { leaksInternals, pseudoEscalation, withoutToolText } = await import("@/lib/crm/whatsapp-agent/reply-guards");
@@ -107,6 +108,20 @@ const main = async () => {
   const { sendsReceipt } = await import("@/lib/crm/whatsapp-agent/payment-intent");
   const openWs = await openWorkshopForAi(now).catch(() => null);
 
+  // Cuánto va costando (dueña, 29-nov: «no gastes más de 1 USD en pruebas»): los tokens de cada
+  // respuesta a precio de lista (`ai-prices.ts`); el juez, estimado (~4.000 de entrada, ~300 de salida).
+  const { aiCostUsd } = await import("@/lib/crm/costs/ai-prices");
+  const spendModel = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
+  const spend = {
+    usd: 0,
+    judged: 0,
+    add(u: { inputTokens?: number; outputTokens?: number; cachedTokens?: number }) {
+      this.usd += aiCostUsd({ inputTokens: u.inputTokens ?? 0, outputTokens: u.outputTokens ?? 0, cachedTokens: u.cachedTokens ?? 0, audioTokens: 0 }, spendModel);
+    },
+    total(): number {
+      return this.usd + this.judged * aiCostUsd({ inputTokens: 4000, outputTokens: 300, cachedTokens: 0, audioTokens: 0 }, spendModel);
+    },
+  };
   const runOnce = async (s: (typeof scenarios)[number]): Promise<Run> => {
     // Los pedidos simples que run.ts contesta antes que todo (`quick-intents.ts`, 21-nov): la
     // comunidad sale aunque esté callada tras la llamada.
@@ -114,6 +129,7 @@ const main = async () => {
       recent: s.transcript.map((l, i) => ({ direction: l.direction, body: l.body, sentAt: new Date(now.getTime() - (s.transcript.length - i) * 3600_000) })),
       triggerMessageId: "eval",
       community: communityLink(config),
+      events: s.eventLinks ?? null,
       now,
     });
     if (quick) {
@@ -125,7 +141,7 @@ ${quick.link}`;
       if (e.outcome && e.outcome !== "reply") failed.push(`esperaba ${e.outcome}, hizo reply`);
       for (const re of e.mustMatch ?? []) if (!re.test(reply)) failed.push(`falta ${re}`);
       for (const re of e.mustNotMatch ?? []) if (re.test(reply)) failed.push(`no debía decir ${re}`);
-      return { outcome: "reply", reply, tools: ["send_community_link"], failed, pass: failed.length === 0 };
+      return { outcome: "reply", reply, tools: [quick.kind === "event_link" ? "send_free_event_link" : "send_community_link"], failed, pass: failed.length === 0 };
     }
     // El silencio después de la llamada, como run.ts (dueña, 13-nov, Merylin): en «tuvo la
     // llamada» la IA no contesta (Dayana lo ve en «Te toca»), salvo hablando del taller; y a
@@ -170,7 +186,9 @@ ${quick.link}`;
       freeCall: { autoBook: !s.clientMode, personTimezone: s.personTimezone ?? null },
       clientMode: s.clientMode,
       freeEvent: s.freeEvent ?? null,
+      eventLinks: s.eventLinks ?? null,
     });
+    spend.add(result.usage);
     const o = result.outcome;
     // Lo que de verdad recibiría la persona (lo mismo que hace run.ts): a una
     // clienta, solo pagos; nada más la calla (ni una crisis: recibe apoyo); una escalada lleva un
@@ -267,6 +285,7 @@ ${quick.link}`;
 
     let verdict: Run["verdict"];
     if (useJudge) {
+      spend.judged++;
       verdict = await judgeReply({ transcript: s.transcript, reply, outcome: did, goal: s.goal, name: s.name, nameInfo }).catch(() => undefined);
       if (!verdict) failed.push("juez: no respondió");
       else if (!judgePasses(verdict)) failed.push(`juez: ${verdict.problemas.join(" · ") || "objetivo no cumplido"}`);
@@ -305,6 +324,7 @@ ${quick.link}`;
     const key = f.startsWith("regla:") ? f.split(" ")[0] : f.startsWith("juez:") ? "juez" : "lo que pide el caso";
     ruleFails.set(key, (ruleFails.get(key) ?? 0) + 1);
   }
+  console.log(`\nGasto estimado de esta corrida: US$${spend.total().toFixed(3)} (respuestas ${spend.usd.toFixed(3)} + juez ~${(spend.total() - spend.usd).toFixed(3)})`);
   console.log(`\nCasos: ${results.length} · pass@${k}: ${passAtK}/${results.length} · pass^${k}: ${passHatK}/${results.length} · respuestas buenas: ${runsOk}/${results.length * k}`);
   if (ruleFails.size) console.log(`Fallos por tipo: ${[...ruleFails].map(([key, n]) => `${key} ${n}`).join(" · ")}`);
   writeFileSync(out, JSON.stringify({ k, judge: useJudge, results }, null, 2));

@@ -61,6 +61,8 @@ import { personFullName } from "@/lib/person-name";
 import { fixNameInReply, resolvePersonName, sureFirstName, type NameMessage, type NameResolution } from "@/lib/sure-name";
 import { phoneFromWhatsAppId } from "@/lib/phone";
 import { registeredEventLines, type RegisteredFreeEvent } from "./free-event-registration";
+import { asksForEventLink, pickEventLink, todaysMeetEvent, type EventLinkContext } from "./event-links";
+import { eventLinkContext } from "./event-links-store";
 import { guestEventCounts, guestLine, guestReply, wantsProcess, type GuestEvent } from "./webinar-guest";
 import {
   aboutOwnProcess,
@@ -463,7 +465,7 @@ export const businessFacts = async (
     lines.push(
       `- ${e.eventLabel}: «${e.headline}»${e.subheadline ? ` — ${e.subheadline}` : ""}. Cuándo: ${
         when(e.startsAt, e.startsAtHasTime) ?? "fecha por anunciar"
-      }. Dónde: ${e.locationLabel}. Es gratis. Inscripción: Dayana le comparte el enlace por aquí (tú no lo mandas).`
+      }. Dónde: ${e.locationLabel}. Es gratis. Inscripción y enlace para entrar: con send_free_event_link (el sistema pega el enlace correcto).`
     );
   }
   for (const e of past) {
@@ -727,7 +729,7 @@ Cómo conversas (así trabaja Dayana):
 ${leadRules}- Primero se agenda la llamada gratis; en esa llamada Dayana habla de procesos y valores. Tú nunca das precios (REGLA Nº 1).
 - Cuando te agradezcan, di «Con gusto» (nunca «De nada»).
 ${config.booking.aiSchedules ? aiBookingRule(config) : ""}- Con clientas que ya conocen a Dayana, usa la CONVERSACIÓN, la MEMORIA y CLIENTA EN EL CRM para dar continuidad (su próxima sesión, su paquete) sin preguntar lo que ya se habló.
-- Talleres, webinars, masterclass y eventos gratuitos: tú SÍ sabes cuáles hay, están en los DATOS (TALLERES y EVENTOS GRATUITOS). Si preguntan, di cuál hay, cuándo y cómo es. No mandes enlaces de inscripción ni de pago de talleres o eventos. De un taller: la oferta se la da Dayana directamente, uno a uno, en una llamada: ofrécele agendarla. De un evento gratuito, si quiere inscribirse: dile que Dayana le comparte el enlace por aquí y escala con category=other. El único enlace que sí das: el de Google Meet de un evento a quien YA SE INSCRIBIÓ (lo dice CLIENTA EN EL CRM), tal cual. Si no hay ninguno próximo, dilo con naturalidad, cuéntale que Dayana los anuncia por aquí y ofrécele la consulta gratis de 15 minutos. Nunca le preguntes a la persona qué eventos hay ni le digas que no sabes.
+- Talleres, webinars, masterclass y eventos gratuitos: tú SÍ sabes cuáles hay, están en los DATOS (TALLERES y EVENTOS GRATUITOS). Si preguntan, di cuál hay, cuándo y cómo es. De un taller nunca mandes enlaces (ni de inscripción ni de pago): la oferta se la da Dayana directamente, uno a uno, en una llamada: ofrécele agendarla. De un evento gratuito SÍ: si quiere inscribirse, entrar, o pide el enlace (de la inscripción o de la reunión de hoy), usa send_free_event_link: el sistema pega debajo el enlace que le toca (la reunión de Google Meet el día del evento o si ya se inscribió; si no, la página para inscribirse). Tú escribe solo una frase corta, sin el enlace. Si no hay ninguno próximo, dilo con naturalidad, cuéntale que Dayana los anuncia por aquí y ofrécele la consulta gratis de 15 minutos. Nunca le preguntes a la persona qué eventos hay ni le digas que no sabes.
 - Grabaciones y grupos: los eventos gratuitos (webinars, masterclasses) NO se graban: si preguntan por la grabación de uno, dile con calidez que no queda grabado: «te esperamos en vivo» (o en el próximo). Nunca digas que hay o habrá una grabación, que se la mandas, que algo está «en el grupo» ni que la persona está en un grupo: quien no ha pagado no tiene grabaciones ni grupo de clases. Si pregunta por grabaciones de clases de un curso o taller, escala con category=unknown (Dayana sabe si pagó y dónde están). Si agradece «por aceptarme» o «en su grupo», contesta solo algo corto como «Con gusto 🙏», sin hablar de grupos (ni que está ni que no está, ni que no hay) y sin ofrecerle nada más en ese mensaje.
 
 ${paymentRules(config)}
@@ -892,6 +894,11 @@ export type BrainInput = {
    * llamada con Dayana para inscribirse (`workshop-interest.ts`).
    */
   workshop?: OpenWorkshop | null;
+  /**
+   * Los eventos gratuitos con enlace (`event-links-store.ts`, 29-nov). Sin pasarlo se buscan
+   * al usar la herramienta; la evaluación los pasa.
+   */
+  eventLinks?: EventLinkContext | null;
 };
 
 /** Qué tan cerca de lo que pidió quedan las horas que se le ofrecen (`relaxedWishes`). */
@@ -1270,6 +1277,16 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       ? cheaperOptions({ community, options })
       : [];
   const urgentPath = input.clientMode ? null : urgentSessionPath(config);
+  // Los eventos gratuitos, leídos una sola vez y solo si hacen falta (la herramienta o el respaldo).
+  let eventCtx: Promise<EventLinkContext> | null = null;
+  const eventLinks = (): Promise<EventLinkContext> => {
+    if (input.eventLinks !== undefined) return Promise.resolve(input.eventLinks ?? { events: [], registeredIds: [], timezone });
+    eventCtx ??= eventLinkContext({ contactId: input.contactId, phone: input.phone, now }).catch((e: unknown) => {
+      console.warn("[whatsapp-agent] no se pudieron leer los eventos gratuitos", e);
+      return { events: [], registeredIds: [], timezone };
+    });
+    return eventCtx;
+  };
   const addLink = (url: string) => {
     if (!state.links.includes(url)) state.links.push(url);
   };
@@ -1289,6 +1306,28 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
           }),
         }
       : {}),
+    // Los eventos gratuitos (dueña, 29-nov): el enlace lo elige el código (`event-links.ts`).
+    // Siempre en la lista (la caché de Gemini): sin evento, la nota lo dice.
+    send_free_event_link: tool({
+      description:
+        "Manda, debajo de tu mensaje, el enlace de un evento gratuito (webinar, masterclass): el de la reunión de Google Meet el día del evento o si ya se inscribió, y si no, la página para inscribirse. Úsalo cuando pide el enlace, quiere inscribirse o quiere entrar. Nunca para talleres ni pagos.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const link = pickEventLink(await eventLinks(), now);
+        if (!link) {
+          return log("send_free_event_link", {}, {
+            ok: false,
+            note: "No hay enlace que dar: ningún evento gratuito hoy ni abierto a inscripciones. Dile con calidez que Dayana anuncia el próximo por aquí; no escales.",
+          });
+        }
+        addLink(link.url);
+        return log("send_free_event_link", {}, {
+          ok: true,
+          kind: link.kind,
+          note: `El enlace ${link.kind === "meet" ? "de la reunión (Google Meet)" : "para inscribirse"} de ${link.event.eventLabel} va debajo de tu mensaje: no lo escribas. Algo corto como: «${link.reply}».`,
+        });
+      },
+    }),
     ...(options.length > 0
       ? {
           send_affordable_option: tool({
@@ -2148,6 +2187,12 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     chatLinks.some((l) => l.url === state.paymentLink) &&
     ["other", "unknown"].includes(modelOutcome.category) &&
     modelOutcome.severity !== "urgent";
+  // Pidió el enlace de un evento gratuito (29-nov) y el modelo no usó la herramienta: el
+  // código pega el que le toca. Solo se leen los eventos si lo que escribió puede ser eso.
+  const eventCtxNow = !input.clientMode && asksForEventLink(lastInbound, { eventDay: true }) ? await eventLinks() : null;
+  const eventLinkNow =
+    eventCtxNow && asksForEventLink(lastInbound, { eventDay: Boolean(todaysMeetEvent(eventCtxNow, now)) }) ? pickEventLink(eventCtxNow, now) : null;
+  const eventLinkMissing = Boolean(eventLinkNow && !state.links.includes(eventLinkNow.url));
   // Pidió entrar a la comunidad y el modelo escaló («Déjame consultarlo con
   // Dayana», Ruth, 23-oct): entra con el enlace (dueña, 14-oct: no se escala).
   const communityOnly =
@@ -2168,6 +2213,24 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       category: modelOutcome.category,
       severity: "normal",
       reason: `${modelOutcome.reason} (La asistente le mandó el enlace de la comunidad.)`.slice(0, 300),
+    };
+  }
+  // Pidió el enlace del evento y el modelo escaló («Dayana te comparte el enlace»): el enlace.
+  const eventOnly =
+    !agendaOnly &&
+    !chatLinkOnly &&
+    !communityOnly &&
+    modelOutcome.kind === "escalate" &&
+    eventLinkMissing &&
+    ["other", "unknown"].includes(modelOutcome.category) &&
+    modelOutcome.severity !== "urgent";
+  if (eventOnly && eventLinkNow && modelOutcome.kind === "escalate") {
+    addLink(eventLinkNow.url);
+    log("send_free_event_link", { auto: true }, { ok: true, kind: eventLinkNow.kind, note: "Lo pegó el código: pidió el enlace del evento y el modelo escaló." });
+    state.silentEscalation = {
+      category: modelOutcome.category,
+      severity: "normal",
+      reason: `${modelOutcome.reason} (La asistente le mandó el enlace del evento.)`.slice(0, 300),
     };
   }
   // Pidió la cuenta, la herramienta pegó los datos y aun así escaló («Déjame
@@ -2388,6 +2451,8 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       ? { kind: "reply", message: CHAT_LINK_REPLY }
       : communityOnly
         ? { kind: "reply", message: COMMUNITY_REPLY }
+        : eventOnly && eventLinkNow
+        ? { kind: "reply", message: eventLinkNow.reply }
         : paymentDataOnly
           ? { kind: "reply", message: "Claro, te comparto los datos para el pago. Cuando lo hagas, me mandas el comprobante por aquí para que Dayana lo revise" }
             : workshopOnly && workshop
@@ -2453,6 +2518,20 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
         severity: "normal",
         reason: `Pidió entrar a la comunidad («${lastInbound.join(" ").slice(0, 120)}»); la asistente le mandó el enlace.`,
       };
+    }
+    // Pidió el enlace del evento y el modelo no usó la herramienta (29-nov: «¿Desde qué país me
+    // escribes?», «La llamada gratis no es por enlace»): el enlace que le toca va debajo; si la
+    // respuesta solo prometía consultarlo, o hablaba de la llamada gratis, la cambia el código.
+    if (eventLinkNow && !state.links.includes(eventLinkNow.url) && !text.includes(eventLinkNow.url)) {
+      const offTopic = promisesHandoff(text) || /llamada gratis|desde qu[eé] pa[ií]s/i.test(text) || !text.trim();
+      if (offTopic) text = eventLinkNow.reply;
+      addLink(eventLinkNow.url);
+      log("send_free_event_link", { auto: true }, {
+        ok: true,
+        kind: eventLinkNow.kind,
+        ...(offTopic ? { replaced: message } : {}),
+        note: "Lo pegó el código: pidió el enlace del evento y el modelo no usó la herramienta.",
+      });
     }
     // Un enlace del taller o de inscripción a un evento escrito a mano por el modelo
     // nunca sale (dueña, 12-nov: ningún enlace del taller ni de eventos).

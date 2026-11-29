@@ -36,3 +36,78 @@ describe("quickIntentFor: entrar a la comunidad (dueña, 21-nov)", () => {
     expect(run([inb("Ya pagué el curso, ¿me agregan al grupo?", 1)])).toBeNull();
   });
 });
+
+describe("quickIntentFor: el enlace del evento gratuito (dueña, 29-nov)", () => {
+  // El día del webinar, 1:30 p. m. en Colombia (después de que el CRM lo cerró).
+  const day = new Date("2026-11-29T18:31:00Z");
+  const events = {
+    timezone: "America/Bogota",
+    registeredIds: [],
+    events: [
+      {
+        id: "w29",
+        eventLabel: "Webinar Gratuito",
+        headline: "Webinar Gratuito",
+        status: "COMPLETED",
+        startsAt: new Date("2026-11-29T13:30:00Z"),
+        startsAtHasTime: true,
+        endedAt: new Date("2026-11-29T16:45:00Z"),
+        meetUrl: "https://meet.google.com/gvg-pkpo-pnc",
+        registerUrl: "https://www.dayanabeltran.com/eventos-gratuitos/webinar-gratuito-2026-11-29",
+      },
+    ],
+  };
+  const ev = (recent: QuickLine[], community: string | null = LINK) =>
+    quickIntentFor({ recent, triggerMessageId: "w", community, events, now: day });
+  const msg = (min: number, direction: string, body: string): QuickLine => ({ direction, body, sentAt: new Date(day.getTime() - min * 60_000) });
+
+  test("«Mándame el link» el día del evento: el Meet", () => {
+    const r = ev([msg(1, "INBOUND", "Hola, por favor me envía el link")]);
+    expect(r?.kind).toBe("event_link");
+    expect(r?.link).toBe("https://meet.google.com/gvg-pkpo-pnc");
+  });
+
+  test("la comunidad sigue primero", () => {
+    expect(ev([msg(1, "INBOUND", "me pasas el link de la comunidad")])?.kind).toBe("community");
+  });
+
+  test("ya se lo mandaron hace 2 minutos: no otra vez; hace 20, sí («no me deja entrar»)", () => {
+    expect(ev([msg(2, "OUTBOUND", "aquí: https://meet.google.com/gvg-pkpo-pnc"), msg(1, "INBOUND", "El link por favor")])).toBeNull();
+    expect(ev([msg(20, "OUTBOUND", "aquí: https://meet.google.com/gvg-pkpo-pnc"), msg(1, "INBOUND", "No me deja entrar")])?.kind).toBe("event_link");
+  });
+
+  test("un mensaje largo con otra pregunta lo contesta la IA", () => {
+    expect(
+      ev([msg(1, "INBOUND", "Ola doctora, me llamo Francisco Sánchez, y quiero registrarme para la clase de mañana Domingo y también quiero información sobre sesiones privadas, cuánto cuestan y cómo son")])
+    ).toBeNull();
+  });
+
+  test("sin eventos (o sin pasarlos), nada", () => {
+    expect(quickIntentFor({ recent: [msg(1, "INBOUND", "Mándame el link")], triggerMessageId: "w", community: LINK, now: day })).toBeNull();
+  });
+});
+
+test("quick: el enlace del evento + otra pregunta corta («y también información sobre sesiones privadas»): la IA", () => {
+  const day = new Date("2026-10-14T19:00:00Z");
+  const events = {
+    timezone: "America/Bogota",
+    registeredIds: [],
+    events: [
+      {
+        id: "d",
+        eventLabel: "Webinar Gratuito",
+        headline: "Sana tu historia",
+        status: "OPEN",
+        startsAt: new Date("2026-10-18T14:30:00Z"),
+        startsAtHasTime: true,
+        endedAt: null,
+        meetUrl: null,
+        registerUrl: "https://x/eventos-gratuitos/d",
+      },
+    ],
+  };
+  const recent = [{ direction: "INBOUND", body: "quiero registrarme para la clase del domingo\nY también quiero información sobre sesiones privadas", sentAt: day }];
+  expect(quickIntentFor({ recent, triggerMessageId: "w", community: null, events, now: day })).toBeNull();
+  const only = [{ direction: "INBOUND", body: "quiero registrarme para la clase del domingo", sentAt: day }];
+  expect(quickIntentFor({ recent: only, triggerMessageId: "w", community: null, events, now: day })?.link).toBe("https://x/eventos-gratuitos/d");
+});

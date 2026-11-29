@@ -36,6 +36,8 @@ import { categoryGate, type CategoryGate } from "./category-gate";
 import { conversationSituation, situationText } from "./situation";
 import { isIgnoredNumber } from "../whatsapp-ignored-numbers";
 import { communityLink } from "./community";
+import { asksForEventLink } from "./event-links";
+import { eventLinkContext } from "./event-links-store";
 import { quickIntentFor } from "./quick-intents";
 import { HUMAN_ACTIVE_MIN, humanActive } from "./send-policy";
 import { isBlockedNumber } from "../whatsapp-blocked-numbers";
@@ -1887,7 +1889,7 @@ const sendAuto = async (conversationId: string, body: string) => {
 const answerQuickIntent = async (conversationId: string, triggerMessageId: string, config: WhatsAppAiConfig): Promise<boolean> => {
   const conv = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    select: { aiPausedAt: true, blockedAt: true, externalThreadId: true },
+    select: { aiPausedAt: true, blockedAt: true, externalThreadId: true, contactId: true },
   });
   if (!conv || conv.aiPausedAt || conv.blockedAt) return false;
   const recent = await prisma.conversationMessage.findMany({
@@ -1896,18 +1898,31 @@ const answerQuickIntent = async (conversationId: string, triggerMessageId: strin
     take: 12,
     select: { direction: true, body: true, sentAt: true, externalMessageId: true, status: true },
   });
-  const intent = quickIntentFor({ recent: recent.reverse(), triggerMessageId, community: communityLink(config), now: new Date() });
+  recent.reverse();
+  const now = new Date();
+  // Los eventos gratuitos solo si lo que escribió puede ser pedir un enlace (como si fuera el
+  // día de un evento: el filtro más amplio), para no consultar la base en cada mensaje.
+  const trailing: string[] = [];
+  for (let i = recent.length - 1; i >= 0 && recent[i].direction === "INBOUND"; i--) if (recent[i].body) trailing.unshift(recent[i].body!);
+  const events = asksForEventLink(trailing, { eventDay: true })
+    ? await eventLinkContext({ contactId: conv.contactId, phone: conv.externalThreadId, now }).catch((e: unknown) => {
+        console.warn("[whatsapp-agent] no se pudieron leer los eventos gratuitos", e);
+        return null;
+      })
+    : null;
+  const intent = quickIntentFor({ recent, triggerMessageId, community: communityLink(config), events, now });
   if (!intent) return false;
+  const isEvent = intent.kind === "event_link";
   if (await isIgnoredNumber(conv.externalThreadId)) return false;
   const started = Date.now();
   const sent = await sendMetaMessage({
     conversationId,
     body: `${intent.reply}\n\n${intent.link}`,
     isAutoReply: true,
-    source: "asistente:comunidad",
-    clientKey: `comunidad:${triggerMessageId}`,
+    source: isEvent ? "asistente:evento" : "asistente:comunidad",
+    clientKey: `${isEvent ? "evento" : "comunidad"}:${triggerMessageId}`,
   }).catch((e: unknown) => {
-    console.warn("[whatsapp-agent] no se pudo mandar el enlace de la comunidad", e);
+    console.warn(`[whatsapp-agent] no se pudo mandar el enlace ${isEvent ? "del evento" : "de la comunidad"}`, e);
     return null;
   });
   if (!sent) return false;
@@ -1915,11 +1930,13 @@ const answerQuickIntent = async (conversationId: string, triggerMessageId: strin
     data: {
       conversationId,
       status: "REPLIED",
-      reason: "quick:community",
+      reason: isEvent ? "quick:event_link" : "quick:community",
       triggerMessageId,
       finishedAt: new Date(),
       latencyMs: Date.now() - started,
-      toolCalls: [{ tool: "send_community_link", input: { auto: true }, output: { ok: true, note: "Pedido directo: se contesta antes que todo." } }] as unknown as Prisma.InputJsonValue,
+      toolCalls: [
+        { tool: isEvent ? "send_free_event_link" : "send_community_link", input: { auto: true }, output: { ok: true, link: intent.link, note: "Pedido directo: se contesta antes que todo." } },
+      ] as unknown as Prisma.InputJsonValue,
     },
   });
   // Si además pidió otra cosa («…y enviarme todos los costos», Leidy), eso lo ve Dayana.
