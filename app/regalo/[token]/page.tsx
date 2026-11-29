@@ -33,7 +33,12 @@ export default async function GiftPage({ params }: { params: Promise<{ token: st
     }
   });
 
-  const message = renderGiftMessage(gift.content.message, personFirstName(gift.contactFirstName));
+  // «Pendiente» es el nombre de los checkouts sin datos, nunca un nombre.
+  const rawName = gift.contactFirstName?.trim() ?? "";
+  const message = renderGiftMessage(
+    gift.content.message,
+    rawName && rawName.toLowerCase() !== "pendiente" ? personFirstName(rawName) : null
+  );
   const links = gift.links.filter((l) => l && typeof l.url === "string" && isSafeGiftUrl(l.url));
   const fileUrl = (id: string) => `/regalo/${token}/archivo/${encodeURIComponent(id)}`;
 
@@ -51,9 +56,12 @@ export default async function GiftPage({ params }: { params: Promise<{ token: st
       />
       <section className="relative px-4 lg:px-8 pt-36 lg:pt-44 pb-24 max-w-2xl mx-auto">
         <div className="font-[font2] uppercase text-xs tracking-[0.4em] text-black/55 mb-5">Para ti</div>
-        <h1 className="font-[font2] uppercase text-4xl lg:text-6xl leading-[0.95] mb-8">
+        <h1 className="font-[font2] uppercase text-4xl lg:text-6xl leading-[0.95] mb-4">
           Un regalo de Dayana para ti
         </h1>
+        <p className="font-[font1] text-lg lg:text-xl text-black/70 mb-8 first-letter:uppercase break-words">
+          {gift.content.title}
+        </p>
 
         <div className="rounded-2xl border border-black/10 bg-white p-6 mb-8 shadow-[0_10px_30px_rgba(20,17,24,0.06)]">
           <p className="font-[font1] text-base lg:text-lg leading-relaxed whitespace-pre-line break-words">{message}</p>

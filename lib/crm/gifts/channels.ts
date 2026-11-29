@@ -228,9 +228,18 @@ const fromDispatch = (result: DispatchResult, channel: "EMAIL" | "SMS"): Channel
     return { status: "SENT", recipient: result.recipient, providerId: result.providerId };
   }
   if (result.status === "SKIPPED") {
+    const msg = result.errorMessage ?? "";
+    // El despachador no da un código: se distingue por su texto (dispatch.ts).
+    const reason = /sin credenciales/i.test(msg)
+      ? "channel_off"
+      : /NOTIFICATIONS_ENABLED/.test(msg)
+        ? "notifications_off"
+        : channel === "EMAIL"
+          ? "no_email"
+          : "no_phone";
     return {
       status: "SKIPPED",
-      reason: channel === "EMAIL" ? "no_email" : "no_phone",
+      reason,
       error: result.errorMessage,
       recipient: result.recipient,
     };

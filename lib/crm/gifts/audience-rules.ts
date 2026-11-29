@@ -24,6 +24,7 @@ export const GIFT_SKIP_LABEL: Record<GiftChannelSkip, string> = {
   personal_chat: "Chat personal o del equipo",
   sms_not_ready: "SMS no configurado",
   needs_template: "Necesita plantilla aprobada",
+  channel_off: "Correo no configurado en el servidor",
   already_received: "Ya lo recibió",
 };
 

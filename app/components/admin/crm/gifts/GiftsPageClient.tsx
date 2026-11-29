@@ -42,16 +42,14 @@ const counts = (g: GiftListRow) =>
 
 const GiftsPageClient = ({ preview }: { preview: boolean }) => {
   const router = useRouter();
-  const [rows, setRows] = useState<GiftListRow[] | null>(null);
+  const [fetched, setRows] = useState<GiftListRow[] | null>(null);
+  const rows = preview ? PREVIEW : fetched;
   const [canSend, setCanSend] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    if (preview) {
-      setRows(PREVIEW);
-      return;
-    }
+    if (preview) return;
     let live = true;
     setError(null);
     fetch("/api/admin/gifts")

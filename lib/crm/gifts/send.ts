@@ -9,7 +9,7 @@ import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { emailQuotaBlockedUntil } from "@/lib/notifications/email-quota";
-import { smsProviderReady } from "@/lib/notifications/config";
+import { channelConfigured, smsProviderReady } from "@/lib/notifications/config";
 
 import { writeAuditLog } from "../audit";
 import { approvedTemplateFor } from "../whatsapp-templates";
@@ -46,6 +46,8 @@ export type GiftDeps = GiftChannelDeps & {
   /** Pruebas: la audiencia ya resuelta. */
   loadAudience?: typeof loadGiftAudience;
   templateApproved?: boolean;
+  /** Pruebas: si el correo tiene credenciales (por defecto, `channelConfigured`). */
+  emailReady?: boolean;
 };
 
 const zeroByChannel = (): Record<GiftChannel, number> => ({ whatsapp: 0, email: 0, sms: 0 });
@@ -61,6 +63,14 @@ export const withTemplateRule = (people: GiftAudiencePerson[], templateApproved:
         p.reach.whatsapp.ok && !p.whatsappWindowOpen
           ? { ...p, reach: { ...p.reach, whatsapp: { ok: false, reason: "needs_template" as const } } }
           : p
+      );
+
+/** Sin clave de correo en el servidor, nadie se alcanza por correo. */
+export const withEmailRule = (people: GiftAudiencePerson[], emailReady: boolean): GiftAudiencePerson[] =>
+  emailReady
+    ? people
+    : people.map((p) =>
+        p.reach.email.ok ? { ...p, reach: { ...p.reach, email: { ok: false, reason: "channel_off" as const } } } : p
       );
 
 type Planned = {
@@ -79,7 +89,8 @@ const plan = async (
     deps.templateApproved !== undefined ? Promise.resolve(deps.templateApproved) : approvedTemplateFor(GIFT_TEMPLATE_KEY).then(Boolean),
     emailQuotaBlockedUntil().catch(() => null),
   ]);
-  const people = withTemplateRule(audience.people, template);
+  const emailReady = deps.emailReady ?? channelConfigured("EMAIL");
+  const people = withEmailRule(withTemplateRule(audience.people, template), emailReady);
   const deliveries = planDeliveries(people, channels, input.mode);
   const byChannel = zeroByChannel();
   for (const d of deliveries) byChannel[d.channel] += 1;

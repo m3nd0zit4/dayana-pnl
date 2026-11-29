@@ -30,6 +30,8 @@ export const REASON_LABEL: Record<string, string> = {
   needs_template: "Fuera de 24 h y sin plantilla aprobada",
   no_email: "Sin correo",
   quota: "Cuota de correo agotada",
+  channel_off: "Ese canal no está configurado en el servidor",
+  notifications_off: "Los envíos están apagados (NOTIFICATIONS_ENABLED)",
   send_failed: "Falló el envío",
 };
 

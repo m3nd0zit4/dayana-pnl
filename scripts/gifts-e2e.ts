@@ -49,6 +49,7 @@ let emailQuota = false;
 
 const deps: GiftDeps = {
   templateApproved: false,
+  emailReady: true,
   template: null,
   pauseMs: 0,
   sendWhatsApp: async (input) => {

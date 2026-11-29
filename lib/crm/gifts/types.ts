@@ -70,6 +70,8 @@ export type GiftChannelSkip =
   | "personal_chat"
   | "sms_not_ready"
   | "needs_template"
+  /** El canal no tiene credenciales en el servidor (p. ej. sin clave de Resend). */
+  | "channel_off"
   | "already_received";
 
 export type GiftReachability = Record<GiftChannel, { ok: true } | { ok: false; reason: GiftChannelSkip }>;

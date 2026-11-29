@@ -41,7 +41,9 @@ Es una **unión**: basta con cumplir uno.
 Siempre fuera: contactos bloqueados (`blockedAt`), checkouts sin datos
 (`+pending`…, `firstName` «Pendiente» sin email ni teléfono real).
 
-Por canal (eso decide si se le puede mandar por ahí, no si está en la lista):
+Por canal (eso decide si se le puede mandar por ahí, no si está en la lista;
+un canal sin credenciales en el servidor —p. ej. sin clave de Resend— cuenta
+como `channel_off` para todas):
 
 - **WhatsApp**: teléfono real (`+` seguido de dígito), `notifyWhatsapp`, número
   no ignorado (`isIgnoredNumber`) ni bloqueado (`isBlockedPhone`), chat no
@@ -55,7 +57,10 @@ Por canal (eso decide si se le puede mandar por ahí, no si está en la lista):
   (`personFirstName(contact.firstName)`, nunca «Pendiente»); sin nombre seguro,
   «Hola {nombre},» queda «Hola,». Lo hace `renderGiftMessage` (puro).
 - `links`: `[{label, url}]`, solo `https://`.
-- `files`: subidos por el panel a Blob privado. Límite por archivo 4 MB (lo que
+- `title` («Qué regalas») sale en el mensaje, en el asunto del correo, en la
+  plantilla y en la página.
+- `files`: subidos por el panel a Blob privado (solo los tipos de
+  `GIFT_ALLOWED_MIME`; la página nunca sirve otro). Límite por archivo 4 MB (lo que
   cabe en una función de Vercel); para grabaciones largas se pega un enlace
   (Drive, YouTube).
 - Cada persona tiene su **página del regalo** `/regalo/<token>`: el mensaje, los
