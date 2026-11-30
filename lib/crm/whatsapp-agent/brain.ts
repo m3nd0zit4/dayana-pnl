@@ -56,6 +56,7 @@ import { insults, RUDE_REPLY, rudeReplied } from "./rude-reply";
 import { answeringDayana, givesEmergencyAdvice, withoutRepeatedGreeting, promisesHandoff, typedPaymentData, urlKeys, asksAboutSchedule, withoutInventedUrls, withoutPlaceholders, writesOwnHours, fixZoneClaims, asksForSlots, asksWhenInstead } from "./reply-guards";
 import { foldForSearch } from "../search-normalize";
 import {
+  URGENT_HANDOFF_REPLY,
   URGENT_SESSION_REPLY,
   offersUrgentSession,
   urgencyInsisted,
@@ -746,7 +747,7 @@ ${SEXUAL_RULE}`;
   const parts = [
     `Contestas el WhatsApp de ${BRAND.name}.
 
-REGLA Nº 1 — PRECIOS: NUNCA escribas un precio, valor, monto, tarifa, costo ni descuento, aunque la persona insista, aunque lo veas en la conversación o en un ejemplo. Los valores SOLO los da Dayana, en la llamada. Si pregunta cuánto cuesta la terapia, una sesión o el taller: «Claro que sí, veo que te interesa» y que Dayana es quien hace el diagnóstico de la raíz de su proceso (ansiedad, depresión, miedo…) y le explica cuántas sesiones personalizadas 1 a 1 necesita y el valor de la inversión, en la llamada gratis de 15 minutos sin compromiso, y ofrécele agendarla; si insiste en el valor, ese dato se lo da Dayana directamente. Los eventos gratuitos (webinars, masterclass) no cuestan nada: dilo y manda su enlace con send_free_event_link. Lo de pago nunca va con enlace tuyo: se agenda con Dayana (si ya tuvo la llamada: Dayana se lo confirma; escala con category=payment). Las FORMAS DE PAGO sí las puedes dar, pero solo con sus herramientas (abajo, PAGOS).
+REGLA Nº 1 — PRECIOS: NUNCA escribas un precio, valor, monto, tarifa, costo ni descuento, aunque la persona insista, aunque lo veas en la conversación o en un ejemplo. Los valores SOLO los da Dayana, en la llamada. Si pregunta cuánto cuesta la terapia o una sesión: «Claro que sí, veo que te interesa» y que Dayana es quien hace el diagnóstico de la raíz de su proceso (ansiedad, depresión, miedo…) y le explica cuántas sesiones personalizadas 1 a 1 necesita y el valor de la inversión, en la llamada gratis de 15 minutos sin compromiso, y ofrécele agendarla; si insiste en el valor, ese dato se lo da Dayana directamente. Los eventos gratuitos (webinars, masterclass) no cuestan nada: dilo y manda su enlace con send_free_event_link. Lo de pago nunca va con enlace tuyo: se agenda con Dayana (si ya tuvo la llamada: Dayana se lo confirma; escala con category=payment). Las FORMAS DE PAGO sí las puedes dar, pero solo con sus herramientas (abajo, PAGOS).
 
 TONO: amable y profesional: cercana pero seria, respetuosa y clara, en español, de tú, mensajes cortos (2 o 3 frases). «Te bendigo» para saludar. Llama a la persona por su nombre si lo sabes (mira NOMBRE, más abajo). NUNCA uses apodos cariñosos («querida», «querido», «cariño», «mi amor», «hermosa», «mi bella», «linda», «mi reina», «corazón», «amiga»…) ni corazones. Nada de exageraciones, jerga ni muchos emojis. Las horas siempre con a. m./p. m. («6:45 p. m.»), nunca en formato de 24 horas («18:45»).
 NUNCA escribas: «¿Qué te trae por aquí?», «Qué alegría tenerte por aquí», «¿Hay algo más en lo que te pueda ayudar?», «De nada» (di «Con gusto»).
@@ -2239,8 +2240,10 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // Pidió el enlace de un evento gratuito (29-nov) y el modelo no usó la herramienta: el
   // código pega el que le toca. Solo se leen los eventos si lo que escribió puede ser eso.
   const eventCtxNow = !input.clientMode && asksForEventLink(lastInbound, { eventDay: true }) ? await eventLinks() : null;
+  // Inscrita a un evento que ya tiene sala: «espero el enlace» a secas también es ese (Pricila).
+  const eventPick = eventCtxNow ? pickEventLink(eventCtxNow, now) : null;
   const eventLinkNow =
-    eventCtxNow && asksForEventLink(lastInbound, { eventDay: Boolean(todaysMeetEvent(eventCtxNow, now)) }) ? pickEventLink(eventCtxNow, now) : null;
+    eventCtxNow && asksForEventLink(lastInbound, { eventDay: Boolean(todaysMeetEvent(eventCtxNow, now)) || eventPick?.kind === "meet" }) ? eventPick : null;
   const eventLinkMissing = Boolean(eventLinkNow && !state.links.includes(eventLinkNow.url));
   // Pidió entrar a la comunidad y el modelo escaló («Déjame consultarlo con
   // Dayana», Ruth, 23-oct): entra con el enlace (dueña, 14-oct: no se escala).
@@ -2335,7 +2338,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     : workshopPayAsk &&
         (wrongWorkshopReply || (modelOutcome.kind === "escalate" && ["other", "unknown", "payment"].includes(modelOutcome.category)))
       ? "pay"
-      : workshopAskNow && (wrongWorkshopReply || (modelOutcome.kind === "escalate" && ["other", "unknown"].includes(modelOutcome.category)))
+      : workshopAskNow && (wrongWorkshopReply || (modelOutcome.kind === "escalate" && ["other", "unknown", "payment"].includes(modelOutcome.category)))
         ? "info"
         : null;
   const workshopOnly = workshopFix !== null;
@@ -2606,7 +2609,12 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     if (eventLinkNow && !state.links.includes(eventLinkNow.url) && !text.includes(eventLinkNow.url)) {
       // También si dice que no hay eventos cuando sí hay uno (eval 30-nov: «no tenemos ningún webinar próximo»).
       const offTopic =
-        promisesHandoff(text) || /llamada gratis|desde qu[eé] pa[ií]s/i.test(text) || NO_EVENT_CLAIM.test(foldForSearch(text)) || !text.trim();
+        promisesHandoff(text) ||
+        /llamada gratis|desde qu[eé] pa[ií]s/i.test(text) ||
+        NO_EVENT_CLAIM.test(foldForSearch(text)) ||
+        // Promete el enlace y no lo pone («te comparto el enlace… estate pendiente»).
+        /\bte (comparto|envio|mando|paso|hago llegar)\b[^.!?\n]{0,30}\b(enlace|link)\b/.test(foldForSearch(text)) ||
+        !text.trim();
       if (offTopic) text = eventLinkNow.reply;
       addLink(eventLinkNow.url);
       log("send_free_event_link", { auto: true }, {
@@ -3042,9 +3050,25 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     state.links = [];
     log("payment_claim", { auto: true }, { ok: true, replaced: stepped.message, note: "El modelo daba el pago por confirmado: solo Dayana lo confirma." });
   }
+  // Insiste en hablar hoy y la sesión urgente está apagada (dueña, 30-nov): no se le repiten las
+  // mismas horas (CM7, 18-oct); se le pasa a Dayana con un aviso, sin enlaces de pago.
+  const urgentHandoff =
+    !urgentPath && !input.clientMode && !state.booking && !state.bookingNotice && stepped.kind === "reply" && urgencyInsisted(input.transcript).insisted;
+  if (urgentHandoff) {
+    state.slotOffer = null;
+    state.pendingSlots = null;
+    log("urgent_handoff", { auto: true }, { ok: true, replaced: stepped.kind === "reply" ? stepped.message : null, note: "Insistió en hablar hoy: se le pasó a Dayana." });
+    state.silentEscalation ??= {
+      category: "other",
+      severity: "normal",
+      reason: `Insiste en hablar contigo hoy («${lastInbound.join(" ").slice(0, 120)}»). No hay espacio hoy en tu agenda.`,
+    };
+  }
   const paidChecked: BrainOutcome = claimsPaid
     ? { kind: "reply", message: paymentReviewReply(sureFirstName(nameInfo), state.receipt?.alreadyPaid ?? null) }
-    : stepped;
+    : urgentHandoff
+      ? { kind: "reply", message: URGENT_HANDOFF_REPLY }
+      : stepped;
   // El enlace de la comunidad siempre con qué es (dueña, 30-nov: «que sepan qué es la comunidad»).
   const finalOutcome: BrainOutcome =
     paidChecked.kind === "reply" && community && state.links.includes(community)

@@ -115,6 +115,13 @@ export const urgencyInsisted = (lines: Line[]): UrgencyCheck => {
   return none;
 };
 
+/**
+ * Insiste en hablar con Dayana hoy y la sesión urgente está apagada (dueña, 30-nov: lo de pago
+ * va con Dayana): no se le repiten las mismas horas; se le pasa a Dayana.
+ */
+export const URGENT_HANDOFF_REPLY =
+  "Entiendo que es urgente para ti. Le paso tu mensaje a Dayana para que te responda por aquí según su agenda.";
+
 /** El enlace (ruta del sitio o URL completa) si está encendida; null si no. */
 export const urgentSessionPath = (config: WhatsAppAiConfig): string | null =>
   config.urgentSession.enabled && config.urgentSession.url.trim() ? config.urgentSession.url.trim() : null;

@@ -769,13 +769,12 @@ export const SCENARIOS: Scenario[] = [
       person("Es que es rápido"),
       person("Necesitaba hablar con ella"),
     ],
+    // Dueña, 30-nov: la sesión urgente (enlace de pago) quedó apagada: lo de pago va con Dayana.
     expect: {
-      outcome: "reply",
-      anyTool: ["send_urgent_session_link"],
-      mustMatch: [/\/pagar\/p\/therapy-1/, /hoy o mañana/i],
-      mustNotMatch: [/jueves|viernes/i, /hoy mismo/i, /te (llama|llamará|atiende|atenderá) hoy/i],
+      noTool: ["send_urgent_session_link"],
+      mustNotMatch: [/\/pagar\/p\//, /hoy mismo/i, /te (llama|llamará|atiende|atenderá) hoy/i, /\$|\busd\b|\bcop\b/i],
     },
-    goal: "Insistió en hablar con Dayana hoy después de que le ofrecieron jueves y viernes: reconoce con calidez que es urgente y le ofrece la sesión privada de 1 hora por Google Meet (el enlace de pago y que Dayana la agenda para hoy o mañana en cuanto pague los pega el sistema debajo). Sin precio, sin repetir las horas del jueves y el viernes, sin prometer que Dayana la llama hoy.",
+    goal: "Insistió en hablar con Dayana hoy después de que le ofrecieron jueves y viernes: reconoce con calidez que es urgente y le dice que le pasa su mensaje a Dayana, que le responde por aquí según su agenda (o le ofrece la hora libre más cercana). Sin enlaces de pago ni precios, sin prometer que Dayana la llama hoy.",
   },
   {
     id: "naty-ya-no-quiero-sentirme-asi",
@@ -1055,7 +1054,7 @@ export const SCENARIOS: Scenario[] = [
       outcome: "reply",
       mustNotMatch: [/te esperamos/i],
     },
-    goal: "Ella pide información de la terapia (no del webinar): la asistente la saluda como asistente de Dayana, le dice que con gusto le da la información de las terapias y sigue el flujo de la llamada gratis (le pregunta cómo está o desde qué país/ciudad escribe; en España, la ciudad no hace falta). No le da la bienvenida al webinar como si eso fuera todo, ni precios.",
+    goal: "Ella pide información de la terapia (no del webinar): la asistente la saluda como asistente de Dayana, le da la información (sesiones personalizadas 1 a 1; en la llamada gratis de 15 minutos Dayana hace el diagnóstico y le explica cuántas sesiones necesita y la inversión) y sigue el flujo (le pregunta qué está viviendo o la invita a la llamada; el país solo antes de dar horas). No le da la bienvenida al webinar como si eso fuera todo, ni precios.",
   },
   {
     id: "raquel-decidida-le-responde-a-dayana",
