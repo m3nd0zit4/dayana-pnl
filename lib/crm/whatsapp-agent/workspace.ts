@@ -21,6 +21,7 @@ import { callWhenLabel } from "./call-outcome-rules";
 import { getOperationalTimezone } from "../operational-timezone";
 import { SEGMENTS, type Segment } from "./segment";
 import { bookNameMap, chatNames } from "./display-name";
+import { COMMUNITY_REPLY, communityLink } from "./community";
 import {
   attentionSurvivesSilence,
   chatCategoryWhere,
@@ -711,6 +712,11 @@ export const getChat = async (id: string) => {
     aiModeOverride: c.aiModeOverride,
     /** «La IA responde siempre» aquí (aunque sea clienta, favorito o número personal). */
     aiAlways: Boolean(c.aiAlwaysAt),
+    /** Mensaje rápido «Comunidad» (dueña, 30-nov): qué es + el enlace de Ajustes. Null sin enlace. */
+    communityMessage: (() => {
+      const link = communityLink(config);
+      return link ? `${COMMUNITY_REPLY}\n\n${link}` : null;
+    })(),
     paused: Boolean(c.aiPausedAt),
     pausedReason: c.aiPausedReason,
     escalation:

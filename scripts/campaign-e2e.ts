@@ -8,7 +8,8 @@
  *   bun --env-file=.env scripts/campaign-e2e.ts
  */
 import { prisma } from "@/lib/db";
-import { createGift, processGiftBatch } from "@/lib/crm/gifts/send";
+import { createGift, previewGift, processGiftBatch } from "@/lib/crm/gifts/send";
+import { fillVars } from "@/lib/crm/whatsapp-outbound-plan";
 import type { GiftAudiencePerson } from "@/lib/crm/gifts/types";
 import { defaultWhatsAppAiConfig } from "@/lib/crm/whatsapp-ai-config";
 import { answerCampaign } from "@/lib/crm/whatsapp-agent/run";
@@ -26,7 +27,7 @@ const check = (label: string, ok: boolean, detail?: unknown) => {
 };
 
 const run = String(Date.now()).slice(-6);
-const ids = { contacts: [] as string[], convs: [] as string[], sends: [] as string[] };
+const ids = { contacts: [] as string[], convs: [] as string[], sends: [] as string[], templates: [] as string[] };
 
 const person = (contactId: string, name: string, phone: string, optOut = false): GiftAudiencePerson => ({
   contactId,
@@ -146,6 +147,68 @@ const main = async () => {
   const lead = await chat(b.id, `+57301${run}9`, "Agendar llamada", "conversando");
   const tookLead = await answerCampaign(lead.conv.id, { externalThreadId: lead.conv.externalThreadId, contactId: b.id }, lead.recent, ["Agendar llamada"], `t-${run}-4`, config, new Date(), fakes);
   check("persona nueva que quiere agendar: no la toma el código (la atiende la IA)", tookLead === false);
+
+  // 4. Con la plantilla que eligió la dueña (30-nov): sale a todos como plantilla, {{1}} = el nombre.
+  const tplKey = `wa_e2e_bf_${run}`;
+  const tpl = await prisma.messageTemplate.create({
+    data: {
+      key: tplKey,
+      title: `e2e_bf_${run}`,
+      locale: "es",
+      body: "🧡 ¡Hola, *{{1}}*! ¿Cómo estás? Aprovecha los precios de BLACK FRIDAY.",
+      metaTemplateName: `e2e_bf_${run}`,
+      metaTemplateLang: "es",
+      metaApprovalStatus: "APPROVED",
+      metaCategory: "MARKETING",
+      metaBody: "🧡 ¡Hola, *{{1}}*! ¿Cómo estás? Aprovecha los precios de BLACK FRIDAY.",
+      metaVarNames: ["var1"],
+    },
+  });
+  ids.templates.push(tpl.id);
+  const people2 = [person(a.id, "Ana López", a.phoneE164), person(c.id, "", c.phoneE164)];
+  const deps2 = { loadAudience: async () => ({ people: people2, alreadyReceived: 0 }), templateApproved: true, emailReady: false };
+  const content2 = { ...content, title: `Plantilla e2e ${run}`, templateKey: tplKey, message: "🧡 ¡Hola, *{nombre}*! ¿Cómo estás? Aprovecha los precios de BLACK FRIDAY." };
+  const preview2 = await previewGift({ filter: { sources: [{ source: "free_event" }] }, channels: ["whatsapp"], mode: "first", message: content2.message, kind: "campana", templateKey: tplKey }, deps2);
+  check("vista previa: con la plantilla elegida, todas van por plantilla", preview2.whatsappTemplate === 2 && preview2.people === 2, preview2);
+  const created2 = await createGift(
+    {
+      content: content2,
+      filter: { sources: [{ source: "free_event" }] },
+      channels: ["whatsapp"],
+      mode: "first",
+      expect: { people: 2, byChannel: { whatsapp: 2, email: 0, sms: 0 } },
+      staffId: (await prisma.staffUser.findFirst({ select: { id: true } }))!.id,
+    },
+    deps2
+  );
+  if (created2.status !== "created") {
+    check("se crea la campaña con plantilla", false, created2);
+    return;
+  }
+  ids.sends.push(created2.id);
+  const row2 = await prisma.giftSend.findUnique({ where: { id: created2.id }, select: { templateKey: true } });
+  check("guarda la plantilla elegida", row2?.templateKey === tplKey, row2);
+  const calls2: { templateKey?: string | null; alwaysTemplate?: boolean; vars?: Record<string, string>; template?: { key: string } | null; headerImage?: unknown }[] = [];
+  await processGiftBatch(
+    { sendId: created2.id, staffId: null },
+    {
+      ...deps2,
+      pauseMs: 0,
+      sendWhatsApp: (async (input: (typeof calls2)[number]) => {
+        calls2.push(input);
+        return { status: "sent", mode: "template", conversationId: "x", messageId: `t${calls2.length}`, body: "" };
+      }) as never,
+    }
+  );
+  check(
+    "sale con esa plantilla, siempre como plantilla, con la imagen",
+    calls2.length === 2 &&
+      calls2.every((x) => x.templateKey === tplKey && x.alwaysTemplate === true && x.template?.key === tplKey && JSON.stringify(x.headerImage).includes("dryrun-imagen")),
+    calls2
+  );
+  check("{{1}} = el primer nombre del contacto («Prueba 1» → «Prueba»)", calls2.every((x) => x.vars?.var1 === "Prueba"), calls2.map((x) => x.vars));
+  const filled = fillVars(tpl.body, { var1: "Ana" });
+  check("la copia del chat lleva el nombre en {{1}}", filled.includes("*Ana*") && !filled.includes("{{1}}"), filled);
 };
 
 main()
@@ -160,6 +223,7 @@ main()
     await prisma.giftSend.deleteMany({ where: { id: { in: ids.sends } } }).catch(() => undefined);
     await prisma.auditLog.deleteMany({ where: { entityId: { in: ids.sends } } }).catch(() => undefined);
     await prisma.contact.deleteMany({ where: { id: { in: ids.contacts } } }).catch(() => undefined);
+    await prisma.messageTemplate.deleteMany({ where: { id: { in: ids.templates } } }).catch(() => undefined);
     console.log(failures === 0 ? "\nTodo bien." : `\n${failures} fallaron.`);
     await prisma.$disconnect();
     process.exit(failures === 0 ? 0 : 1);

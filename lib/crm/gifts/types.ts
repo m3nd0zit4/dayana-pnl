@@ -131,7 +131,16 @@ export type GiftContent = {
   /** Campaña: ISO, hasta cuándo vale la oferta. */
   endsAt?: string | null;
   image?: CampaignImage | null;
+  /**
+   * Campaña: la plantilla aprobada que eligió la dueña (30-nov: «cada plantilla es volátil,
+   * la idea es que yo la pueda poner como yo quiera»). Sale siempre como plantilla: imagen
+   * de cabecera, su texto ({{1}} = el nombre) y sus botones. Null: `campana_imagen`.
+   */
+  templateKey?: string | null;
 };
+
+/** Una plantilla aprobada que se puede elegir para una campaña. */
+export type CampaignTemplateOption = { key: string; title: string; body: string; category: string | null };
 
 /** Plantilla de las campañas fuera de la ventana: imagen + {{nombre}} + {{mensaje}} + 3 botones (se crea en 360dialog). */
 export const CAMPAIGN_TEMPLATE_KEY = "campana_imagen";

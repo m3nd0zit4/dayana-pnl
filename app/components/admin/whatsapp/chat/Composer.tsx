@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Loader2, Paperclip, Send, Smartphone, Sparkles, Sticker, X } from "lucide-react";
+import { CalendarClock, Loader2, Paperclip, Send, Smartphone, Sparkles, Sticker, Users, X } from "lucide-react";
 import { forwardRef, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { windowNotice } from "@/lib/crm/whatsapp-outbound-plan";
@@ -96,6 +96,15 @@ const Composer = forwardRef<
         <ActionButton tone="outline" disabled={!canWrite || busy !== null} onClick={onSlots}>
           {busy === "slots" ? <Loader2 className="animate-spin" /> : <CalendarClock className="text-(--wa-green)" />} Horas libres
         </ActionButton>
+        {chat.communityMessage ? (
+          <ActionButton
+            tone="outline"
+            disabled={!canWrite}
+            onClick={() => onText(text.trim() ? `${text}\n\n${chat.communityMessage}` : chat.communityMessage!)}
+          >
+            <Users className="text-(--wa-green)" /> Comunidad
+          </ActionButton>
+        ) : null}
         {QUICK_REPLIES.map((q) => (
           <button
             key={q}

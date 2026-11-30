@@ -136,8 +136,9 @@ export const headerImageProblem = (input: {
  * bendigo» (no «Hola , te bendigo»).
  */
 export const fillVars = (text: string, vars: Record<string, string | null | undefined>): string =>
-  text.replace(/( ?)\{\{\s*([a-zA-Z_]+)\s*\}\}/g, (_, space: string, key: string) => {
-    const value = vars[key]?.toString().trim();
+  // {{1}}, {{2}}… son las de una plantilla creada en el Hub (se guardan como var1, var2…).
+  text.replace(/( ?)\{\{\s*([a-zA-Z_]+|\d+)\s*\}\}/g, (_, space: string, key: string) => {
+    const value = vars[/^\d+$/.test(key) ? `var${key}` : key]?.toString().trim();
     return value ? `${space}${value}` : "";
   });
 

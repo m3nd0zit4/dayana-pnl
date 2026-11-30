@@ -177,10 +177,16 @@ export const sendWhatsAppToRecipient = async (input: {
   isAutoReply?: boolean;
   /** Clave del envío (evita enviarlo dos veces). */
   clientKey?: string | null;
+  /**
+   * Siempre la plantilla, también dentro de las 24 h (campaña con la plantilla que eligió la
+   * dueña: que todos vean su texto y sus botones). Sin plantilla aprobada no cambia nada.
+   */
+  alwaysTemplate?: boolean;
 }): Promise<SendResult> => {
   const r = input.recipient;
   const template = input.template !== undefined ? input.template : await approvedTemplateFor(input.templateKey);
-  const plan = await planForRecipient(r, template);
+  const planned = await planForRecipient(r, template);
+  const plan = input.alwaysTemplate && template && planned.action === "text" ? ({ action: "template" } as const) : planned;
   if (plan.action === "skip") return { status: "skipped", reason: plan.reason };
 
   const merged = { nombre: firstName(r.name), ...(input.vars ?? {}) };
