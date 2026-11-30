@@ -88,13 +88,17 @@ const AFFIRMS_PENDING = new RegExp(
 );
 export const affirmsPending = (text: string): boolean => AFFIRMS_PENDING.test(foldForSearch(text));
 
-/** Lo que recibe si dice que tiene algo pendiente con Dayana y nada lo respalda (dueña, 30-nov). */
+/**
+ * Lo que recibe si dice que tiene algo pendiente con Dayana y no ha pagado (dueña, 30-nov: «solo
+ * se reprograman las personas que han hecho el pago… no le podemos decir “claro que sí, ya estás
+ * en un proceso con Dayana”»). La reprogramación es la terapia: sesiones 1 a 1, de pago.
+ */
 export const UNKNOWN_PENDING_REPLY =
-  "No tengo registro de eso que me comentas. Soy la asistente de Dayana y agendo las llamadas gratis de 15 minutos con ella, para hacer tu evaluación y ofrecerte el mejor servicio. ¿Quieres que te agende una?";
+  "Con gusto te ayudo. La terapia de reprogramación son sesiones personalizadas 1 a 1 con Dayana. Para empezar, te agendo una llamada gratis de 15 minutos con ella, sin costo ni compromiso: ahí hace el diagnóstico, encuentra la raíz de tu problema, te explica cuántas sesiones de reprogramación necesitas y te da las opciones y el valor de la inversión. ¿Quieres que te la agende?";
 
 /** La línea del prompt para ese turno. */
 export const UNKNOWN_PENDING_LINE =
-  "DICE QUE TIENE ALGO PENDIENTE CON DAYANA (una reprogramación, una cita, una sesión), pero no hay nada que lo respalde: ni mensajes de Dayana en este chat, ni citas en la agenda, ni notas de Dayana. No lo des por cierto ni lo repitas como hecho. Dile con calidez que no tienes registro de eso que te comenta (eres la asistente de Dayana y agendas las llamadas gratis de 15 minutos) y ofrécele agendar la llamada gratis para hacer su evaluación. No escales: Dayana se entera por su cuenta.";
+  "DICE QUE TIENE ALGO PENDIENTE CON DAYANA (la reprogramación, una sesión, una cita), pero no consta que haya pagado: la terapia de reprogramación solo la tienen quienes ya pagaron. No le digas que ya está en un proceso con Dayana ni repitas lo pendiente como un hecho. Explícale con calidez que la reprogramación son sesiones personalizadas 1 a 1 y ofrécele la llamada gratis de 15 minutos, sin costo ni compromiso, donde Dayana hace el diagnóstico, encuentra la raíz de su problema, le explica cuántas sesiones necesita y le da las opciones y el valor de la inversión. No escales: Dayana se entera por su cuenta.";
 
 /** Quita las frases que cuentan algo de Dayana sin respaldo. `removed`: había alguna. */
 export const withoutUnbackedDayanaClaims = (text: string, backed: boolean): { text: string; removed: boolean } => {

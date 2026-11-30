@@ -1,3 +1,5 @@
+import { COMMUNITY_ABOUT } from "./community";
+
 /**
  * La llamada gratis que no se confirmó (dueña, 30-nov: «si la persona no responde ese
  * recordatorio, se le envíe el link de la comunidad o de eventos gratuitos, diciendo que por
@@ -52,7 +54,7 @@ export const releaseText = (input: {
 }): string => {
   const hello = `Hola${input.name ? ` ${input.name}` : ""} 🙏 Como no recibimos la confirmación de tu llamada gratis de hoy a las ${input.hour}, la llamada no se realizará.`;
   const free: string[] = [];
-  if (input.community) free.push(`Puedes unirte gratis a la comunidad de Dayana:\n${input.community}`);
+  if (input.community) free.push(`Puedes unirte gratis a la comunidad de Dayana. ${COMMUNITY_ABOUT}\n${input.community}`);
   // Sin género: no sabemos si es «invitada» o «invitado».
   if (input.event) free.push(`También te esperamos en su evento gratuito ${input.event.name}:\n${input.event.url}`);
   const again = "Si quieres agendar otra llamada, escríbeme por aquí pidiéndola y con gusto te ayudo.";

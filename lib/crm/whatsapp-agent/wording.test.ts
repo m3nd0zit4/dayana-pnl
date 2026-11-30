@@ -111,3 +111,10 @@ describe("la llamada es para la evaluación, no «para que te escuche» (Dayana,
     expect(polishReply("Dayana te llama por WhatsApp a este número.")).toBe("Dayana te llama por WhatsApp a este número.");
   });
 });
+
+test("el enlace de la comunidad lleva qué es (dueña, 30-nov)", async () => {
+  const { withCommunityExplained, COMMUNITY_ABOUT, COMMUNITY_REPLY } = await import("./community");
+  expect(withCommunityExplained("Claro, aquí tienes el enlace")).toBe(`Claro, aquí tienes el enlace\n\n${COMMUNITY_ABOUT}`);
+  expect(withCommunityExplained(COMMUNITY_REPLY)).toBe(COMMUNITY_REPLY);
+  expect(COMMUNITY_REPLY).toContain("cada mes");
+});

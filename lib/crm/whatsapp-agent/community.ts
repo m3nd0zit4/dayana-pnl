@@ -25,8 +25,20 @@ export const communityLink = (config: WhatsAppAiConfig): string | null =>
 export const affordableOptions = (config: WhatsAppAiConfig): AffordableOption[] =>
   config.affordable.enabled ? config.affordable.options.filter((o) => o.enabled && o.url.trim()) : [];
 
+/**
+ * Qué es la comunidad (dueña, 30-nov: «cuando compartas el link de la comunidad, explícale
+ * qué es… se envía la información de los eventos de cada mes para que puedas aprender,
+ * capacitarte»: se mandaba el enlace solo y la persona no sabía qué era).
+ */
+export const COMMUNITY_ABOUT =
+  "Al unirte haces parte de la comunidad de Dayana: ahí se comparte cada mes la información de los talleres y eventos que hace, gratuitos y de inversión, para que puedas aprender y capacitarte.";
+
 /** Lo que recibe quien pide entrar a la comunidad si el modelo no le mandó el enlace (va debajo). */
-export const COMMUNITY_REPLY = "Claro, aquí puedes unirte a la comunidad de Dayana";
+export const COMMUNITY_REPLY = `¡Claro que sí, te damos la bienvenida! Aquí tienes el enlace de la comunidad de Dayana. ${COMMUNITY_ABOUT}`;
+
+/** El mensaje que lleva el enlace de la comunidad sin decir qué es: se le agrega. */
+export const withCommunityExplained = (text: string): string =>
+  /haces parte|se comparte|capacitarte|cada mes/i.test(text) ? text : [text.trim(), COMMUNITY_ABOUT].filter(Boolean).join("\n\n");
 
 /**
  * Pide entrar a la comunidad o al grupo, o no pudo con el enlace («Quise
@@ -52,7 +64,7 @@ export const communityRules = (config: WhatsAppAiConfig): string => {
   const lines = ["COMUNIDAD Y OPCIONES MÁS ECONÓMICAS:"];
   if (community) {
     lines.push(
-      `- Si pide entrar a la comunidad, al grupo o al canal de Dayana (lo vio en TikTok, Instagram…), o pregunta por los mensajes o grupos de superación: usa send_community_link y contesta corto («Claro, aquí puedes unirte a la comunidad de Dayana»). La persona entra con el enlace: no escales ni digas que Dayana la va a agregar.`
+      `- Si pide entrar a la comunidad, al grupo o al canal de Dayana (lo vio en TikTok, Instagram…), o pregunta por los mensajes o grupos de superación: usa send_community_link y contesta con la bienvenida y qué es la comunidad («${COMMUNITY_REPLY}»). La persona entra con el enlace: no escales ni digas que Dayana la va a agregar.`
     );
   }
   const offer = [

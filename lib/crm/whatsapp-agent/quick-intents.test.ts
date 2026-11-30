@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { COMMUNITY_REPLY } from "./community";
 import { quickIntentFor, type QuickLine } from "./quick-intents";
 
 const LINK = "https://chat.whatsapp.com/TEST";
@@ -12,7 +13,7 @@ const run = (recent: QuickLine[], community: string | null = LINK) => quickInten
 describe("quickIntentFor: entrar a la comunidad (dueña, 21-nov)", () => {
   test("Naty, después de su llamada: el enlace, sin importar el resto", () => {
     const i = run([out("Dayana te llama en 5 minutos", 600), inb("Me podrían agregar ala comunidad por favor.", 1)]);
-    expect(i).toEqual({ kind: "community", reply: "Claro, aquí puedes unirte a la comunidad de Dayana", link: LINK, rest: null });
+    expect(i).toEqual({ kind: "community", reply: COMMUNITY_REPLY, link: LINK, rest: null });
   });
 
   test("Leidy pidió también los costos: el enlace y Dayana ve lo demás", () => {

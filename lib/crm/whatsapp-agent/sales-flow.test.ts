@@ -11,10 +11,17 @@ describe("flowState / nextStep", () => {
     expect(nextStep(flowState([inb("Hola, buenas tardes")]))).toContain("saludar");
   });
 
-  test("después del saludo: de dónde escribe", () => {
-    const s = flowState([inb("Hola"), out("Hola Ana, te bendigo. Soy la asistente de Dayana. ¿Cómo estás?"), inb("Bien, gracias")]);
-    expect(s).toMatchObject({ greeted: true, askedFeeling: true, askedCountry: false });
-    expect(nextStep(s)).toContain("país");
+  test("después del saludo: esperar a que cuente qué necesita, no el país (Dayana, 30-nov)", () => {
+    const s = flowState([inb("Hola"), out("Hola Ana, te bendigo. Soy la asistente de Dayana. ¿En qué te podemos ayudar?"), inb("Bien, gracias")]);
+    expect(s).toMatchObject({ greeted: true, askedCountry: false });
+    expect(nextStep(s)).toContain("esperar a que cuente qué necesita");
+    expect(nextStep(s)).toContain("no le preguntes el país todavía");
+  });
+
+  test("aceptó la llamada y no se sabe el país: ahí sí se pregunta", () => {
+    const s = flowState([out("Hola, te bendigo. ¿En qué te podemos ayudar?"), inb("Tengo ansiedad"), out("¿Cuánto tiempo llevas con esta situación?"), out("Si quieres, te agendo una llamada gratis de 15 minutos con Dayana")]);
+    expect(s.keyQuestion).toBe(true);
+    expect(nextStep(s)).toContain("preguntarle solo el país");
   });
 
   test("con el país y la pregunta clave: invitar", () => {

@@ -69,3 +69,9 @@ describe("algo pendiente con Dayana que nada respalda (dueña, 30-nov)", () => {
     expect(UNKNOWN_PENDING_REPLY).not.toMatch(/escuch/);
   });
 });
+
+test("la respuesta a «tengo pendiente la reprogramación» sin pago: la llamada, sin decir que ya está en proceso", () => {
+  expect(UNKNOWN_PENDING_REPLY).toContain("sesiones personalizadas 1 a 1");
+  expect(UNKNOWN_PENDING_REPLY).toContain("sin costo ni compromiso");
+  expect(UNKNOWN_PENDING_REPLY).not.toMatch(/ya est[aá]s en|tu proceso/i);
+});

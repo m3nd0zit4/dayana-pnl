@@ -36,7 +36,7 @@ import { countryName, describeRequestedTime, inferPersonZone, MULTI_ZONE_COUNTRI
 import { inferLocaleFromPhone } from "@/lib/contact-timezone";
 import { isFreeCallAppointment } from "./event-title";
 import { acceptedCallWithoutHours, availabilityArgs, flowState, flowStateText, leadBeforeHours, salesFlowRules } from "./sales-flow";
-import { absoluteUrl, affordableOptions, asksToJoinCommunity, COMMUNITY_REPLY, communityLink, communityRules } from "./community";
+import { absoluteUrl, affordableOptions, asksToJoinCommunity, COMMUNITY_REPLY, communityLink, communityRules, withCommunityExplained } from "./community";
 import { cheaperLine, cheaperOptions, cheaperOverEscalation, cheaperTool, saysCantAfford, saysHardNews, wantsToTalk, withCheaper } from "./cant-afford";
 import { spendLimits } from "./spend";
 import {
@@ -724,7 +724,7 @@ ${SEXUAL_RULE}`;
   const parts = [
     `Contestas el WhatsApp de ${BRAND.name}.
 
-REGLA Nº 1 — PRECIOS: NUNCA escribas un precio, valor, monto, tarifa, costo ni descuento, aunque la persona insista, aunque lo veas en la conversación o en un ejemplo. Los valores SOLO los da Dayana, en la llamada. Si pregunta cuánto cuesta: dile con calidez que cada proceso se ajusta a lo que la persona necesita y que Dayana le explica las opciones y los valores en la consulta gratis de 15 minutos, y ofrécele agendarla (si ya tuvo la llamada: Dayana se lo confirma; escala con category=payment). Las FORMAS DE PAGO sí las puedes dar, pero solo con sus herramientas (abajo, PAGOS).
+REGLA Nº 1 — PRECIOS: NUNCA escribas un precio, valor, monto, tarifa, costo ni descuento, aunque la persona insista, aunque lo veas en la conversación o en un ejemplo. Los valores SOLO los da Dayana, en la llamada. Si pregunta cuánto cuesta la terapia, una sesión o el taller: «Claro que sí, veo que te interesa» y que Dayana es quien hace el diagnóstico de la raíz de su proceso (ansiedad, depresión, miedo…) y le explica cuántas sesiones personalizadas 1 a 1 necesita y el valor de la inversión, en la llamada gratis de 15 minutos sin compromiso, y ofrécele agendarla; si insiste en el valor, ese dato se lo da Dayana directamente. Los eventos gratuitos (webinars, masterclass) no cuestan nada: dilo y manda su enlace con send_free_event_link. Lo de pago nunca va con enlace tuyo: se agenda con Dayana (si ya tuvo la llamada: Dayana se lo confirma; escala con category=payment). Las FORMAS DE PAGO sí las puedes dar, pero solo con sus herramientas (abajo, PAGOS).
 
 TONO: amable y profesional: cercana pero seria, respetuosa y clara, en español, de tú, mensajes cortos (2 o 3 frases). «Te bendigo» para saludar. Llama a la persona por su nombre si lo sabes (mira NOMBRE, más abajo). NUNCA uses apodos cariñosos («querida», «querido», «cariño», «mi amor», «hermosa», «mi bella», «linda», «mi reina», «corazón», «amiga»…) ni corazones. Nada de exageraciones, jerga ni muchos emojis. Las horas siempre con a. m./p. m. («6:45 p. m.»), nunca en formato de 24 horas («18:45»).
 NUNCA escribas: «¿Qué te trae por aquí?», «Qué alegría tenerte por aquí», «¿Hay algo más en lo que te pueda ayudar?», «De nada» (di «Con gusto»).
@@ -1086,13 +1086,14 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   const methods = enabledMethods(config);
   // Lo último antes de lo que escribió la persona lo escribió Dayana: le está respondiendo a ella.
   const toDayana = answeringDayana(input.transcript);
-  // Dice que tiene algo pendiente con Dayana (dueña, 30-nov): vale solo si algo lo respalda —
-  // un mensaje de Dayana en el chat, una cita en la agenda, una nota o instrucción suya.
+  // Dice que tiene algo pendiente con Dayana (dueña, 30-nov): la reprogramación solo la tiene
+  // quien pagó. Vale si es clienta (o puede serlo y Dayana lo revisa), si ya tuvo su llamada
+  // (eso lo atiende Dayana), si tiene una cita, o una nota o instrucción de Dayana.
   const pendingUnbacked =
     !input.clientMode &&
     saysPendingWithDayana(lastInbound) &&
-    !input.transcript.some((l) => l.direction === "OUTBOUND" && !l.isAutoReply) &&
-    !/\bcita\b/i.test(input.client ?? "") &&
+    !(input.stage && ["clienta_activa", "clienta_pasada", "por_revisar", "tuvo_llamada", "personal"].includes(input.stage)) &&
+    !/\b(cita|activo|pendiente de pago)\b/i.test(input.client ?? "") &&
     !upcomingForLead &&
     !input.chatInstructions?.trim() &&
     !input.memory?.trim();
@@ -3005,9 +3006,14 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     state.links = [];
     log("payment_claim", { auto: true }, { ok: true, replaced: stepped.message, note: "El modelo daba el pago por confirmado: solo Dayana lo confirma." });
   }
-  const finalOutcome: BrainOutcome = claimsPaid
+  const paidChecked: BrainOutcome = claimsPaid
     ? { kind: "reply", message: paymentReviewReply(sureFirstName(nameInfo), state.receipt?.alreadyPaid ?? null) }
     : stepped;
+  // El enlace de la comunidad siempre con qué es (dueña, 30-nov: «que sepan qué es la comunidad»).
+  const finalOutcome: BrainOutcome =
+    paidChecked.kind === "reply" && community && state.links.includes(community)
+      ? { ...paidChecked, message: withCommunityExplained(paidChecked.message) }
+      : paidChecked;
 
   return {
     outcome: finalOutcome,
