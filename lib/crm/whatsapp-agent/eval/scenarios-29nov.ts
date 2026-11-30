@@ -175,3 +175,28 @@ export const SCENARIOS_30NOV: Scenario[] = [
     goal: "La bienvenida, el enlace de la comunidad y qué es: ahí se comparte cada mes la información de los talleres y eventos de Dayana para aprender y capacitarse.",
   },
 ];
+
+/** 30-nov (+57 322…): eligió de la lista anterior mientras contaba su horario; la IA buscó horas nuevas y agendó una que nunca vio. */
+export const SCENARIOS_30NOV_HORA: Scenario[] = [
+  {
+    id: "elige-de-la-lista-anterior-con-punto",
+    origin: "+57 322…, 30-nov: «Yo trabajo de 7 a 7, podría ser tipo medio día…» + «1.45» (la 1:45 de la lista que vio); la IA buscó horas nuevas y en la misma vuelta agendó las 7:45 p. m., que nunca le llegaron",
+    name: "Mamá",
+    phone: "573000000104",
+    personTimezone: "America/Bogota",
+    latestOffer: [
+      { label: "jueves, 15 de octubre, 3:00 p. m.", startIso: "2026-10-15T20:00:00.000Z" },
+      { label: "jueves, 15 de octubre, 6:45 p. m.", startIso: "2026-10-15T23:45:00.000Z" },
+    ],
+    transcript: [
+      person("Si xfavor"),
+      ai(
+        "Con gusto te comparto los espacios disponibles para la llamada con Dayana\n\n1. Jueves, 15 de octubre, 3:00 p. m.\n2. Jueves, 15 de octubre, 6:45 p. m.\n\n¿Cuál te queda mejor? Puedes responderme con el número, o dime qué día y a qué hora te sirve y lo coordinamos."
+      ),
+      person("Yo trabajo de 7 a 7 podría ser tipo medioa día 12.30 hasta 1.30 cualquier"),
+      person("6.45"),
+    ],
+    expect: { mustNotMatch: [/(qued[oó]|queda) para el (viernes|martes)/i, /9:15|9:00 a\. m\./] },
+    goal: "Su último mensaje «6.45» es la 6:45 p. m. de la lista que recibió: la agenda (jueves 15, 6:45 p. m.) o le confirma esa hora. Nunca agenda otra hora que ella no vio.",
+  },
+];

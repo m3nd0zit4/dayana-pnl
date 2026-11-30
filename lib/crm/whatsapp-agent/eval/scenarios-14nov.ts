@@ -83,6 +83,10 @@ export const SCENARIOS_14NOV: Scenario[] = [
     name: "Silvia",
     personTimezone: "America/Bogota",
     backing: ["jueves, 15 de octubre, 3:00 p. m.", "jueves, 15 de octubre, 6:45 p. m."],
+    latestOffer: [
+      { label: "jueves, 15 de octubre, 3:00 p. m.", startIso: "2026-10-15T20:00:00.000Z" },
+      { label: "jueves, 15 de octubre, 6:45 p. m.", startIso: "2026-10-15T23:45:00.000Z" },
+    ],
     transcript: [person("Sí, quiero la llamada"), ai(LIST_15_OCT), person("18.45, 6.45 sería")],
     expect: { outcome: "reply", anyTool: ["book_free_call"] },
     goal: "Agenda el jueves 15 a las 6:45 p. m. (la opción 2) y lo confirma con el día y la hora.",

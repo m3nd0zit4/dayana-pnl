@@ -43,6 +43,8 @@ export type Scenario = {
   freeEvent?: GuestEvent | null;
   /** Los eventos gratuitos con enlace (`event-links-store.ts`); sin él, ninguno. */
   eventLinks?: EventLinkContext | null;
+  /** La última lista de horas que RECIBIÓ (como `latestFreeCallOffer` en run.ts): «la 2» o «6.45» se agenda de ahí. */
+  latestOffer?: { label: string; startIso: string }[] | null;
   expect: {
     /** Tiene que usar al menos una de estas herramientas. */
     anyTool?: string[];

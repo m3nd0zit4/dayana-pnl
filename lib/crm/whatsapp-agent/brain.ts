@@ -1774,6 +1774,15 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
               if (!offeredNow.has(iso) && !offeredBefore.includes(iso) && !inLatest && !dayanaOfferedSlot(dayanaTexts, iso, timezone)) {
                 return log("book_free_call", args, { error: "Esa hora no se la ofreciste. Usa offer_free_call_slots primero." });
               }
+              // Una hora que solo salió en ESTA vuelta todavía no la vio (+57 322…, 30-nov: escribió
+              // «1.45» de la lista anterior, el modelo buscó horas nuevas y en la misma vuelta agendó
+              // la 2 de esas —7:45 p. m.—, que nunca le llegaron). Se agenda cuando la elija.
+              if (offeredNow.has(iso) && !offeredBefore.includes(iso) && !inLatest && !dayanaOfferedSlot(dayanaTexts, iso, timezone)) {
+                return log("book_free_call", args, {
+                  error:
+                    "Esa hora la acabas de buscar en esta vuelta: la persona todavía no la ha visto. No agendes: deja que elija de la lista que le llega. Si ya dijo una hora de una lista anterior (p. ej. «1.45» = 1:45 p. m.), agenda ESA con su startIso.",
+                });
+              }
               // Salió de la última lista que recibió (la IA o Dayana): el tope del día no se
               // la quita si se llenó mientras elegía (Sandy, 13-nov).
               // De lo que escribió Dayana, solo líneas de una lista («3. Viernes…», «• Jueves…»), no

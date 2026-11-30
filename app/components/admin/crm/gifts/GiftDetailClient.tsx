@@ -8,6 +8,7 @@ import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { Progress } from "@/app/components/ui/progress";
+import { DEFAULT_CAMPAIGN_REMINDER, type CampaignResults } from "@/lib/crm/gifts/campaign";
 import type { GiftDetail } from "@/lib/crm/gifts/send";
 import { GIFT_CHANNEL_LABEL, type GiftProgress } from "@/lib/crm/gifts/types";
 import CrmPageHeader from "../CrmPageHeader";
@@ -25,7 +26,7 @@ import {
 } from "../ui";
 import { channelsLabel, DELIVERY_STATUS, fmtSize, giftDate, n, readMessage, reasonLabel, SEND_STATUS } from "./gift-ui";
 
-type Detail = GiftDetail & { canSend: boolean };
+type Detail = GiftDetail & { canSend: boolean; results?: CampaignResults | null };
 
 const STEP_DELAY_MS = 400;
 const MAX_IDLE_STEPS = 2;
@@ -150,6 +151,27 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
     }
   }, [detail, autoSend, run]);
 
+  // Campaña: un recordatorio a quien no respondió (30-nov).
+  const remind = () =>
+    confirm({
+      title: "¿Recordarle la campaña a quien no respondió?",
+      message: `Le llega solo a quien la recibió, no escribió nada desde entonces y no se dio de baja: «${DEFAULT_CAMPAIGN_REMINDER}» con la misma imagen. Un solo recordatorio por campaña.`,
+      confirmLabel: "Enviar recordatorio",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/gifts/${encodeURIComponent(id)}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "remind", message: DEFAULT_CAMPAIGN_REMINDER }),
+        }).catch(() => null);
+        if (!res?.ok) {
+          toast(await readMessage(res, "No se pudo crear el recordatorio."), "error");
+          return;
+        }
+        const data = (await res.json()) as { id: string };
+        window.location.assign(`/admin/regalos/${data.id}?enviar=1`);
+      },
+    });
+
   const cancel = () =>
     confirm({
       title: "¿Cancelar el envío?",
@@ -185,7 +207,7 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
   if (error) {
     return (
       <CrmPageShell>
-        <CrmPageHeader title="Regalo" backHref="/admin/regalos" backLabel="Campañas" />
+        <CrmPageHeader title="Campaña o regalo" backHref="/admin/regalos" backLabel="Campañas" />
         <CrmErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
       </CrmPageShell>
     );
@@ -193,7 +215,7 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
   if (!detail) {
     return (
       <CrmPageShell>
-        <CrmPageHeader title="Regalo" backHref="/admin/regalos" backLabel="Campañas" />
+        <CrmPageHeader title="Campaña o regalo" backHref="/admin/regalos" backLabel="Campañas" />
         <CrmLoadingState rows={4} />
       </CrmPageShell>
     );
@@ -234,6 +256,11 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
                 Cancelar envío
               </Button>
             ) : null}
+            {detail.canSend && detail.kind === "campana" && !sending ? (
+              <Button type="button" size="sm" variant="outline" onClick={remind}>
+                Recordar a quien no respondió
+              </Button>
+            ) : null}
             {detail.canSend ? (
               <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/admin/regalos/nuevo?desde=${detail.id}`} />}>
                 <Send aria-hidden />
@@ -243,6 +270,34 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
           </>
         }
       />
+
+      {detail.kind === "campana" && detail.results ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Resultados de la campaña</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+              {(
+                [
+                  ["Le llegó", detail.results.sent],
+                  ["Respondieron", detail.results.replied],
+                  ["Llamadas agendadas", detail.results.booked],
+                  ["Pagaron", detail.results.paid],
+                  ["Pasadas a Dayana", detail.results.handedOff],
+                  ["No quieren promociones", detail.results.optedOut],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-border p-3">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-lg font-semibold">{n(value)}</dd>
+                </div>
+              ))}
+            </dl>
+            {detail.offer ? <p className="mt-3 text-xs text-muted-foreground">Lo que la asistente puede decir: {detail.offer}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {sending ? (
         <Card>

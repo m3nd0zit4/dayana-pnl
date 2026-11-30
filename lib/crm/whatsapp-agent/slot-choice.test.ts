@@ -317,3 +317,33 @@ describe("Sandy (13-nov): «Viernes 13 7:30 pn» y la entrada que quedó suelta"
     expect(withoutSlotLines("Con gusto. ¿Cuál te queda mejor? Puedes responderme con el número.")).toBe("Con gusto.");
   });
 });
+
+describe("la hora con punto (30-nov, +57 322…: «1.45»)", () => {
+  const ctx = { personTz: "America/Bogota", dayanaTz: "America/Bogota", now: new Date("2026-11-30T17:00:00Z") };
+  const list: OfferedSlot[] = [
+    { label: "lunes, 30 de noviembre, 1:15 p. m.", startIso: "2026-11-30T18:15:00.000Z" },
+    { label: "lunes, 30 de noviembre, 1:45 p. m.", startIso: "2026-11-30T18:45:00.000Z" },
+    { label: "lunes, 30 de noviembre, 7:15 p. m.", startIso: "2026-12-01T00:15:00.000Z" },
+  ];
+  test("«1.45» es la 1:45, no la opción 1 ni otra", () => {
+    const c = resolveChoice("1.45", list, ctx);
+    expect(c.kind).toBe("one");
+    if (c.kind === "one") expect(c.option.startIso).toBe("2026-11-30T18:45:00.000Z");
+  });
+  test("«18.45, 6.45 sería» con una lista de la tarde es la 6:45 p. m.", () => {
+    const evening: OfferedSlot[] = [
+      { label: "jueves, 15 de octubre, 3:00 p. m.", startIso: "2026-10-15T20:00:00.000Z" },
+      { label: "jueves, 15 de octubre, 6:45 p. m.", startIso: "2026-10-15T23:45:00.000Z" },
+    ];
+    const c = resolveChoice("18.45, 6.45 sería", evening, { ...ctx, now: new Date("2026-10-14T19:00:00Z") });
+    expect(c.kind).toBe("one");
+    if (c.kind === "one") expect(c.option.startIso).toBe("2026-10-15T23:45:00.000Z");
+  });
+  test("una hora con punto que no está en la lista no agenda otra", () => {
+    const later: OfferedSlot[] = [
+      { label: "lunes, 30 de noviembre, 7:30 p. m.", startIso: "2026-12-01T00:30:00.000Z" },
+      { label: "lunes, 30 de noviembre, 7:45 p. m.", startIso: "2026-12-01T00:45:00.000Z" },
+    ];
+    expect(resolveChoice("1.45", later, ctx).kind).toBe("none");
+  });
+});
