@@ -298,6 +298,13 @@ export const whatsAppAiConfigSchema = z.object({
     sendLinks: z.boolean().default(true),
     /** Recibe comprobantes: los mira, avisa a Dayana y deja el pago por confirmar. */
     receipts: z.boolean().default(true),
+    /**
+     * La IA comparte medios de pago (cuentas de Ajustes o el enlace de Dayana).
+     * APAGADO (dueña, 30-nov, Orlando: «Dijimos que él no envía medios de pago. Si
+     * preguntan por medios de pago, se los redirige a Dayana»): quien pregunta cómo
+     * pagar recibe que Dayana le indica la forma de pago y Dayana un aviso.
+     */
+    aiShares: z.boolean().default(false),
   }),
   /**
    * Limpieza de fotos, audios y videos que llegan por WhatsApp
@@ -543,7 +550,7 @@ export const defaultWhatsAppAiConfig = (): WhatsAppAiConfig => ({
     maxPerDayNewLead: 20,
   },
   pauses: { onHumanReply: false, onEscalation: false },
-  payments: { methods: [], sendLinks: true, receipts: true },
+  payments: { methods: [], sendLinks: true, receipts: true, aiShares: false },
   mediaCleanup: { enabled: false, keepDays: 45 },
   community: { enabled: true, name: "Dayana Beltrán - PNL", url: WHATSAPP_COMMUNITY_URL },
   affordable: { enabled: true, options: DEFAULT_AFFORDABLE_OPTIONS },

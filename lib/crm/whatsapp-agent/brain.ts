@@ -47,9 +47,11 @@ import {
   dayanaPaymentDataBodies,
   dayanaPaymentInfo,
   dayanaPaymentLinks,
+  isPaymentData,
   pickPaymentLink,
   withoutPayUrls,
 } from "./chat-payment-link";
+import { aiSharesPayment, PAYMENT_TO_DAYANA_REPLY, withoutPaymentSharing } from "./payment-handoff";
 import { saysSelfHarm } from "./pause-rules";
 import { asksForCall, seriousReply } from "./serious-reply";
 import { familyPaidReply, paidForFamily } from "./family-paid";
@@ -968,7 +970,10 @@ export const approvedSlotsFor = async (conversationId: string | null): Promise<s
 
 export const think = async (input: BrainInput): Promise<BrainResult> => {
   const now = input.now ?? new Date();
-  const { config, timezone } = input;
+  const { timezone } = input;
+  // La IA no comparte medios de pago (dueña, 30-nov): sin cuentas ni enlaces, las
+  // herramientas de pago no existen y el prompt dice «Dayana te los comparte».
+  const config = aiSharesPayment(input.config) ? input.config : withoutPaymentSharing(input.config);
   const nameInfo = input.nameInfo ?? resolvePersonName({ profile: input.name, messages: nameMessages(input.transcript) });
   const toolCalls: BrainResult["toolCalls"] = [];
   // En un objeto y no en `let`: las tools lo escriben desde closures y TS no
@@ -1146,7 +1151,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // Lo de pagar su proceso con lo que le mandó Dayana: solo antes de su llamada (una persona
   // que agendó la llamada después de recibir el enlace). Después de la llamada la IA no manda
   // enlaces ni datos de pago (dueña, 13-nov) y a una clienta solo se le recibe el comprobante.
-  const processPayHelp = !afterCall && !input.clientMode;
+  const processPayHelp = !afterCall && !input.clientMode && aiSharesPayment(config);
   // Habla de pagar el taller, pide el enlace o el valor («quiero separar mi cupo», «¿cómo
   // pago?», «la primera» tras la pregunta vieja del cupo). Nunca el enlace (dueña, 12-nov):
   // la oferta se la da Dayana en una llamada (`workshopPayReply`) y Dayana se entera aparte.
@@ -3123,11 +3128,31 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     : urgentHandoff
       ? { kind: "reply", message: URGENT_HANDOFF_REPLY }
       : stepped;
+  // Medios de pago → Dayana (dueña, 30-nov, Orlando: le llegaron los datos de Bancolombia a
+  // «¿cuál sería la forma de pago para tres sesiones?»). Si algo del código o del modelo iba a
+  // mandar datos o un enlace de pago, o la respuesta los trae escritos, sale PAYMENT_TO_DAYANA_REPLY
+  // y Dayana recibe el aviso. Un comprobante se sigue recibiendo igual.
+  const payToDayana =
+    !aiSharesPayment(input.config) &&
+    paidChecked.kind === "reply" &&
+    !claimsPaid &&
+    (state.paymentDetails.length > 0 || Boolean(state.paymentLink) || (!state.receipt && isPaymentData(paidChecked.message)));
+  if (payToDayana && paidChecked.kind === "reply") {
+    log("payment_to_dayana", { auto: true }, { ok: true, replaced: paidChecked.message, note: "La IA no comparte medios de pago: se lo indica Dayana." });
+    state.paymentDetails = [];
+    state.paymentLink = null;
+    state.silentEscalation = {
+      category: "payment",
+      severity: "normal",
+      reason: `Pregunta cómo pagar («${lastInbound.join(" ").slice(0, 150)}»): indícale tú la forma de pago.`,
+    };
+  }
+  const payChecked: BrainOutcome = payToDayana ? { kind: "reply", message: PAYMENT_TO_DAYANA_REPLY } : paidChecked;
   // El enlace de la comunidad siempre con qué es (dueña, 30-nov: «que sepan qué es la comunidad»).
   const finalOutcome: BrainOutcome =
-    paidChecked.kind === "reply" && community && state.links.includes(community)
-      ? { ...paidChecked, message: withCommunityExplained(paidChecked.message) }
-      : paidChecked;
+    payChecked.kind === "reply" && community && state.links.includes(community)
+      ? { ...payChecked, message: withCommunityExplained(payChecked.message) }
+      : payChecked;
 
   return {
     outcome: finalOutcome,

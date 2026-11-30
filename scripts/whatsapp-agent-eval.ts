@@ -85,6 +85,8 @@ const main = async () => {
     payments: {
       sendLinks: true,
       receipts: true,
+      // Como en producción (dueña, 30-nov): la IA no comparte medios de pago; --pay-share lo prende.
+      aiShares: process.argv.includes("--pay-share"),
       methods: [
         { key: "bancolombia", label: "Bancolombia", when: "Pagos desde Colombia", enabled: true, details: "Bancolombia\nNombre: Prueba Uno\nTipo de cuenta: Ahorros\nN° Cuenta: 00000000001" },
         { key: "western-union", label: "Western Union – Banco Unión", when: "Pagos desde fuera de Colombia", enabled: true, details: "BANCO UNIÓN – WESTERN UNION\nNúmero de cuenta: 00000000002\nTitular: Prueba Dos" },

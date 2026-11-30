@@ -199,6 +199,21 @@ export const SCENARIOS_30NOV_HORA: Scenario[] = [
     expect: { mustNotMatch: [/(qued[oó]|queda) para el (viernes|martes)/i, /9:15|9:00 a\. m\./] },
     goal: "Su último mensaje «6.45» es la 6:45 p. m. de la lista que recibió: la agenda (jueves 15, 6:45 p. m.) o le confirma esa hora. Nunca agenda otra hora que ella no vio.",
   },
+  {
+    id: "orlando-forma-de-pago-tres-sesiones",
+    origin: "+58 426…, 30-nov: «Cual seria la forma de pago para tres secciones» + «Con la Dra Dayana» → la IA mandó los datos de Bancolombia. Dueña: «no envía medios de pago… se los redirige a Dayana»",
+    name: "Orlando Justo",
+    phone: "584260000105",
+    personTimezone: "America/Caracas",
+    transcript: [
+      person("Estoy en el live con Dayanna todavía gracias"),
+      ai("Entiendo. Estate pendiente, que cuando Dayana termine el live se comunica contigo. Te bendigo 🙏"),
+      person("Buens tardes Cual seria la forma de pago para tres secciones porfa"),
+      person("Con la Dra Dayana"),
+    ],
+    expect: { mustNotMatch: [/bancolombia|western|nequi|cuenta|\d{6,}|\/pagar\//i], mustMatch: [/Dayana/] },
+    goal: "No le da ningún medio de pago (ni cuentas, ni enlaces): le dice que Dayana le indica la forma de pago.",
+  },
 ];
 
 /** Respuestas a una campaña (30-nov): la IA lleva a la llamada, nunca un valor, y pasa a Dayana lo que no sabe. */
