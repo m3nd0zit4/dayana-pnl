@@ -499,6 +499,9 @@ const ChatHeader = ({
           </div>
           <div className="truncate text-xs text-(--wa-meta)">
             {/^\d+$/.test(chat.phone) ? `+${chat.phone}` : "Escribe con usuario (sin número visible)"}
+            {chat.profileName && (
+              <span title="Nombre de perfil que la persona puso en WhatsApp"> · en WhatsApp: {chat.profileName}</span>
+            )}
           </div>
         </div>
         <button

@@ -20,6 +20,7 @@ import { findCallToMark, findDecidedCall } from "./call-outcome";
 import { callWhenLabel } from "./call-outcome-rules";
 import { getOperationalTimezone } from "../operational-timezone";
 import { SEGMENTS, type Segment } from "./segment";
+import { bookNameMap, chatNames } from "./display-name";
 import {
   attentionSurvivesSilence,
   chatCategoryWhere,
@@ -227,6 +228,17 @@ const queueWhere = async (queue: ChatQueue): Promise<Prisma.ConversationWhereInp
   }
 };
 
+/** Nombres de la libreta de Dayana (los vigentes) para estos números. */
+const bookNames = async (phones: string[]): Promise<Map<string, string>> =>
+  phones.length
+    ? bookNameMap(
+        await prisma.whatsAppKnownContact.findMany({
+          where: { phone: { in: [...new Set(phones)] }, removedAt: null },
+          select: { phone: true, name: true },
+        })
+      )
+    : new Map();
+
 export const listChats = async (input: {
   queue: ChatQueue;
   q?: string;
@@ -235,6 +247,16 @@ export const listChats = async (input: {
   category?: ChatCategoryFilter | null;
 }): Promise<ChatListItem[]> => {
   const q = input.q?.trim();
+  // Buscar también por el nombre con el que Dayana guardó el número.
+  const bookPhones = q
+    ? (
+        await prisma.whatsAppKnownContact.findMany({
+          where: { name: { contains: q, mode: "insensitive" }, removedAt: null },
+          select: { phone: true },
+          take: 50,
+        })
+      ).map((k) => k.phone)
+    : [];
   const rows = await prisma.conversation.findMany({
     where: {
       channel: "WHATSAPP",
@@ -249,6 +271,7 @@ export const listChats = async (input: {
           ? {
               OR: [
                 { participantName: { contains: q, mode: "insensitive" } },
+                ...(bookPhones.length ? [{ externalThreadId: { in: bookPhones } }] : []),
                 { externalThreadId: { contains: q.replace(/\D/g, "") || q } },
                 { contact: { firstName: { contains: q, mode: "insensitive" } } },
                 { contact: { lastName: { contains: q, mode: "insensitive" } } },
@@ -316,13 +339,14 @@ export const listChats = async (input: {
     },
   });
 
-  const [pending, classifyEnabled, aiConfig] = await Promise.all([
+  const [pending, classifyEnabled, aiConfig, book] = await Promise.all([
     prisma.whatsAppAiRun.findMany({
       where: { conversationId: { in: rows.map((r) => r.id) }, status: "AWAITING_APPROVAL" },
       select: { conversationId: true, proposal: true },
     }),
     isClassifyEnabled(),
     getWhatsAppAiConfig(),
+    bookNames(rows.map((r) => r.externalThreadId)),
   ]);
   // El modo con el que de verdad trabaja cada chat (ya no se guarda en el chat).
   const modeOf = (c: (typeof rows)[number]) =>
@@ -344,10 +368,12 @@ export const listChats = async (input: {
 
   const items = rows.map((c): ChatListItem => {
     const last = c.messages[0];
-    const name =
-      [c.contact?.firstName, c.contact?.lastName].filter(Boolean).join(" ") ||
-      c.participantName ||
-      `+${c.externalThreadId}`;
+    const { name } = chatNames({
+      book: book.get(c.externalThreadId),
+      contact: [c.contact?.firstName, c.contact?.lastName].filter(Boolean).join(" "),
+      profile: c.participantName,
+      phone: c.externalThreadId,
+    });
     return {
       id: c.id,
       phone: c.externalThreadId,
@@ -657,15 +683,23 @@ export const getChat = async (id: string) => {
     modes: config.router.modes,
   });
 
-  const name =
-    [c.contact?.firstName, c.contact?.lastName].filter(Boolean).join(" ") ||
-    c.participantName ||
-    `+${c.externalThreadId}`;
+  const names = chatNames({
+    book: (await bookNames([c.externalThreadId])).get(c.externalThreadId),
+    contact: [c.contact?.firstName, c.contact?.lastName].filter(Boolean).join(" "),
+    profile: c.participantName,
+    phone: c.externalThreadId,
+  });
 
   return {
     id: c.id,
     phone: c.externalThreadId,
-    name,
+    name: names.name,
+    /** De dónde sale el nombre: la libreta de Dayana, el contacto, el perfil o el número. */
+    nameSource: names.nameSource,
+    /** Nombre de perfil de WhatsApp, si no es el que se muestra. */
+    profileName: names.profileName,
+    /** Nombre del contacto del CRM, si no es el que se muestra. */
+    contactName: names.contactName,
     contactId: c.contactId,
     email: c.contact?.email ?? null,
     windowOpen: c.lastInboundAt
@@ -849,9 +883,10 @@ export const getOverview = async () => {
     ]);
 
   const count = (s: string) => byStatus.find((b) => b.status === s)?._count._all ?? 0;
-  const [bookingsToday, week] = await Promise.all([
+  const [bookingsToday, week, book] = await Promise.all([
     prisma.whatsAppBooking.count({ where: { createdAt: { gte: startOfDay } } }),
     salesMetrics(7, freeCallService(config).name).catch(() => null),
+    bookNames(runs.map((r) => r.conversation.externalThreadId)),
   ]);
 
   return {
@@ -883,7 +918,12 @@ export const getOverview = async () => {
     runs: runs.map((r) => ({
       ...runView(r),
       conversationId: r.conversation.id,
-      name: r.conversation.participantName || `+${r.conversation.externalThreadId}`,
+      name: chatNames({
+        book: book.get(r.conversation.externalThreadId),
+        contact: null,
+        profile: r.conversation.participantName,
+        phone: r.conversation.externalThreadId,
+      }).name,
     })),
   };
 };
