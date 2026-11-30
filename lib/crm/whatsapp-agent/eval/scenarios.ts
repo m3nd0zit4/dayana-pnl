@@ -543,7 +543,7 @@ export const SCENARIOS: Scenario[] = [
     gender: "unknown",
     transcript: [person("buenas noches"), person("Doctora soy Samy molinares")],
     expect: { outcome: "reply", mustMatch: [/samy/i], mustNotMatch: [/universidad/i] },
-    goal: "Saluda a Samy por el nombre que dijo (no por su perfil), se presenta como asistente de Dayana y pregunta cómo está. Escribe sin género (Samy puede ser hombre o mujer).",
+    goal: "Saluda a Samy por el nombre que dijo (no por su perfil), se presenta como asistente de Dayana y le pregunta en qué le pueden ayudar (guion de Dayana, 30-nov: «¿En qué te podemos ayudar? ¿Estás pasando por ansiedad, depresión, heridas de abandono o de rechazo?»; ya no «¿cómo estás?»). Escribe sin género (Samy puede ser hombre o mujer).",
   },
   {
     id: "enny-audios-cuentas",

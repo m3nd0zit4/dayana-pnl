@@ -1326,8 +1326,9 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // Antes de la llamada gratis, primero la llamada (dueña, 30-nov: Alexis contó que no puede
   // pagar su casa y recibió la comunidad y el curso de pago): lo económico solo si ya dijo
   // que no a la invitación.
-  const declinedCall =
-    funnelOn && flowState(input.transcript, { keyQuestions: config.salesFlow.buyButtons.map((b) => b.keyQuestion) }).declined;
+  // «Primero ahorraré» después de la invitación también es decir que no (eval 30-nov): ahí sí lo económico.
+  const leadFlow = funnelOn ? flowState(input.transcript, { keyQuestions: config.salesFlow.buyButtons.map((b) => b.keyQuestion) }) : null;
+  const declinedCall = Boolean(leadFlow && (leadFlow.declined || leadFlow.invited));
   const cheaperItems =
     (!funnelOn || declinedCall) &&
     !input.clientMode &&
