@@ -185,7 +185,7 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
   if (error) {
     return (
       <CrmPageShell>
-        <CrmPageHeader title="Regalo" backHref="/admin/regalos" backLabel="Regalos" />
+        <CrmPageHeader title="Regalo" backHref="/admin/regalos" backLabel="Campañas" />
         <CrmErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
       </CrmPageShell>
     );
@@ -193,7 +193,7 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
   if (!detail) {
     return (
       <CrmPageShell>
-        <CrmPageHeader title="Regalo" backHref="/admin/regalos" backLabel="Regalos" />
+        <CrmPageHeader title="Regalo" backHref="/admin/regalos" backLabel="Campañas" />
         <CrmLoadingState rows={4} />
       </CrmPageShell>
     );
@@ -226,7 +226,7 @@ const GiftDetailClient = ({ id, autoSend }: { id: string; autoSend: boolean }) =
           </span>
         }
         backHref="/admin/regalos"
-        backLabel="Regalos"
+        backLabel="Campañas"
         secondaryActions={
           <>
             {detail.canSend && sending ? (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Gift } from "lucide-react";
+import { Gift, Megaphone } from "lucide-react";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import type { GiftListRow } from "@/lib/crm/gifts/send";
@@ -27,6 +27,25 @@ const PREVIEW: GiftListRow[] = [
     opened: 9,
     createdAt: now,
     originId: null,
+    kind: "regalo",
+    offer: null,
+    endsAt: null,
+  },
+  {
+    id: "c1",
+    title: "Black Friday 2026",
+    status: "DONE",
+    channels: ["whatsapp"],
+    total: 120,
+    sent: 112,
+    failed: 2,
+    skipped: 6,
+    opened: 0,
+    createdAt: now,
+    originId: null,
+    kind: "campana",
+    offer: "Promoción de Black Friday en las sesiones 1 a 1.",
+    endsAt: now,
   },
 ];
 
@@ -63,7 +82,7 @@ const GiftsPageClient = ({ preview }: { preview: boolean }) => {
         setCanSend(Boolean(d.canSend));
       })
       .catch(() => {
-        if (live) setError("No se pudieron cargar los regalos.");
+        if (live) setError("No se pudieron cargar las campañas y los regalos.");
       });
     return () => {
       live = false;
@@ -71,14 +90,23 @@ const GiftsPageClient = ({ preview }: { preview: boolean }) => {
   }, [preview, tick]);
 
   const goNew = () => router.push("/admin/regalos/nuevo");
+  const goNewCampaign = () => router.push("/admin/regalos/nuevo?tipo=campana");
 
   return (
     <CrmPageShell>
       <CrmPageHeader
-        title="Regalos"
-        description="Entrega grabaciones, audios y material a quienes se registraron o pagaron. No es marketing: es dar algo."
-        action={canSend ? <CrmNewButton label="Nuevo regalo" icon={Gift} onClick={goNew} /> : undefined}
+        title="Campañas"
+        description="Campañas de venta por WhatsApp (la asistente atiende las respuestas y le pasa a Dayana lo que no sepa) y regalos para quienes se registraron."
+        action={canSend ? <CrmNewButton label="Nueva campaña" icon={Megaphone} onClick={goNewCampaign} /> : undefined}
       />
+      {canSend ? (
+        <div className="-mt-2 flex justify-end">
+          <Button size="sm" variant="outline" onClick={goNew}>
+            <Gift aria-hidden />
+            Nuevo regalo
+          </Button>
+        </div>
+      ) : null}
 
       {error ? (
         <CrmErrorState message={error} onRetry={() => setTick((t) => t + 1)} />
@@ -87,12 +115,12 @@ const GiftsPageClient = ({ preview }: { preview: boolean }) => {
       ) : rows.length === 0 ? (
         <CrmEmptyState
           icon={Gift}
-          title="Aún no has enviado regalos"
-          description="Cuando regales una grabación o un material, aparece aquí con quién lo recibió y quién lo abrió."
+          title="Aún no has enviado campañas ni regalos"
+          description="Cuando envíes una campaña o regales un material, aparece aquí con quién lo recibió."
           action={
             canSend ? (
-              <Button size="sm" nativeButton={false} render={<Link href="/admin/regalos/nuevo" />}>
-                Nuevo regalo
+              <Button size="sm" nativeButton={false} render={<Link href="/admin/regalos/nuevo?tipo=campana" />}>
+                Nueva campaña
               </Button>
             ) : undefined
           }
@@ -108,7 +136,8 @@ const GiftsPageClient = ({ preview }: { preview: boolean }) => {
                     {g.title}
                   </Link>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {giftDate(g.createdAt)} · {channelsLabel(g.channels)}
+                    {g.kind === "campana" ? "Campaña" : "Regalo"} · {giftDate(g.createdAt)} · {channelsLabel(g.channels)}
+                    {g.kind === "campana" && g.endsAt ? ` · vence ${giftDate(g.endsAt)}` : ""}
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground sm:w-72">{counts(g)}</p>

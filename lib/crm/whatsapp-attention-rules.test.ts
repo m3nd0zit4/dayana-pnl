@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   askedSomething,
+  isAutoSend,
   appointmentCoversUntil,
   appointmentJustLinked,
   burstState,
@@ -448,4 +449,10 @@ describe("askedSomething: una invitación sin «?» (Sandy, 13-nov)", () => {
     expect(askedSomething({ body: "Dime qué día y a qué hora te queda bien y busco un espacio." })).toBe(true);
     expect(askedSomething({ body: "Con gusto 🙏" })).toBe(false);
   });
+});
+
+test("los regalos y las campañas son envíos automáticos, no Dayana a mano (30-nov)", () => {
+  expect(isAutoSend({ source: "regalo:abc" })).toBe(true);
+  expect(isAutoSend({ source: "campana:abc" })).toBe(true);
+  expect(isAutoSend({ source: null })).toBe(false);
 });

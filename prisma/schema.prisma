@@ -301,6 +301,10 @@ model Contact {
   notes               String?       @db.Text
   consentDataAt       DateTime?     @map("consent_data_at")
   consentMarketingAt  DateTime?     @map("consent_marketing_at")
+  /// Pidió no recibir más promociones (botón «No me interesa» de una campaña,
+  /// 30-nov). Solo saca a la persona de las campañas: los recordatorios, pagos
+  /// y respuestas siguen.
+  marketingOptOutAt   DateTime?     @map("marketing_opt_out_at")
   /// Consentimiento para medición publicitaria (Meta CAPI, Google Ads).
   /// Deliberadamente separado de `consentMarketingAt`: aceptar recibir
   /// comunicaciones comerciales no es aceptar que se envíen datos a
@@ -3065,6 +3069,19 @@ model GiftSend {
   createdAt     DateTime  @default(now()) @map("created_at")
   startedAt     DateTime? @map("started_at")
   finishedAt    DateTime? @map("finished_at")
+  /// regalo | campana (30-nov: «los regalos van a ser campañas»). Una campaña
+  /// es de venta: solo WhatsApp, imagen + texto, y la IA atiende las respuestas.
+  kind          String    @default("regalo")
+  /// Campaña: qué se ofrece y lo único que la IA puede decir de la oferta
+  /// (sin valores: los da Dayana en la llamada).
+  offer         String?   @db.Text
+  /// Campaña: hasta cuándo vale la oferta.
+  endsAt        DateTime? @map("ends_at")
+  /// Campaña: la imagen ya subida a WhatsApp (se reutiliza para todos) y su copia en Blob.
+  waImageId     String?   @map("wa_image_id")
+  waImageUrl    String?   @map("wa_image_url")
+  waImageMime   String?   @map("wa_image_mime")
+  waImageAt     DateTime? @map("wa_image_at")
 
   deliveries GiftDelivery[]
 

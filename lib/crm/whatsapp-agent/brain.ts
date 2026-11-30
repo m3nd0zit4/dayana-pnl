@@ -2,6 +2,7 @@ import { geminiProvider } from "@/lib/ai/gemini";
 import { appointmentsFor, confirmAppointment } from "./appointments";
 import { contactStage } from "../contact-stage";
 import { getOperationalTimezone } from "../operational-timezone";
+import { isAutoSend } from "../whatsapp-attention-rules";
 import { generateText, hasToolCall, isStepCount, tool } from "ai";
 import { z } from "zod";
 
@@ -82,6 +83,8 @@ import {
   type LinkEvent,
 } from "./event-links";
 import { eventLinkContext } from "./event-links-store";
+import { campaignAnswer, campaignPromptLine, campaignReplyTo, CAMPAIGN_PRICE_REPLY, mentionsPrice, type CampaignInfo } from "./campaign-reply";
+import { loadCampaign } from "./campaign-store";
 import { guestEventCounts, guestLine, guestReply, wantsProcess, type GuestEvent } from "./webinar-guest";
 import {
   aboutOwnProcess,
@@ -846,7 +849,7 @@ const examplesBlock = (examples: SimilarExample[]): string | null =>
 
 const describeLine = (m: TranscriptLine): string => {
   const who =
-    m.direction === "INBOUND" ? "PERSONA" : m.isAutoReply ? "ASISTENTE" : "DAYANA";
+    m.direction === "INBOUND" ? "PERSONA" : m.isAutoReply ? "ASISTENTE" : isAutoSend(m) ? "DAYANA (envío masivo)" : "DAYANA";
   const body = m.body?.trim();
   const att = m.attachment ? `[${m.attachment}]` : "";
   return `${who}: ${[att, body].filter(Boolean).join(" ") || "(mensaje vacío)"}`;
@@ -931,6 +934,11 @@ export type BrainInput = {
    * al usar la herramienta; la evaluación los pasa.
    */
   eventLinks?: EventLinkContext | null;
+  /**
+   * La campaña a la que está respondiendo (`campaign-reply.ts`, 30-nov). Sin pasarlo se busca
+   * por el último mensaje `campana:` del chat; la evaluación la pasa.
+   */
+  campaign?: CampaignInfo | null;
 };
 
 /** Qué tan cerca de lo que pidió quedan las horas que se le ofrecen (`relaxedWishes`). */
@@ -1052,8 +1060,17 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // gratis contestan que no se agenda. Las reglas del sistema y la lista de
   // herramientas no cambian (caché de Gemini): mandan la línea del prompt y
   // el freno de abajo. Con una llamada ya agendada, no (se la puede mover).
+  // Responde a una campaña (30-nov): la línea CAMPAÑA y, si pregunta el valor o quiere pagar,
+  // la llamada con Dayana. Quien contesta una campaña ya no es «solo inscrita al evento».
+  const campaignRef =
+    input.campaign === undefined
+      ? campaignReplyTo(input.transcript.map((l) => ({ direction: l.direction, source: l.source, sentAt: l.sentAt })), now)
+      : null;
+  const campaign =
+    input.campaign !== undefined ? input.campaign : campaignRef ? await loadCampaign(campaignRef.sendId).catch(() => null) : null;
   const guestEvent =
     salesOn &&
+    !campaign &&
     !input.clientMode &&
     !upcomingCall &&
     input.freeEvent &&
@@ -2082,6 +2099,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
         ? "LA PERSONA LE ESTÁ RESPONDIENDO A DAYANA (lo último antes de sus mensajes lo escribió Dayana): no te metas en esa conversación. Si solo agradece, saluda, comenta o le contesta algo a Dayana, usa no_reply y no escribas nada. Contesta solo si pregunta algo que puedes responder con los DATOS o si quedó algo pendiente que tú resuelves (cómo pagar, recibir su comprobante, las horas de la llamada gratis)."
         : null,
       pendingUnbacked ? UNKNOWN_PENDING_LINE : null,
+      campaign && !input.clientMode ? campaignPromptLine(campaign, now) : null,
       dossierPart,
       input.memory ? `MEMORIA (lo que sabemos de esta persona):\n${input.memory}` : null,
       chatInstructionsLine(input.chatInstructions),
@@ -2302,6 +2320,30 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       category: modelOutcome.category,
       severity: "normal",
       reason: `Dice que tiene algo pendiente con Dayana («${lastInbound.join(" ").slice(0, 120)}») y no hay nada en el chat ni en la agenda. La asistente le ofreció la llamada gratis.`.slice(0, 300),
+    };
+  }
+  // Responde a una campaña preguntando el valor o queriendo pagar (dueña, 30-nov): la llamada con
+  // Dayana, que da el valor con la promoción; ni datos de pago ni enlaces. Dayana se entera.
+  const campaignAsk = campaign && !input.clientMode ? campaignAnswer(lastInbound) : null;
+  const campaignPayOnly =
+    !agendaOnly &&
+    !chatLinkOnly &&
+    !communityOnly &&
+    !eventOnly &&
+    !pendingOnly &&
+    !state.booking &&
+    (campaignAsk === "pagar" || campaignAsk === "precio") &&
+    (modelOutcome.kind === "escalate"
+      ? modelOutcome.severity !== "urgent"
+      : Boolean(state.paymentLink) || state.paymentDetails.length > 0 || mentionsPrice(modelOutcome.message));
+  if (campaignPayOnly && campaign) {
+    state.paymentLink = null;
+    state.paymentDetails = [];
+    log("campaign_price", { auto: true }, { ok: true, note: "Respondió a la campaña por el valor o el pago: la llamada con Dayana." });
+    state.silentEscalation ??= {
+      category: "payment",
+      severity: "normal",
+      reason: `Respondió a la campaña «${campaign.title}» preguntando el valor o cómo pagar («${lastInbound.join(" ").slice(0, 120)}»). Se le ofreció la llamada contigo.`.slice(0, 300),
     };
   }
   // Pidió la cuenta, la herramienta pegó los datos y aun así escaló («Déjame
@@ -2526,6 +2568,8 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
         ? { kind: "reply", message: eventLinkNow.reply }
         : pendingOnly
         ? { kind: "reply", message: UNKNOWN_PENDING_REPLY }
+        : campaignPayOnly
+        ? { kind: "reply", message: CAMPAIGN_PRICE_REPLY }
         : paymentDataOnly
           ? { kind: "reply", message: "Claro, te comparto los datos para el pago. Cuando lo hagas, me mandas el comprobante por aquí para que Dayana lo revise" }
             : workshopOnly && workshop

@@ -6,6 +6,7 @@ import { listGiftAudienceOptions } from "@/lib/crm/gifts/audience";
 import { isSafeGiftUrl } from "@/lib/crm/gifts/message";
 import { createGift, listGifts, previewGift } from "@/lib/crm/gifts/send";
 import {
+  CAMPAIGN_TEMPLATE_KEY,
   GIFT_ALLOWED_MIME,
   GIFT_CHANNELS,
   GIFT_FILE_MAX_BYTES,
@@ -58,6 +59,18 @@ const contentSchema = z.object({
     .array(z.object({ label: z.string().trim().min(1).max(60), url: z.string().trim().max(1000).refine(isSafeGiftUrl) }))
     .max(10),
   files: z.array(fileSchema).max(10),
+  // Campaña (30-nov): de venta, solo WhatsApp, imagen + texto; la IA atiende las respuestas.
+  kind: z.enum(["regalo", "campana"]).default("regalo"),
+  offer: z.string().trim().max(600).nullish(),
+  endsAt: z.string().datetime({ offset: true }).nullish(),
+  image: z
+    .object({
+      id: z.string().min(1).max(200),
+      url: z.string().url().max(1000).nullable(),
+      mimeType: z.enum(["image/jpeg", "image/png"]).nullable(),
+      at: z.string().datetime({ offset: true }),
+    })
+    .nullish(),
 });
 
 const count = z.number().int().min(0).max(1_000_000);
@@ -68,6 +81,7 @@ const schema = z.discriminatedUnion("action", [
     channels: channelsSchema,
     mode: modeSchema,
     message: z.string().max(3000).default(""),
+    kind: z.enum(["regalo", "campana"]).default("regalo"),
   }),
   z.object({
     action: z.literal("create"),
@@ -92,11 +106,12 @@ const schema = z.discriminatedUnion("action", [
  */
 export const GET = withStaff("read", async ({ req, staff }) => {
   if (req.nextUrl.searchParams.get("options") === "1") {
-    const [options, templateStatus] = await Promise.all([
+    const [options, templateStatus, campaignTemplateStatus] = await Promise.all([
       listGiftAudienceOptions(),
       getWhatsAppTemplateStatus(GIFT_TEMPLATE_KEY).catch(() => null),
+      getWhatsAppTemplateStatus(CAMPAIGN_TEMPLATE_KEY).catch(() => null),
     ]);
-    return NextResponse.json({ options, templateStatus, canSend: canBroadcastNotifications(staff.role) });
+    return NextResponse.json({ options, templateStatus, campaignTemplateStatus, canSend: canBroadcastNotifications(staff.role) });
   }
   return NextResponse.json({ gifts: await listGifts(), canSend: canBroadcastNotifications(staff.role) });
 });
@@ -116,7 +131,7 @@ export const POST = withStaff("write", async ({ req, staff }) => {
   const body = parsed.data;
 
   if (body.action === "preview") {
-    const preview = await previewGift({ filter: body.filter, channels: body.channels, mode: body.mode, message: body.message });
+    const preview = await previewGift({ filter: body.filter, channels: body.channels, mode: body.mode, message: body.message, kind: body.kind });
     return NextResponse.json({ ...preview, canSend: canBroadcastNotifications(staff.role) });
   }
 
@@ -131,6 +146,12 @@ export const POST = withStaff("write", async ({ req, staff }) => {
     return NextResponse.json(result);
   }
 
+  if (body.content.kind === "campana") {
+    if (!body.content.image) return apiError("missing_image", 400, { message: "La campaña necesita su imagen." });
+    if (!body.content.offer?.trim()) {
+      return apiError("missing_offer", 400, { message: "Escribe qué ofrece la campaña: es lo único que la asistente puede decir de ella." });
+    }
+  }
   const result = await createGift({
     content: body.content,
     filter: body.filter,

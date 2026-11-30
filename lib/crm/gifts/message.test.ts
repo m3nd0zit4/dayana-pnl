@@ -70,3 +70,27 @@ describe("giftFileKind", () => {
     expect(giftFileKind("text/html")).toBeNull();
   });
 });
+
+describe("campañas (30-nov)", () => {
+  test("solo WhatsApp y sin quien se dio de baja", async () => {
+    const { channelsFor, withCampaignRule } = await import("./send");
+    expect(channelsFor("campana", ["whatsapp", "email", "sms"])).toEqual(["whatsapp"]);
+    expect(channelsFor("regalo", ["email", "whatsapp"])).toEqual(["whatsapp", "email"]);
+    const person = {
+      contactId: "c1",
+      name: "Ana",
+      email: null,
+      phoneE164: "+573001112233",
+      tags: [],
+      reach: { whatsapp: { ok: true as const }, email: { ok: false as const, reason: "no_email" as const }, sms: { ok: false as const, reason: "sms_not_ready" as const } },
+      whatsappWindowOpen: false,
+      marketingOptOut: true,
+    };
+    expect(withCampaignRule([person], "campana")[0].reach.whatsapp).toEqual({ ok: false, reason: "marketing_opt_out" });
+    expect(withCampaignRule([person], "regalo")[0].reach.whatsapp.ok).toBe(true);
+  });
+  test("la variable de la plantilla va en una línea", async () => {
+    const { templateLine } = await import("./channels");
+    expect(templateLine("Hola Ana,\n\nla promoción vence pronto.\t¿Agendamos?")).toBe("Hola Ana, la promoción vence pronto. ¿Agendamos?");
+  });
+});

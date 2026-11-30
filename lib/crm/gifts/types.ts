@@ -72,7 +72,9 @@ export type GiftChannelSkip =
   | "needs_template"
   /** El canal no tiene credenciales en el servidor (p. ej. sin clave de Resend). */
   | "channel_off"
-  | "already_received";
+  | "already_received"
+  /** Campaña: pidió no recibir más promociones («No me interesa»). */
+  | "marketing_opt_out";
 
 export type GiftReachability = Record<GiftChannel, { ok: true } | { ok: false; reason: GiftChannelSkip }>;
 
@@ -87,6 +89,8 @@ export type GiftAudiencePerson = {
   reach: GiftReachability;
   /** WhatsApp: ventana de 24 h abierta (texto + media) o no (plantilla). */
   whatsappWindowOpen: boolean;
+  /** Pidió no recibir más promociones (`Contact.marketingOptOutAt`): fuera de las campañas. */
+  marketingOptOut?: boolean;
 };
 
 export type GiftLink = { label: string; url: string };
@@ -106,12 +110,33 @@ export type GiftFile = {
   waMediaAt?: string;
 };
 
+/**
+ * regalo: se entrega algo a quien se registró (todos los canales, página del regalo).
+ * campana (30-nov, «los regalos van a ser campañas»): de venta, solo WhatsApp, imagen +
+ * texto, y la IA atiende las respuestas (`whatsapp-agent/campaign-reply.ts`).
+ */
+export type GiftKind = "regalo" | "campana";
+
+/** La imagen de una campaña, subida una vez a WhatsApp (`/api/admin/whatsapp/sends/image`). */
+export type CampaignImage = { id: string; url: string | null; mimeType: string | null; at: string };
+
 export type GiftContent = {
   title: string;
   message: string;
   links: GiftLink[];
   files: GiftFile[];
+  kind?: GiftKind;
+  /** Campaña: qué se ofrece y lo único que la IA puede decir de la oferta (sin valores). */
+  offer?: string | null;
+  /** Campaña: ISO, hasta cuándo vale la oferta. */
+  endsAt?: string | null;
+  image?: CampaignImage | null;
 };
+
+/** Plantilla de las campañas fuera de la ventana: imagen + {{nombre}} + {{mensaje}} + 3 botones (se crea en 360dialog). */
+export const CAMPAIGN_TEMPLATE_KEY = "campana_imagen";
+/** Los id de media de WhatsApp vencen a los 30 días: un día de margen. */
+export const CAMPAIGN_IMAGE_MAX_AGE_MS = 29 * 24 * 3600_000;
 
 /** Lo que la confirmación mostró; `create` lo compara (409 si cambió). */
 export type GiftExpect = {

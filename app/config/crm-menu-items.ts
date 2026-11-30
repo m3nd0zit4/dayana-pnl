@@ -222,8 +222,8 @@ export const crmMenuSections: CrmMenuSection[] = [
           },
         ],
       },
-      // Dar algo (una grabación, un audio, material) a quien se registró o pagó.
-      { id: "gifts", icon: Gift, label: "Regalos", href: "/admin/regalos" },
+      // Campañas de venta por WhatsApp y regalos (30-nov: «los regalos van a ser campañas»).
+      { id: "gifts", icon: Gift, label: "Campañas", href: "/admin/regalos" },
     ],
   },
   {

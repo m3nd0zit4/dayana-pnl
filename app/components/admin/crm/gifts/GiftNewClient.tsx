@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileText, Mail, MessageCircle, Plus, Smartphone, Trash2 } from "lucide-react";
+import { FileText, ImagePlus, Mail, MessageCircle, Plus, Smartphone, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/app/components/ui/alert";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
@@ -21,7 +21,9 @@ import {
   type GiftAudienceOptions,
   type GiftChannel,
   type GiftChannelMode,
+  type CampaignImage,
   type GiftFile,
+  type GiftKind,
   type GiftLink,
   type GiftPreview,
   type GiftSource,
@@ -32,12 +34,38 @@ import CrmPageShell from "../CrmPageShell";
 import { CrmErrorState, CrmField, CrmFormActions, CrmLoadingState } from "../ui";
 import { fmtSize, n, readMessage } from "./gift-ui";
 
-type OptionsResponse = { options: GiftAudienceOptions; templateStatus: string | null; canSend: boolean };
+type OptionsResponse = {
+  options: GiftAudienceOptions;
+  templateStatus: string | null;
+  campaignTemplateStatus?: string | null;
+  canSend: boolean;
+};
 type PreviewResponse = GiftPreview & { canSend: boolean };
 type Sel = { all: boolean; ids: string[] };
 type SelMap = Record<GiftSource, Sel>;
 
 const DEFAULT_MESSAGE = "Hola {nombre}, gracias por inscribirte. Dayana te comparte este regalo con mucho cariño.";
+/** Campaña (30-nov): corto, con la oferta, el vencimiento y una sola pregunta. */
+const DEFAULT_CAMPAIGN_MESSAGE =
+  "Hola {nombre}, mientras sigues pensando, otras personas ya están transformando su vida. Tenemos una promoción especial que vence pronto. ¿Te gustaría agendar una llamada gratis con Dayana para conocer las opciones?";
+
+/** Fin del día elegido en Colombia (la promoción vale todo ese día). */
+const endOfDayBogota = (ymd: string): string | null => (/^\d{4}-\d{2}-\d{2}$/.test(ymd) ? `${ymd}T23:59:59-05:00` : null);
+
+/** Sube la imagen una sola vez a WhatsApp (la misma ruta de los envíos masivos). */
+const uploadCampaignImage = async (file: File): Promise<CampaignImage> => {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/admin/whatsapp/sends/image", { method: "POST", body: form });
+  if (!res.ok) throw new Error(await readMessage(res, "No se pudo subir la imagen."));
+  const data = (await res.json()) as { id: string; copy: { url: string; mimeType: string } | null };
+  return {
+    id: data.id,
+    url: data.copy?.url ?? null,
+    mimeType: data.copy?.mimeType === "image/png" || data.copy?.mimeType === "image/jpeg" ? data.copy.mimeType : null,
+    at: new Date().toISOString(),
+  };
+};
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.mp4,.mp3,.m4a,.aac,.ogg,.pdf,.docx,.xlsx,.pptx,.txt";
 const emptySel = (): SelMap => ({
   workshop: { all: false, ids: [] },
@@ -153,9 +181,16 @@ const SourceGroup = ({
   );
 };
 
-const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
+const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | null; initialKind?: GiftKind }) => {
   const router = useRouter();
   const { toast, confirm } = useCrm();
+  const [kind, setKind] = useState<GiftKind>(initialKind);
+  const isCampaign = kind === "campana";
+  const [offer, setOffer] = useState("");
+  const [endsOn, setEndsOn] = useState("");
+  const [image, setImage] = useState<CampaignImage | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const imageInput = useRef<HTMLInputElement>(null);
 
   const [opts, setOpts] = useState<OptionsResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -166,7 +201,7 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [title, setTitle] = useState("");
-  const [message, setMessage] = useState(DEFAULT_MESSAGE);
+  const [message, setMessage] = useState(initialKind === "campana" ? DEFAULT_CAMPAIGN_MESSAGE : DEFAULT_MESSAGE);
   const [links, setLinks] = useState<GiftLink[]>([]);
   const [files, setFiles] = useState<GiftFile[]>([]);
   const [channels, setChannels] = useState<GiftChannel[]>(["whatsapp", "email"]);
@@ -210,6 +245,11 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
           setChannels(g.channels);
           setMode(g.channelMode);
           setOriginId(g.originId ?? g.id);
+          if (g.kind === "campana") {
+            setKind("campana");
+            setOffer(g.offer ?? "");
+            setEndsOn(g.endsAt ? g.endsAt.slice(0, 10) : "");
+          }
         }
         setOpts(data);
       } catch {
@@ -246,7 +286,7 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
         const res = await fetch("/api/admin/gifts", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "preview", filter, channels, mode, message }),
+          body: JSON.stringify({ action: "preview", filter, channels: isCampaign ? ["whatsapp"] : channels, mode, message, kind }),
         });
         if (!res.ok) throw new Error(await readMessage(res, "No se pudo calcular a quién le llega."));
         const data = (await res.json()) as PreviewResponse;
@@ -264,7 +304,7 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
       clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opts, filterKey, channels, mode, message, previewTick]);
+  }, [opts, filterKey, channels, mode, message, previewTick, kind]);
 
   const toggleChannel = (c: GiftChannel, on: boolean) =>
     setChannels((cur) => (on ? [...cur.filter((x) => x !== c), c] : cur.filter((x) => x !== c)));
@@ -309,8 +349,34 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
     setPreviewTick((t) => t + 1);
   };
 
+  const onPickImage = async (list: FileList | null) => {
+    const file = list?.[0];
+    if (imageInput.current) imageInput.current.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast("La imagen pesa más de 5 MB (el tope de WhatsApp).", "error");
+      return;
+    }
+    setImageUploading(true);
+    try {
+      setImage(await uploadCampaignImage(file));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "No se pudo subir la imagen.", "error");
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
   const validate = (): string | null => {
-    if (!filter) return "Elige para quién es el regalo.";
+    if (!filter) return isCampaign ? "Elige para quién es la campaña." : "Elige para quién es el regalo.";
+    if (isCampaign) {
+      if (!title.trim()) return "Ponle un nombre a la campaña.";
+      if (!image) return "Sube la imagen de la campaña.";
+      if (!offer.trim()) return "Escribe qué ofrece la campaña: es lo único que la asistente puede decir de ella.";
+      if (!message.trim()) return "Escribe el mensaje.";
+      if (!preview || preview.people === 0) return "No hay a quién enviarle la campaña.";
+      return null;
+    }
     if (!title.trim()) return "Escribe qué regalas.";
     if (!message.trim()) return "Escribe el mensaje.";
     if (channels.length === 0) return "Elige por dónde enviarlo.";
@@ -328,14 +394,25 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           action: "create",
-          content: {
-            title: title.trim(),
-            message: message.trim(),
-            links: links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
-            files,
-          },
+          content: isCampaign
+            ? {
+                title: title.trim(),
+                message: message.trim(),
+                links: [],
+                files: [],
+                kind,
+                offer: offer.trim(),
+                endsAt: endOfDayBogota(endsOn),
+                image,
+              }
+            : {
+                title: title.trim(),
+                message: message.trim(),
+                links: links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
+                files,
+              },
           filter,
-          channels,
+          channels: isCampaign ? ["whatsapp"] : channels,
           mode,
           originId,
           expect: { people: p.people, byChannel: p.byChannel },
@@ -368,9 +445,9 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
     const p = preview;
     const parts = GIFT_CHANNELS.filter((c) => p.byChannel[c] > 0).map((c) => `${n(p.byChannel[c])} por ${GIFT_CHANNEL_LABEL[c]}`);
     confirm({
-      title: `¿Enviar el regalo a ${n(p.people)} ${p.people === 1 ? "persona" : "personas"}?`,
+      title: `¿Enviar ${isCampaign ? "la campaña" : "el regalo"} a ${n(p.people)} ${p.people === 1 ? "persona" : "personas"}?`,
       message: `«${title.trim()}»: ${parts.join(" · ") || "sin canales"}. Antes de cada envío se vuelve a comprobar que la persona pueda recibirlo. Una vez enviado no se puede deshacer.`,
-      confirmLabel: "Enviar regalo",
+      confirmLabel: isCampaign ? "Enviar campaña" : "Enviar regalo",
       onConfirm: () => create(p),
     });
   };
@@ -378,7 +455,7 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
   if (loadError) {
     return (
       <CrmPageShell width="narrow">
-        <CrmPageHeader title="Nuevo regalo" backHref="/admin/regalos" backLabel="Regalos" />
+        <CrmPageHeader title="Nuevo regalo" backHref="/admin/regalos" backLabel="Campañas" />
         <CrmErrorState message={loadError} onRetry={() => setTick((t) => t + 1)} />
       </CrmPageShell>
     );
@@ -386,7 +463,7 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
   if (!opts) {
     return (
       <CrmPageShell width="narrow">
-        <CrmPageHeader title="Nuevo regalo" backHref="/admin/regalos" backLabel="Regalos" />
+        <CrmPageHeader title="Nuevo regalo" backHref="/admin/regalos" backLabel="Campañas" />
         <CrmLoadingState rows={4} variant="card" />
       </CrmPageShell>
     );
@@ -402,11 +479,40 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
   return (
     <CrmPageShell width="narrow">
       <CrmPageHeader
-        title="Nuevo regalo"
-        description="Elige a quién, qué regalas y por dónde. Antes de enviar ves exactamente a cuántas personas les llega."
+        title={isCampaign ? "Nueva campaña" : "Nuevo regalo"}
+        description={
+          isCampaign
+            ? "Una imagen y un mensaje por WhatsApp. Quien responde lo atiende la asistente: agenda la llamada con Dayana y le pasa a Dayana lo que no sepa."
+            : "Elige a quién, qué regalas y por dónde. Antes de enviar ves exactamente a cuántas personas les llega."
+        }
         backHref="/admin/regalos"
-        backLabel="Regalos"
+        backLabel="Campañas"
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>¿Qué vas a enviar?</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1">
+          <CheckRow
+            checked={isCampaign}
+            onChange={(v) => {
+              setKind(v ? "campana" : "regalo");
+              if (message === DEFAULT_MESSAGE || message === DEFAULT_CAMPAIGN_MESSAGE) setMessage(v ? DEFAULT_CAMPAIGN_MESSAGE : DEFAULT_MESSAGE);
+            }}
+            label="Campaña de venta (imagen + mensaje por WhatsApp)"
+            hint="Black Friday, un bono para quien estuvo en el webinar… La asistente atiende las respuestas."
+          />
+          <CheckRow
+            checked={!isCampaign}
+            onChange={(v) => {
+              setKind(v ? "regalo" : "campana");
+              if (message === DEFAULT_MESSAGE || message === DEFAULT_CAMPAIGN_MESSAGE) setMessage(v ? DEFAULT_MESSAGE : DEFAULT_CAMPAIGN_MESSAGE);
+            }}
+            label="Regalo (grabación, material) para quien se registró"
+          />
+        </CardContent>
+      </Card>
 
       {fromId && originId ? (
         <Alert>
@@ -482,7 +588,68 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
         </CardContent>
       </Card>
 
-      <Card>
+      {isCampaign ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>La campaña</CardTitle>
+            <CardDescription>Corto: la imagen llama la atención y el mensaje termina con una pregunta.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <CrmField label="Nombre de la campaña" description="Solo para ti y para la asistente (ej. «Black Friday 2026»).">
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Black Friday 2026" />
+            </CrmField>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Imagen</p>
+              {image ? (
+                <div className="flex items-center gap-3 rounded-lg border border-border p-2">
+                  {image.url ? <img src={image.url} alt="Imagen de la campaña" className="size-16 rounded object-cover" /> : null}
+                  <span className="min-w-0 flex-1 truncate text-sm">Imagen lista para enviar</span>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar imagen" title="Quitar imagen" onClick={() => setImage(null)}>
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              ) : null}
+              <input
+                ref={imageInput}
+                type="file"
+                accept="image/jpeg,image/png"
+                className="sr-only"
+                aria-label="Elegir imagen"
+                tabIndex={-1}
+                onChange={(e) => void onPickImage(e.target.files)}
+              />
+              {canSend ? (
+                <Button type="button" variant="outline" size="sm" disabled={imageUploading} onClick={() => imageInput.current?.click()}>
+                  <ImagePlus aria-hidden />
+                  {imageUploading ? "Subiendo…" : image ? "Cambiar imagen" : "Subir imagen (JPG o PNG, hasta 5 MB)"}
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground">Solo la dueña puede subir la imagen.</p>
+              )}
+            </div>
+            <CrmField label="Mensaje" description="Escribe {nombre} donde quieras su nombre; si no lo sabemos con seguridad, se omite.">
+              <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={900} />
+            </CrmField>
+            <CrmField
+              label="Qué ofrece (para la asistente)"
+              description="Lo único que la asistente puede decir de la oferta. Sin valores ni porcentajes: esos los da Dayana en la llamada."
+            >
+              <Textarea
+                value={offer}
+                onChange={(e) => setOffer(e.target.value)}
+                rows={3}
+                maxLength={600}
+                placeholder="Promoción de Black Friday en las sesiones personalizadas 1 a 1. El valor con el descuento lo da Dayana en la llamada gratis."
+              />
+            </CrmField>
+            <CrmField label="Vence" description="Hasta ese día la asistente la menciona; después dice que ya venció.">
+              <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className="w-48" />
+            </CrmField>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card className={isCampaign ? "hidden" : undefined}>
         <CardHeader>
           <CardTitle>¿Qué regalas?</CardTitle>
         </CardHeader>
@@ -589,7 +756,20 @@ const GiftNewClient = ({ fromId }: { fromId: string | null }) => {
         </CardContent>
       </Card>
 
-      <Card>
+      {isCampaign ? (
+        <Alert>
+          <AlertDescription>
+            {(() => {
+              const ct = (opts.campaignTemplateStatus ?? "").toUpperCase();
+              return ct === "APPROVED"
+                ? "Sale por WhatsApp. A quien no te escribió en las últimas 24 h le llega con la plantilla «Campaña: imagen con botones»."
+                : "Sale por WhatsApp. La plantilla «Campaña: imagen con botones» todavía no está aprobada: por ahora solo le llega a quien te escribió en las últimas 24 h.";
+            })()}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Card className={isCampaign ? "hidden" : undefined}>
         <CardHeader>
           <CardTitle>¿Por dónde?</CardTitle>
         </CardHeader>

@@ -219,6 +219,7 @@ type ContactRow = {
   notifyEmail: boolean;
   notifySms: boolean;
   notifyWhatsapp: boolean;
+  marketingOptOutAt: Date | null;
 };
 
 const loadContacts = async (ids: string[]): Promise<ContactRow[]> => {
@@ -227,7 +228,16 @@ const loadContacts = async (ids: string[]): Promise<ContactRow[]> => {
     out.push(
       ...(await prisma.contact.findMany({
         where: { id: { in: part }, blockedAt: null },
-        select: { id: true, firstName: true, email: true, phoneE164: true, notifyEmail: true, notifySms: true, notifyWhatsapp: true },
+        select: {
+          id: true,
+          firstName: true,
+          email: true,
+          phoneE164: true,
+          notifyEmail: true,
+          notifySms: true,
+          notifyWhatsapp: true,
+          marketingOptOutAt: true,
+        },
       }))
     );
   }
@@ -367,6 +377,7 @@ export const loadGiftAudience = async (
         smsReady,
       }),
       whatsappWindowOpen: chat?.lastInboundAt ? now - chat.lastInboundAt.getTime() < WINDOW_MS : false,
+      marketingOptOut: Boolean(c.marketingOptOutAt),
     };
   });
   return { people, alreadyReceived };

@@ -26,6 +26,7 @@ export const GIFT_SKIP_LABEL: Record<GiftChannelSkip, string> = {
   needs_template: "Necesita plantilla aprobada",
   channel_off: "Correo no configurado en el servidor",
   already_received: "Ya lo recibió",
+  marketing_opt_out: "Pidió no recibir promociones",
 };
 
 /** Etiqueta corta de un origen para mostrar («Inscrita a un taller»). */

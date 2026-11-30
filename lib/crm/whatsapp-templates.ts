@@ -103,6 +103,20 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     example: EVENT_INVITATION_EXAMPLE,
     manual: true,
   },
+  // Campañas (30-nov): cabecera de IMAGEN + este texto + 3 botones de respuesta rápida
+  // («Agendar llamada», «Tengo una duda», «No me interesa»). Se crea a mano en 360dialog
+  // (el CRM solo crea plantillas de texto); al tocar un botón llega su texto y la IA lo entiende.
+  {
+    key: "campana_imagen",
+    title: "Campaña: imagen con botones",
+    category: "MARKETING",
+    body: "Hola {{nombre}}, {{mensaje}}\n\nToca una opción o respóndeme por aquí.",
+    example: {
+      nombre: "Ana",
+      mensaje: "mientras sigues pensando, otras personas ya están transformando su vida. La promoción de Black Friday vence el 2 de diciembre. ¿Te gustaría agendar una llamada gratis con Dayana?",
+    },
+    manual: true,
+  },
   {
     key: "evento_gratis_invitacion",
     title: "Evento gratuito: invitación",
@@ -206,7 +220,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     key: "regalo_registro",
     title: "Regalo para inscritas (grabación, material)",
     category: "UTILITY",
-    body: "Hola {{nombre}}, por tu registro Dayana te comparte {{regalo}}. Aquí lo encuentras: {{enlace}}",
+    body: "Hola {{nombre}}, por tu registro Dayana te comparte {{regalo}}. Aquí lo encuentras: {{enlace}} Que lo disfrutes.",
     example: {
       nombre: "Ana",
       regalo: "la grabación del taller",

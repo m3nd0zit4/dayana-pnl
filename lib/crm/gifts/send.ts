@@ -19,6 +19,7 @@ import { deliverGift, type ChannelOutcome, type GiftChannelDeps } from "./channe
 import { giftPageUrl, renderGiftMessage } from "./message";
 import { signGiftToken } from "./token";
 import {
+  CAMPAIGN_TEMPLATE_KEY,
   GIFT_CHANNELS,
   GIFT_TEMPLATE_KEY,
   type GiftAudienceFilter,
@@ -27,6 +28,7 @@ import {
   type GiftChannelMode,
   type GiftContent,
   type GiftExpect,
+  type GiftKind,
   type GiftFile,
   type GiftLink,
   type GiftPreview,
@@ -65,6 +67,20 @@ export const withTemplateRule = (people: GiftAudiencePerson[], templateApproved:
           : p
       );
 
+/** Campaña: quien pidió no recibir promociones no la recibe (30-nov). */
+export const withCampaignRule = (people: GiftAudiencePerson[], kind: GiftKind): GiftAudiencePerson[] =>
+  kind !== "campana"
+    ? people
+    : people.map((p) =>
+        p.marketingOptOut && p.reach.whatsapp.ok
+          ? { ...p, reach: { ...p.reach, whatsapp: { ok: false, reason: "marketing_opt_out" as const } } }
+          : p
+      );
+
+/** Una campaña sale solo por WhatsApp (imagen + texto; la IA atiende la respuesta). */
+export const channelsFor = (kind: GiftKind, channels: GiftChannel[]): GiftChannel[] =>
+  kind === "campana" ? ["whatsapp"] : GIFT_CHANNELS.filter((c) => channels.includes(c));
+
 /** Sin clave de correo en el servidor, nadie se alcanza por correo. */
 export const withEmailRule = (people: GiftAudiencePerson[], emailReady: boolean): GiftAudiencePerson[] =>
   emailReady
@@ -80,17 +96,19 @@ type Planned = {
 };
 
 const plan = async (
-  input: { filter: GiftAudienceFilter; channels: GiftChannel[]; mode: GiftChannelMode; message: string },
+  input: { filter: GiftAudienceFilter; channels: GiftChannel[]; mode: GiftChannelMode; message: string; kind?: GiftKind },
   deps: GiftDeps
 ): Promise<Planned> => {
-  const channels = GIFT_CHANNELS.filter((c) => input.channels.includes(c));
+  const kind = input.kind ?? "regalo";
+  const channels = channelsFor(kind, input.channels);
+  const templateKey = kind === "campana" ? CAMPAIGN_TEMPLATE_KEY : GIFT_TEMPLATE_KEY;
   const [audience, template, quota] = await Promise.all([
     (deps.loadAudience ?? loadGiftAudience)(input.filter, { channels }),
-    deps.templateApproved !== undefined ? Promise.resolve(deps.templateApproved) : approvedTemplateFor(GIFT_TEMPLATE_KEY).then(Boolean),
+    deps.templateApproved !== undefined ? Promise.resolve(deps.templateApproved) : approvedTemplateFor(templateKey).then(Boolean),
     emailQuotaBlockedUntil().catch(() => null),
   ]);
   const emailReady = deps.emailReady ?? channelConfigured("EMAIL");
-  const people = withEmailRule(withTemplateRule(audience.people, template), emailReady);
+  const people = withEmailRule(withTemplateRule(withCampaignRule(audience.people, kind), template), emailReady);
   const deliveries = planDeliveries(people, channels, input.mode);
   const byChannel = zeroByChannel();
   for (const d of deliveries) byChannel[d.channel] += 1;
@@ -122,7 +140,7 @@ const plan = async (
 };
 
 export const previewGift = async (
-  input: { filter: GiftAudienceFilter; channels: GiftChannel[]; mode: GiftChannelMode; message: string },
+  input: { filter: GiftAudienceFilter; channels: GiftChannel[]; mode: GiftChannelMode; message: string; kind?: GiftKind },
   deps: GiftDeps = {}
 ): Promise<GiftPreview> => (await plan(input, deps)).preview;
 
@@ -155,7 +173,8 @@ export const createGift = async (
         ?.originId ?? input.originId)
     : null;
   const filter: GiftAudienceFilter = originId ? { ...input.filter, excludeOriginId: originId } : input.filter;
-  const planned = await plan({ filter, channels: input.channels, mode: input.mode, message: input.content.message }, deps);
+  const kind = input.content.kind ?? "regalo";
+  const planned = await plan({ filter, channels: input.channels, mode: input.mode, message: input.content.message, kind }, deps);
   if (giftExpectMismatch(input.expect, planned.preview)) return { status: "changed", preview: planned.preview };
   if (!planned.deliveries.length) return { status: "empty" };
 
@@ -167,8 +186,15 @@ export const createGift = async (
         message: input.content.message,
         links: input.content.links as unknown as Prisma.InputJsonValue,
         files: input.content.files as unknown as Prisma.InputJsonValue,
-        channels: GIFT_CHANNELS.filter((c) => input.channels.includes(c)),
+        channels: channelsFor(kind, input.channels),
         channelMode: input.mode,
+        kind,
+        offer: kind === "campana" ? (input.content.offer?.trim() || null) : null,
+        endsAt: kind === "campana" && input.content.endsAt ? new Date(input.content.endsAt) : null,
+        waImageId: kind === "campana" ? (input.content.image?.id ?? null) : null,
+        waImageUrl: kind === "campana" ? (input.content.image?.url ?? null) : null,
+        waImageMime: kind === "campana" ? (input.content.image?.mimeType ?? null) : null,
+        waImageAt: kind === "campana" && input.content.image ? new Date(input.content.image.at) : null,
         audience: filter as unknown as Prisma.InputJsonValue,
         originId,
         status: "SENDING",
@@ -205,6 +231,8 @@ export const createGift = async (
       files: input.content.files.length,
       links: input.content.links.length,
       originId,
+      kind,
+      endsAt: input.content.endsAt ?? null,
     },
   });
   return { status: "created", id: send.id, total: planned.deliveries.length };
@@ -260,7 +288,22 @@ export const processGiftBatch = async (
   const now = (deps.now ?? (() => new Date()))();
   const send = await prisma.giftSend.findUnique({
     where: { id: input.sendId },
-    select: { id: true, status: true, title: true, message: true, links: true, files: true },
+    select: {
+      id: true,
+      status: true,
+      title: true,
+      message: true,
+      links: true,
+      files: true,
+      kind: true,
+      offer: true,
+      endsAt: true,
+      createdAt: true,
+      waImageId: true,
+      waImageUrl: true,
+      waImageMime: true,
+      waImageAt: true,
+    },
   });
   if (!send) throw new Error("not_found");
   if (send.status !== "SENDING") return progressOf(send.id);
@@ -285,6 +328,12 @@ export const processGiftBatch = async (
     message: send.message,
     links: (send.links as unknown as GiftLink[]) ?? [],
     files: (send.files as unknown as GiftFile[]) ?? [],
+    kind: send.kind === "campana" ? "campana" : "regalo",
+    offer: send.offer,
+    endsAt: send.endsAt?.toISOString() ?? null,
+    image: send.waImageId
+      ? { id: send.waImageId, url: send.waImageUrl, mimeType: send.waImageMime, at: (send.waImageAt ?? send.createdAt).toISOString() }
+      : null,
   };
   const attachmentCache = new Map();
   let claimed = 0;
@@ -379,6 +428,10 @@ export type GiftListRow = {
   opened: number;
   createdAt: string;
   originId: string | null;
+  kind: GiftKind;
+  /** Campaña: lo que puede decir la asistente y hasta cuándo vale. */
+  offer: string | null;
+  endsAt: string | null;
 };
 
 export const listGifts = async (take = 50): Promise<GiftListRow[]> => {
@@ -387,7 +440,7 @@ export const listGifts = async (take = 50): Promise<GiftListRow[]> => {
     take,
     select: {
       id: true, title: true, status: true, channels: true, total: true, sent: true,
-      failed: true, skipped: true, createdAt: true, originId: true,
+      failed: true, skipped: true, createdAt: true, originId: true, kind: true, offer: true, endsAt: true,
     },
   });
   const opened = rows.length
@@ -404,6 +457,8 @@ export const listGifts = async (take = 50): Promise<GiftListRow[]> => {
     channels: r.channels as GiftChannel[],
     opened: openedBy.get(r.id) ?? 0,
     createdAt: r.createdAt.toISOString(),
+    kind: r.kind === "campana" ? "campana" : "regalo",
+    endsAt: r.endsAt?.toISOString() ?? null,
   }));
 };
 
@@ -454,6 +509,9 @@ export const getGift = async (id: string): Promise<GiftDetail | null> => {
     opened: s.deliveries.filter((d) => d.openedAt).length,
     createdAt: s.createdAt.toISOString(),
     originId: s.originId,
+    kind: s.kind === "campana" ? "campana" : "regalo",
+    offer: s.offer,
+    endsAt: s.endsAt?.toISOString() ?? null,
     message: s.message,
     links: s.links as unknown as GiftLink[],
     files: s.files as unknown as GiftFile[],

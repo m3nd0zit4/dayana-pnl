@@ -36,6 +36,14 @@ import { categoryGate, type CategoryGate } from "./category-gate";
 import { conversationSituation, situationText } from "./situation";
 import { isIgnoredNumber } from "../whatsapp-ignored-numbers";
 import { communityLink } from "./community";
+import {
+  campaignAnswer,
+  campaignHandoffReply,
+  campaignReplyTo,
+  CAMPAIGN_HANDOFF_STAGES,
+  CAMPAIGN_OPT_OUT_REPLY,
+} from "./campaign-reply";
+import { optOutOfCampaigns } from "./campaign-store";
 import { asksForEventLink } from "./event-links";
 import { eventLinkContext } from "./event-links-store";
 import { quickIntentFor } from "./quick-intents";
@@ -130,7 +138,10 @@ export type RunStatus =
  * respuestas de la IA que ella aprobó. La IA no se aparta por ellos.
  */
 const isSystemSource = (source: string | null | undefined) =>
-  Boolean(source && (source.startsWith("bulk:") || source === "approval" || source === "autoevaluacion"));
+  Boolean(
+    source &&
+      (source.startsWith("bulk:") || source.startsWith("regalo:") || source.startsWith("campana:") || source === "approval" || source === "autoevaluacion")
+  );
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -1886,6 +1897,76 @@ const sendAuto = async (conversationId: string, body: string) => {
  * de espera, el seguimiento de la llamada, el silencio tras la llamada o el modo clienta.
  * Devuelve si contestó (entonces no sigue nada más en este turno).
  */
+/**
+ * La respuesta a una campaña que contesta el código (`campaign-reply.ts`, dueña 30-nov):
+ * - «No me interesa» → baja de promociones + aviso;
+ * - clienta, posible clienta o quien ya tuvo su llamada → se le pasa a Dayana (una vez por
+ *   campaña) con un aviso corto, y Dayana recibe «Te toca».
+ * Lo demás (personas nuevas o en conversación) lo atiende la IA con la línea CAMPAÑA.
+ */
+const answerCampaign = async (
+  conversationId: string,
+  conv: { externalThreadId: string; contactId: string | null },
+  recent: { direction: string; body: string | null; sentAt: Date; source: string | null }[],
+  trailing: string[],
+  triggerMessageId: string,
+  config: WhatsAppAiConfig,
+  now: Date
+): Promise<boolean> => {
+  const camp = campaignReplyTo(recent, now);
+  if (!camp) return false;
+  const answer = campaignAnswer(trailing);
+  const stage = (await prisma.whatsAppDossier.findUnique({ where: { conversationId }, select: { stage: true } }).catch(() => null))?.stage ?? null;
+  const optOut = answer === "baja";
+  const handoff = !optOut && Boolean(stage && CAMPAIGN_HANDOFF_STAGES.has(stage));
+  if (!optOut && !handoff) return false;
+  // A una clienta o a quien ya tuvo la llamada se le dice una sola vez; después la atiende Dayana.
+  const handoffSource = `asistente:campana:${camp.sendId}`;
+  if (handoff && recent.some((m) => m.direction === "OUTBOUND" && m.source === handoffSource)) return false;
+  if (await isIgnoredNumber(conv.externalThreadId)) return false;
+  if (optOut) await optOutOfCampaigns({ contactId: conv.contactId, phone: conv.externalThreadId, now }).catch(() => false);
+  const body = optOut ? CAMPAIGN_OPT_OUT_REPLY : campaignHandoffReply(answer);
+  const started = Date.now();
+  const sent = await sendMetaMessage({
+    conversationId,
+    body,
+    isAutoReply: true,
+    source: optOut ? `asistente:campana-baja:${camp.sendId}` : handoffSource,
+    clientKey: `campana-respuesta:${triggerMessageId}`,
+  }).catch((e: unknown) => {
+    console.warn("[whatsapp-agent] no se pudo contestar la campaña", e);
+    return null;
+  });
+  if (!sent) return false;
+  await prisma.whatsAppAiRun.create({
+    data: {
+      conversationId,
+      status: "REPLIED",
+      reason: optOut ? "quick:campaign_opt_out" : "quick:campaign_handoff",
+      triggerMessageId,
+      finishedAt: new Date(),
+      latencyMs: Date.now() - started,
+      toolCalls: [
+        { tool: optOut ? "campaign_opt_out" : "campaign_handoff", input: { auto: true, campaign: camp.sendId, answer, stage }, output: { ok: true } },
+      ] as unknown as Prisma.InputJsonValue,
+    },
+  });
+  if (handoff) {
+    await alertSilently(
+      conversationId,
+      {
+        category: answer === "pagar" || answer === "precio" ? "payment" : "other",
+        severity: "normal",
+        reason: `Respondió a la campaña («${trailing.join(" ").slice(0, 120)}»). Ya tuvo su llamada o es clienta: te toca a ti.`,
+      },
+      null,
+      config,
+      now
+    ).catch(() => undefined);
+  }
+  return true;
+};
+
 const answerQuickIntent = async (conversationId: string, triggerMessageId: string, config: WhatsAppAiConfig): Promise<boolean> => {
   const conv = await prisma.conversation.findUnique({
     where: { id: conversationId },
@@ -1896,7 +1977,7 @@ const answerQuickIntent = async (conversationId: string, triggerMessageId: strin
     where: { conversationId, kind: "message" },
     orderBy: [{ sentAt: "desc" }, { id: "desc" }],
     take: 12,
-    select: { direction: true, body: true, sentAt: true, externalMessageId: true, status: true },
+    select: { direction: true, body: true, sentAt: true, externalMessageId: true, status: true, source: true },
   });
   recent.reverse();
   const now = new Date();
@@ -1904,6 +1985,9 @@ const answerQuickIntent = async (conversationId: string, triggerMessageId: strin
   // día de un evento: el filtro más amplio), para no consultar la base en cada mensaje.
   const trailing: string[] = [];
   for (let i = recent.length - 1; i >= 0 && recent[i].direction === "INBOUND"; i--) if (recent[i].body) trailing.unshift(recent[i].body!);
+  // Respuesta a una campaña (dueña, 30-nov): «No me interesa» es la baja; a una clienta o a
+  // quien ya tuvo su llamada se le pasa a Dayana (una vez por campaña). Lo demás lo atiende la IA.
+  if (trailing.length > 0 && (await answerCampaign(conversationId, conv, recent, trailing, triggerMessageId, config, now))) return true;
   const events = asksForEventLink(trailing, { eventDay: true })
     ? await eventLinkContext({ contactId: conv.contactId, phone: conv.externalThreadId, now }).catch((e: unknown) => {
         console.warn("[whatsapp-agent] no se pudieron leer los eventos gratuitos", e);

@@ -17,6 +17,8 @@ import { approvedTemplateFor, type WaTemplate } from "../whatsapp-templates";
 import { recipientFromContact, sendWhatsAppToRecipient } from "../whatsapp-outbound";
 import { giftSmsText, renderGiftMessage } from "./message";
 import {
+  CAMPAIGN_IMAGE_MAX_AGE_MS,
+  CAMPAIGN_TEMPLATE_KEY,
   GIFT_EMAIL_ATTACH_MAX_BYTES,
   GIFT_TEMPLATE_KEY,
   type GiftChannel,
@@ -77,7 +79,56 @@ export const whatsappGiftText = (content: GiftContent, name: string | null, page
     `Tu regalo, con todo junto: ${pageUrl}`,
   ].join("\n");
 
+/**
+ * Una variable de plantilla no admite saltos de línea ni tabulaciones (Meta la rechaza):
+ * el mensaje de la campaña va en una sola línea.
+ */
+export const templateLine = (text: string): string =>
+  text
+    .replace(/\s*\n+\s*/g, " ")
+    .replace(/\t/g, " ")
+    .replace(/ {4,}/g, " ")
+    .trim()
+    .slice(0, 900);
+
+/**
+ * Campaña (30-nov): imagen + texto. Dentro de las 24 h, la imagen con el texto de pie; fuera,
+ * la plantilla `campana_imagen` (cabecera de imagen, {{nombre}}, {{mensaje}} y sus botones).
+ * Marca `campana:<envío>`: la IA sabe que la respuesta es a esta campaña.
+ */
+const deliverCampaign = async (input: GiftDeliveryInput, deps: GiftChannelDeps, now: Date): Promise<ChannelOutcome> => {
+  const recipient = await recipientFromContact(input.contactId);
+  if (!recipient?.phoneE164) return { status: "SKIPPED", reason: "no_phone" };
+  if (recipient.optedOut) return { status: "SKIPPED", reason: "opted_out" };
+  const image = input.content.image ?? null;
+  if (image && now.getTime() - new Date(image.at).getTime() > CAMPAIGN_IMAGE_MAX_AGE_MS) {
+    return { status: "FAILED", reason: "image_expired", error: "La imagen de la campaña tiene más de 29 días en WhatsApp: súbela de nuevo." };
+  }
+  const template = deps.template !== undefined ? deps.template : await approvedTemplateFor(CAMPAIGN_TEMPLATE_KEY);
+  const send = deps.sendWhatsApp ?? sendWhatsAppToRecipient;
+  const text = renderGiftMessage(input.content.message, input.name).trim();
+  const result = await send({
+    recipient: { ...recipient, name: input.name },
+    text,
+    templateKey: CAMPAIGN_TEMPLATE_KEY,
+    template,
+    vars: { mensaje: templateLine(text) },
+    headerImage: image ? { id: image.id } : null,
+    headerImageCopy: image?.url && image.mimeType ? { url: image.url, mimeType: image.mimeType } : null,
+    headerImageScope: "all",
+    source: `campana:${input.sendId}`,
+    staffId: input.staffId,
+    clientKey: `campana:${input.sendId}:${input.deliveryId}`,
+  });
+  if (result.status === "skipped") return { status: "SKIPPED", reason: result.reason, recipient: recipient.phoneE164 };
+  if (result.status === "failed") {
+    return { status: "FAILED", reason: "send_failed", error: result.error, recipient: recipient.phoneE164 };
+  }
+  return { status: "SENT", mode: result.mode, recipient: recipient.phoneE164, providerId: result.messageId };
+};
+
 const deliverWhatsApp = async (input: GiftDeliveryInput, deps: GiftChannelDeps): Promise<ChannelOutcome> => {
+  if (input.content.kind === "campana") return deliverCampaign(input, deps, new Date());
   const recipient = await recipientFromContact(input.contactId);
   if (!recipient?.phoneE164) return { status: "SKIPPED", reason: "no_phone" };
   if (recipient.optedOut) return { status: "SKIPPED", reason: "opted_out" };
