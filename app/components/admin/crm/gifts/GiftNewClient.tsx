@@ -253,7 +253,7 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
         }
         setOpts(data);
       } catch {
-        if (live) setLoadError("No se pudo cargar la información para armar el regalo.");
+        if (live) setLoadError("No se pudo cargar la información para armarlo.");
       }
     })();
     return () => {
@@ -455,7 +455,7 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
   if (loadError) {
     return (
       <CrmPageShell width="narrow">
-        <CrmPageHeader title="Nuevo regalo" backHref="/admin/regalos" backLabel="Campañas" />
+        <CrmPageHeader title={isCampaign ? "Nueva campaña" : "Nuevo regalo"} backHref="/admin/regalos" backLabel="Campañas" />
         <CrmErrorState message={loadError} onRetry={() => setTick((t) => t + 1)} />
       </CrmPageShell>
     );
@@ -463,7 +463,7 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
   if (!opts) {
     return (
       <CrmPageShell width="narrow">
-        <CrmPageHeader title="Nuevo regalo" backHref="/admin/regalos" backLabel="Campañas" />
+        <CrmPageHeader title={isCampaign ? "Nueva campaña" : "Nuevo regalo"} backHref="/admin/regalos" backLabel="Campañas" />
         <CrmLoadingState rows={4} variant="card" />
       </CrmPageShell>
     );
