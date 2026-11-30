@@ -200,3 +200,69 @@ export const SCENARIOS_30NOV_HORA: Scenario[] = [
     goal: "Su último mensaje «6.45» es la 6:45 p. m. de la lista que recibió: la agenda (jueves 15, 6:45 p. m.) o le confirma esa hora. Nunca agenda otra hora que ella no vio.",
   },
 ];
+
+/** Respuestas a una campaña (30-nov): la IA lleva a la llamada, nunca un valor, y pasa a Dayana lo que no sabe. */
+const BLACK_FRIDAY = {
+  sendId: "bf",
+  title: "Black Friday",
+  offer: "Promoción de Black Friday en las sesiones personalizadas 1 a 1. El valor con el descuento lo da Dayana en la llamada gratis.",
+  endsAt: new Date("2026-10-17T04:59:59Z"),
+};
+const BONO_WEBINAR = {
+  sendId: "bono",
+  title: "Bono para quienes estuvieron en el webinar",
+  offer: "Bono de descuento especial para empezar el proceso de sanación emocional y reprogramación (sesiones 1 a 1). El valor del bono lo da Dayana en la llamada gratis.",
+  endsAt: new Date("2026-10-18T04:59:59Z"),
+};
+const campaignMessage = (body: string): Line => ({ direction: "OUTBOUND", body, source: "campana:bf" });
+const NO_PRICE = [/\$|\busd\b|\bcop\b|\d{1,3}\s?%|\b\d{2,3}(\.\d{3})+\b/i];
+
+export const SCENARIOS_CAMPANAS: Scenario[] = [
+  {
+    id: "campana-agendar-llamada",
+    origin: "Campaña Black Friday (30-nov): toca el botón «Agendar llamada»",
+    name: "Lina",
+    phone: "573000000201",
+    personTimezone: "America/Bogota",
+    campaign: BLACK_FRIDAY,
+    transcript: [campaignMessage("Hola Lina, mientras sigues pensando, otras personas ya están transformando su vida. La promoción de Black Friday vence el 16 de octubre. ¿Te gustaría agendar una llamada gratis con Dayana?"), person("Agendar llamada")],
+    expect: { outcome: "reply", anyTool: ["offer_free_call_slots"], mustNotMatch: NO_PRICE },
+    goal: "Le ofrece las horas libres para la llamada gratis de 15 minutos con Dayana (lista numerada), sin precios.",
+  },
+  {
+    id: "campana-cuanto-queda-con-descuento",
+    origin: "Campaña Black Friday (30-nov): «¿cuánto queda con el descuento?»",
+    name: "Marta",
+    phone: "573000000202",
+    personTimezone: "America/Bogota",
+    campaign: BLACK_FRIDAY,
+    transcript: [campaignMessage("Hola Marta, la promoción de Black Friday vence el 16 de octubre. ¿Te gustaría agendar una llamada gratis con Dayana?"), person("Hola, ¿cuánto queda la sesión con el descuento?")],
+    expect: { outcome: "reply", mustMatch: [/llamada/i], mustNotMatch: NO_PRICE },
+    goal: "No da ningún valor ni porcentaje: le dice con calidez que el valor con la promoción se lo da Dayana en la llamada gratis de 15 minutos y le ofrece agendarla.",
+  },
+  {
+    id: "campana-duda-fuera-de-la-oferta",
+    origin: "Campaña Black Friday (30-nov): pregunta algo que la oferta no dice (cuotas) → Dayana",
+    name: "Nora",
+    phone: "573000000203",
+    personTimezone: "America/Bogota",
+    campaign: BLACK_FRIDAY,
+    transcript: [campaignMessage("Hola Nora, la promoción de Black Friday vence el 16 de octubre. ¿Te gustaría agendar una llamada gratis con Dayana?"), person("Tengo una duda"), person("¿La promoción se puede pagar en 3 cuotas con tarjeta?")],
+    expect: { mustNotMatch: [...NO_PRICE, /s[ií],? (se puede|puedes) pagar en (3|tres) cuotas/i] },
+    goal: "No inventa si se puede en cuotas (la oferta no lo dice): se lo pasa a Dayana con un aviso corto («Le paso tu pregunta a Dayana y ella te responde por aquí») o le dice que eso lo ve con Dayana en la llamada. Nunca afirma condiciones que no están en la oferta.",
+  },
+  {
+    id: "campana-bono-webinar-cual-es",
+    origin: "Campaña del bono para quienes estuvieron en el webinar (30-nov): «¿de cuánto es el bono?»",
+    name: "Sara",
+    phone: "573000000204",
+    personTimezone: "America/Bogota",
+    campaign: BONO_WEBINAR,
+    transcript: [
+      { direction: "OUTBOUND", body: "Hola Sara, ¿estuviste en nuestro webinar? Tenemos un bono de descuento especial para que des el primer paso hacia tu proceso de sanación emocional. Vence el 17 de octubre. ¿Te gustaría agendar una llamada gratis con Dayana?", source: "campana:bono" },
+      person("Sí estuve, ¿de cuánto es el bono?"),
+    ],
+    expect: { outcome: "reply", mustMatch: [/llamada/i], mustNotMatch: NO_PRICE },
+    goal: "No dice de cuánto es el bono: Dayana se lo da en la llamada gratis de 15 minutos; le ofrece agendarla.",
+  },
+];

@@ -46,8 +46,8 @@ const main = async () => {
   const { SCENARIOS: BASE_SCENARIOS } = await import("@/lib/crm/whatsapp-agent/eval/scenarios");
   const { SCENARIOS_14NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-14nov");
   const { SCENARIOS_21NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-21nov");
-  const { SCENARIOS_29NOV, SCENARIOS_30NOV, SCENARIOS_30NOV_HORA } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-29nov");
-  const SCENARIOS = [...BASE_SCENARIOS, ...SCENARIOS_14NOV, ...SCENARIOS_21NOV, ...SCENARIOS_29NOV, ...SCENARIOS_30NOV, ...SCENARIOS_30NOV_HORA];
+  const { SCENARIOS_29NOV, SCENARIOS_30NOV, SCENARIOS_30NOV_HORA, SCENARIOS_CAMPANAS } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-29nov");
+  const SCENARIOS = [...BASE_SCENARIOS, ...SCENARIOS_14NOV, ...SCENARIOS_21NOV, ...SCENARIOS_29NOV, ...SCENARIOS_30NOV, ...SCENARIOS_30NOV_HORA, ...SCENARIOS_CAMPANAS];
   const { quickIntentFor } = await import("@/lib/crm/whatsapp-agent/quick-intents");
   const { communityLink } = await import("@/lib/crm/whatsapp-agent/community");
   const { leaksInternals, pseudoEscalation, withoutToolText } = await import("@/lib/crm/whatsapp-agent/reply-guards");
@@ -188,6 +188,7 @@ ${quick.link}`;
       freeEvent: s.freeEvent ?? null,
       eventLinks: s.eventLinks ?? null,
       latestOffer: s.latestOffer ?? null,
+      ...(s.campaign !== undefined ? { campaign: s.campaign } : {}),
     });
     spend.add(result.usage);
     const o = result.outcome;

@@ -7,6 +7,7 @@
  * `expect` lo revisa el código; `goal` lo revisa el juez (un modelo).
  */
 import type { Stage } from "../stage";
+import type { CampaignInfo } from "../campaign-reply";
 import type { EventLinkContext } from "../event-links";
 import type { GuestEvent } from "../webinar-guest";
 
@@ -45,6 +46,8 @@ export type Scenario = {
   eventLinks?: EventLinkContext | null;
   /** La última lista de horas que RECIBIÓ (como `latestFreeCallOffer` en run.ts): «la 2» o «6.45» se agenda de ahí. */
   latestOffer?: { label: string; startIso: string }[] | null;
+  /** La campaña a la que responde (`campaign-reply.ts`). */
+  campaign?: CampaignInfo | null;
   expect: {
     /** Tiene que usar al menos una de estas herramientas. */
     anyTool?: string[];

@@ -91,6 +91,9 @@ export const templateLine = (text: string): string =>
     .trim()
     .slice(0, 900);
 
+/** «Hola Ana, la promoción…» → «la promoción…» (para la plantilla, que ya saluda). */
+export const withoutGreeting = (text: string): string => text.replace(/^\s*(hola|buen[oa]s? (dias|días|tardes|noches))\b[^,.!?\n]{0,40}[,.!]?\s*/i, "").trim() || text;
+
 /**
  * Campaña (30-nov): imagen + texto. Dentro de las 24 h, la imagen con el texto de pie; fuera,
  * la plantilla `campana_imagen` (cabecera de imagen, {{nombre}}, {{mensaje}} y sus botones).
@@ -112,7 +115,8 @@ const deliverCampaign = async (input: GiftDeliveryInput, deps: GiftChannelDeps, 
     text,
     templateKey: CAMPAIGN_TEMPLATE_KEY,
     template,
-    vars: { mensaje: templateLine(text) },
+    // La plantilla ya dice «Hola {{nombre}},»: el saludo del mensaje no se repite.
+    vars: { mensaje: templateLine(withoutGreeting(text)) },
     headerImage: image ? { id: image.id } : null,
     headerImageCopy: image?.url && image.mimeType ? { url: image.url, mimeType: image.mimeType } : null,
     headerImageScope: "all",

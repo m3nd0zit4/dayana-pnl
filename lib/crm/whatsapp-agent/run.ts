@@ -1904,14 +1904,16 @@ const sendAuto = async (conversationId: string, body: string) => {
  *   campaña) con un aviso corto, y Dayana recibe «Te toca».
  * Lo demás (personas nuevas o en conversación) lo atiende la IA con la línea CAMPAÑA.
  */
-const answerCampaign = async (
+export const answerCampaign = async (
   conversationId: string,
   conv: { externalThreadId: string; contactId: string | null },
   recent: { direction: string; body: string | null; sentAt: Date; source: string | null }[],
   trailing: string[],
   triggerMessageId: string,
   config: WhatsAppAiConfig,
-  now: Date
+  now: Date,
+  /** Pruebas: el envío y el aviso a Dayana, sin WhatsApp ni campana. */
+  deps: { send?: typeof sendMetaMessage; alert?: typeof alertSilently; ignored?: (thread: string) => Promise<boolean> } = {}
 ): Promise<boolean> => {
   const camp = campaignReplyTo(recent, now);
   if (!camp) return false;
@@ -1923,11 +1925,11 @@ const answerCampaign = async (
   // A una clienta o a quien ya tuvo la llamada se le dice una sola vez; después la atiende Dayana.
   const handoffSource = `asistente:campana:${camp.sendId}`;
   if (handoff && recent.some((m) => m.direction === "OUTBOUND" && m.source === handoffSource)) return false;
-  if (await isIgnoredNumber(conv.externalThreadId)) return false;
+  if (await (deps.ignored ?? isIgnoredNumber)(conv.externalThreadId)) return false;
   if (optOut) await optOutOfCampaigns({ contactId: conv.contactId, phone: conv.externalThreadId, now }).catch(() => false);
   const body = optOut ? CAMPAIGN_OPT_OUT_REPLY : campaignHandoffReply(answer);
   const started = Date.now();
-  const sent = await sendMetaMessage({
+  const sent = await (deps.send ?? sendMetaMessage)({
     conversationId,
     body,
     isAutoReply: true,
@@ -1952,7 +1954,7 @@ const answerCampaign = async (
     },
   });
   if (handoff) {
-    await alertSilently(
+    await (deps.alert ?? alertSilently)(
       conversationId,
       {
         category: answer === "pagar" || answer === "precio" ? "payment" : "other",
