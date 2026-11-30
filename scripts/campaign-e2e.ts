@@ -10,6 +10,7 @@
 import { prisma } from "@/lib/db";
 import { createGift, previewGift, processGiftBatch } from "@/lib/crm/gifts/send";
 import { fillVars } from "@/lib/crm/whatsapp-outbound-plan";
+import { sendCampaignTest } from "@/lib/crm/gifts/channels";
 import type { GiftAudiencePerson } from "@/lib/crm/gifts/types";
 import { defaultWhatsAppAiConfig } from "@/lib/crm/whatsapp-ai-config";
 import { answerCampaign } from "@/lib/crm/whatsapp-agent/run";
@@ -209,6 +210,31 @@ const main = async () => {
   check("{{1}} = el primer nombre del contacto («Prueba 1» → «Prueba»)", calls2.every((x) => x.vars?.var1 === "Prueba"), calls2.map((x) => x.vars));
   const filled = fillVars(tpl.body, { var1: "Ana" });
   check("la copia del chat lleva el nombre en {{1}}", filled.includes("*Ana*") && !filled.includes("{{1}}"), filled);
+
+  // 5. Prueba a un número: misma plantilla e imagen, siempre como plantilla, sin crear la campaña.
+  const testCalls: { alwaysTemplate?: boolean; templateKey?: string | null; source?: string; vars?: Record<string, string>; headerImage?: unknown }[] = [];
+  const before = await prisma.giftSend.count();
+  const test = await sendCampaignTest(
+    { content: content2, phoneE164: a.phoneE164, name: "Julian Mendoza", contactId: a.id, staffId: null },
+    {
+      sendWhatsApp: (async (input: (typeof testCalls)[number]) => {
+        testCalls.push(input);
+        return { status: "sent", mode: "template", conversationId: "x", messageId: "p1", body: "" };
+      }) as never,
+    }
+  );
+  check(
+    "prueba: sale con la plantilla elegida, como plantilla, con imagen y nombre, marcada bulk:",
+    test.ok &&
+      testCalls.length === 1 &&
+      testCalls[0].alwaysTemplate === true &&
+      testCalls[0].templateKey === tplKey &&
+      testCalls[0].source === "bulk:campana-prueba" &&
+      testCalls[0].vars?.var1 === "Julian" &&
+      JSON.stringify(testCalls[0].headerImage).includes("dryrun-imagen"),
+    { test, testCalls }
+  );
+  check("prueba: no crea ninguna campaña", (await prisma.giftSend.count()) === before);
 };
 
 main()

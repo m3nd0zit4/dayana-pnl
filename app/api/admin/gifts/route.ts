@@ -16,6 +16,8 @@ import {
 import { canBroadcastNotifications } from "@/lib/crm/staff-permissions";
 import { approvedTemplateFor, getWhatsAppTemplateStatus, listWhatsAppTemplates } from "@/lib/crm/whatsapp-templates";
 import type { CampaignTemplateOption } from "@/lib/crm/gifts/types";
+import { prisma } from "@/lib/db";
+import { normalizePhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -110,6 +112,12 @@ const schema = z.discriminatedUnion("action", [
     }),
   }),
   z.object({ action: z.literal("submit_template") }),
+  // Prueba de la campaña a un número (solo la dueña): la misma imagen y plantilla, con sus botones.
+  z.object({
+    action: z.literal("test"),
+    content: contentSchema,
+    phone: z.string().trim().min(8).max(20),
+  }),
 ]);
 
 /**
@@ -170,6 +178,28 @@ export const POST = withStaff("write", async ({ req, staff }) => {
     const { submitGiftTemplate } = await import("@/lib/crm/gifts/template");
     const result = await submitGiftTemplate();
     if (result.status === "failed") return apiError("template_failed", 502, { message: `Meta no recibió la plantilla: ${result.error}` });
+    return NextResponse.json(result);
+  }
+
+  if (body.action === "test") {
+    if (body.content.kind !== "campana" || !body.content.image) {
+      return apiError("missing_image", 400, { message: "La prueba es de una campaña con su imagen." });
+    }
+    const parsedPhone = normalizePhone(body.phone);
+    if (!parsedPhone) return apiError("invalid_phone", 400, { message: "Escribe el número con su indicativo, por ejemplo +57 312 301 9711." });
+    const contact = await prisma.contact.findFirst({
+      where: { phoneE164: parsedPhone.phoneE164 },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    const { sendCampaignTest } = await import("@/lib/crm/gifts/channels");
+    const result = await sendCampaignTest({
+      content: body.content,
+      phoneE164: parsedPhone.phoneE164,
+      name: contact ? [contact.firstName, contact.lastName].filter(Boolean).join(" ") || null : null,
+      contactId: contact?.id ?? null,
+      staffId: staff.id,
+    });
+    if (!result.ok) return apiError("test_failed", 502, { message: result.error });
     return NextResponse.json(result);
   }
 

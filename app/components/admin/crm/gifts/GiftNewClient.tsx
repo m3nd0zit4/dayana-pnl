@@ -204,6 +204,9 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
   /** La plantilla que eligió la dueña (null: la de siempre). */
   const [templateKey, setTemplateKey] = useState<string | null>(null);
   const [syncingTemplates, setSyncingTemplates] = useState(false);
+  /** Prueba a un número (la dueña ve exactamente lo que llega antes de enviarla a todos). */
+  const [testPhone, setTestPhone] = useState("");
+  const [testing, setTesting] = useState(false);
 
   const [opts, setOpts] = useState<OptionsResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -434,6 +437,39 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
     if (links.some((l) => !l.label.trim() || !/^https:\/\//i.test(l.url.trim()))) return "Cada enlace necesita nombre y una dirección que empiece por https://";
     if (!preview || preview.people === 0) return "No hay a quién enviarle el regalo.";
     return null;
+  };
+
+  const sendTest = async () => {
+    if (!image) return toast("Sube la imagen de la campaña primero.", "error");
+    if (!testPhone.trim()) return toast("Escribe el número para la prueba, con su indicativo.", "error");
+    setTesting(true);
+    try {
+      const res = await fetch("/api/admin/gifts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "test",
+          phone: testPhone.trim(),
+          content: {
+            title: title.trim() || "Prueba",
+            message: message.trim() || "Prueba",
+            links: [],
+            files: [],
+            kind: "campana",
+            offer: offer.trim() || null,
+            endsAt: endOfDayBogota(endsOn),
+            image,
+            templateKey,
+          },
+        }),
+      });
+      if (!res.ok) throw new Error(await readMessage(res, "No se pudo enviar la prueba."));
+      toast("Prueba enviada: revisa ese WhatsApp.");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "No se pudo enviar la prueba.", "error");
+    } finally {
+      setTesting(false);
+    }
   };
 
   const create = async (p: PreviewResponse) => {
@@ -865,6 +901,29 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
             })()}
           </AlertDescription>
         </Alert>
+      ) : null}
+
+      {isCampaign && canSend ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Enviarme una prueba</CardTitle>
+            <CardDescription>Te llega exactamente como a las demás: la imagen, el texto y los botones. No cuenta en la campaña.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              aria-label="Número para la prueba"
+              value={testPhone}
+              onChange={(e) => setTestPhone(e.target.value)}
+              placeholder="+57 312 301 9711"
+              inputMode="tel"
+              className="sm:w-56"
+            />
+            <Button type="button" variant="outline" disabled={testing || !image} onClick={() => void sendTest()}>
+              <MessageCircle aria-hidden />
+              {testing ? "Enviando…" : "Enviar prueba"}
+            </Button>
+          </CardContent>
+        </Card>
       ) : null}
 
       <Card className={isCampaign ? "hidden" : undefined}>

@@ -141,6 +141,42 @@ const deliverCampaign = async (input: GiftDeliveryInput, deps: GiftChannelDeps, 
   return { status: "SENT", mode: result.mode, recipient: recipient.phoneE164, providerId: result.messageId };
 };
 
+/**
+ * Prueba de una campaña (dueña, 30-nov: «primero me las envías a mí»): la misma imagen y la
+ * misma plantilla a UN número, siempre como plantilla (con sus botones aunque esté dentro de
+ * las 24 h). Marca `bulk:campana-prueba`: es un envío automático y la IA no lo toma como la
+ * campaña. No crea la campaña ni cuenta en sus resultados.
+ */
+export const sendCampaignTest = async (
+  input: { content: GiftContent; phoneE164: string; name: string | null; contactId: string | null; staffId: string | null },
+  deps: GiftChannelDeps = {}
+): Promise<{ ok: true; mode: "text" | "template" } | { ok: false; error: string }> => {
+  const image = input.content.image ?? null;
+  const templateKey = input.content.templateKey?.trim() || CAMPAIGN_TEMPLATE_KEY;
+  const template = deps.template !== undefined ? deps.template : await approvedTemplateFor(templateKey);
+  if (!template) return { ok: false, error: "La plantilla de la campaña no está aprobada en WhatsApp." };
+  const text = renderGiftMessage(input.content.message, input.name).trim();
+  const first = personFirstName(input.name) ?? "";
+  const chosen = Boolean(input.content.templateKey?.trim());
+  const result = await (deps.sendWhatsApp ?? sendWhatsAppToRecipient)({
+    recipient: { contactId: input.contactId, phoneE164: input.phoneE164, name: input.name, optedOut: false },
+    text,
+    templateKey,
+    template,
+    alwaysTemplate: true,
+    vars: chosen ? { var1: first || "😊", nombre: first } : { mensaje: templateLine(withoutGreeting(text)) },
+    headerImage: image ? { id: image.id } : null,
+    headerImageCopy: image?.url && image.mimeType ? { url: image.url, mimeType: image.mimeType } : null,
+    headerImageScope: "all",
+    source: "bulk:campana-prueba",
+    staffId: input.staffId,
+    clientKey: `campana-prueba:${input.phoneE164}:${Date.now()}`,
+  });
+  if (result.status === "sent") return { ok: true, mode: result.mode };
+  if (result.status === "skipped") return { ok: false, error: `No salió (${result.reason}).` };
+  return { ok: false, error: result.error };
+};
+
 const deliverWhatsApp = async (input: GiftDeliveryInput, deps: GiftChannelDeps): Promise<ChannelOutcome> => {
   if (input.content.kind === "campana") return deliverCampaign(input, deps, new Date());
   const recipient = await recipientFromContact(input.contactId);
