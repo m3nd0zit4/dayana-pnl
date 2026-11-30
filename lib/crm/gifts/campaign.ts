@@ -128,6 +128,7 @@ export const createCampaignReminder = async (input: { sendId: string; message: s
         waImageUrl: send.waImageUrl,
         waImageMime: send.waImageMime,
         waImageAt: send.waImageAt,
+        templateKey: send.templateKey,
       },
       select: { id: true },
     });

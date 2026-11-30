@@ -14,7 +14,8 @@ import {
   GIFT_TEMPLATE_KEY,
 } from "@/lib/crm/gifts/types";
 import { canBroadcastNotifications } from "@/lib/crm/staff-permissions";
-import { getWhatsAppTemplateStatus } from "@/lib/crm/whatsapp-templates";
+import { approvedTemplateFor, getWhatsAppTemplateStatus, listWhatsAppTemplates } from "@/lib/crm/whatsapp-templates";
+import type { CampaignTemplateOption } from "@/lib/crm/gifts/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -71,9 +72,20 @@ const contentSchema = z.object({
       at: z.string().datetime({ offset: true }),
     })
     .nullish(),
+  // Campaña: la plantilla aprobada que eligió la dueña (sale siempre como plantilla).
+  templateKey: z.string().trim().min(1).max(120).nullish(),
 });
 
 const count = z.number().int().min(0).max(1_000_000);
+
+/**
+ * Las plantillas que se pueden elegir para una campaña: aprobadas y de Marketing (las de
+ * Utilidad no admiten promociones). Las del Hub aparecen tras «Traer plantillas».
+ */
+const campaignTemplates = async (): Promise<CampaignTemplateOption[]> =>
+  (await listWhatsAppTemplates())
+    .filter((t) => (t.metaApprovalStatus ?? "").toUpperCase() === "APPROVED" && (t.metaCategory ?? "").toUpperCase() === "MARKETING")
+    .map((t) => ({ key: t.key, title: t.title, body: t.metaBody ?? t.body, category: t.metaCategory }));
 const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("preview"),
@@ -82,6 +94,7 @@ const schema = z.discriminatedUnion("action", [
     mode: modeSchema,
     message: z.string().max(3000).default(""),
     kind: z.enum(["regalo", "campana"]).default("regalo"),
+    templateKey: z.string().trim().min(1).max(120).nullish(),
   }),
   z.object({
     action: z.literal("create"),
@@ -106,12 +119,19 @@ const schema = z.discriminatedUnion("action", [
  */
 export const GET = withStaff("read", async ({ req, staff }) => {
   if (req.nextUrl.searchParams.get("options") === "1") {
-    const [options, templateStatus, campaignTemplateStatus] = await Promise.all([
+    const [options, templateStatus, campaignTemplateStatus, templates] = await Promise.all([
       listGiftAudienceOptions(),
       getWhatsAppTemplateStatus(GIFT_TEMPLATE_KEY).catch(() => null),
       getWhatsAppTemplateStatus(CAMPAIGN_TEMPLATE_KEY).catch(() => null),
+      campaignTemplates().catch(() => []),
     ]);
-    return NextResponse.json({ options, templateStatus, campaignTemplateStatus, canSend: canBroadcastNotifications(staff.role) });
+    return NextResponse.json({
+      options,
+      templateStatus,
+      campaignTemplateStatus,
+      campaignTemplates: templates,
+      canSend: canBroadcastNotifications(staff.role),
+    });
   }
   return NextResponse.json({ gifts: await listGifts(), canSend: canBroadcastNotifications(staff.role) });
 });
@@ -131,7 +151,14 @@ export const POST = withStaff("write", async ({ req, staff }) => {
   const body = parsed.data;
 
   if (body.action === "preview") {
-    const preview = await previewGift({ filter: body.filter, channels: body.channels, mode: body.mode, message: body.message, kind: body.kind });
+    const preview = await previewGift({
+      filter: body.filter,
+      channels: body.channels,
+      mode: body.mode,
+      message: body.message,
+      kind: body.kind,
+      templateKey: body.kind === "campana" ? body.templateKey : null,
+    });
     return NextResponse.json({ ...preview, canSend: canBroadcastNotifications(staff.role) });
   }
 
@@ -150,6 +177,9 @@ export const POST = withStaff("write", async ({ req, staff }) => {
     if (!body.content.image) return apiError("missing_image", 400, { message: "La campaña necesita su imagen." });
     if (!body.content.offer?.trim()) {
       return apiError("missing_offer", 400, { message: "Escribe qué ofrece la campaña: es lo único que la asistente puede decir de ella." });
+    }
+    if (body.content.templateKey && !(await approvedTemplateFor(body.content.templateKey))) {
+      return apiError("template_not_approved", 400, { message: "Esa plantilla no está aprobada en WhatsApp. Trae las plantillas otra vez o elige otra." });
     }
   }
   const result = await createGift({

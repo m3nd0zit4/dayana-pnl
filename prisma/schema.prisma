@@ -3082,6 +3082,10 @@ model GiftSend {
   waImageUrl    String?   @map("wa_image_url")
   waImageMime   String?   @map("wa_image_mime")
   waImageAt     DateTime? @map("wa_image_at")
+  /// Campaña: la plantilla aprobada que eligió la dueña (creada en el Hub de 360dialog).
+  /// Con ella la campaña sale siempre como plantilla (imagen, su texto y sus botones).
+  /// Null: la de siempre (`campana_imagen`, solo fuera de las 24 h).
+  templateKey   String?   @map("template_key")
 
   deliveries GiftDelivery[]
 

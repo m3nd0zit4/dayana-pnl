@@ -211,3 +211,8 @@ describe("splitSendVars", () => {
     expect(splitSendVars(null)).toEqual({ vars: {}, headerImage: null });
   });
 });
+
+test("fillVars: {{1}} de una plantilla del Hub es var1 (campañas, 30-nov)", () => {
+  expect(fillVars("¡Hola, *{{1}}*! ¿Cómo estás?", { var1: "Ana" })).toBe("¡Hola, *Ana*! ¿Cómo estás?");
+  expect(fillVars("Hola {{nombre}}, {{2}}", { nombre: "Ana", var2: "listo" })).toBe("Hola Ana, listo");
+});

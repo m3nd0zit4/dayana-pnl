@@ -96,12 +96,21 @@ type Planned = {
 };
 
 const plan = async (
-  input: { filter: GiftAudienceFilter; channels: GiftChannel[]; mode: GiftChannelMode; message: string; kind?: GiftKind },
+  input: {
+    filter: GiftAudienceFilter;
+    channels: GiftChannel[];
+    mode: GiftChannelMode;
+    message: string;
+    kind?: GiftKind;
+    templateKey?: string | null;
+  },
   deps: GiftDeps
 ): Promise<Planned> => {
   const kind = input.kind ?? "regalo";
   const channels = channelsFor(kind, input.channels);
-  const templateKey = kind === "campana" ? CAMPAIGN_TEMPLATE_KEY : GIFT_TEMPLATE_KEY;
+  // La plantilla que eligió la dueña sale a todos como plantilla (con sus botones).
+  const chosenTemplate = kind === "campana" ? (input.templateKey?.trim() || null) : null;
+  const templateKey = kind === "campana" ? (chosenTemplate ?? CAMPAIGN_TEMPLATE_KEY) : GIFT_TEMPLATE_KEY;
   const [audience, template, quota] = await Promise.all([
     (deps.loadAudience ?? loadGiftAudience)(input.filter, { channels }),
     deps.templateApproved !== undefined ? Promise.resolve(deps.templateApproved) : approvedTemplateFor(templateKey).then(Boolean),
@@ -114,7 +123,7 @@ const plan = async (
   for (const d of deliveries) byChannel[d.channel] += 1;
   const byId = new Map(people.map((p) => [p.contactId, p]));
   const whatsappTemplate = deliveries.filter(
-    (d) => d.channel === "whatsapp" && !byId.get(d.contactId)?.whatsappWindowOpen
+    (d) => d.channel === "whatsapp" && (Boolean(chosenTemplate) || !byId.get(d.contactId)?.whatsappWindowOpen)
   ).length;
   const unreachable = summarizeUnreachable(people, channels);
   if (audience.alreadyReceived > 0) {
@@ -140,7 +149,14 @@ const plan = async (
 };
 
 export const previewGift = async (
-  input: { filter: GiftAudienceFilter; channels: GiftChannel[]; mode: GiftChannelMode; message: string; kind?: GiftKind },
+  input: {
+    filter: GiftAudienceFilter;
+    channels: GiftChannel[];
+    mode: GiftChannelMode;
+    message: string;
+    kind?: GiftKind;
+    templateKey?: string | null;
+  },
   deps: GiftDeps = {}
 ): Promise<GiftPreview> => (await plan(input, deps)).preview;
 
@@ -174,7 +190,10 @@ export const createGift = async (
     : null;
   const filter: GiftAudienceFilter = originId ? { ...input.filter, excludeOriginId: originId } : input.filter;
   const kind = input.content.kind ?? "regalo";
-  const planned = await plan({ filter, channels: input.channels, mode: input.mode, message: input.content.message, kind }, deps);
+  const planned = await plan(
+    { filter, channels: input.channels, mode: input.mode, message: input.content.message, kind, templateKey: input.content.templateKey },
+    deps
+  );
   if (giftExpectMismatch(input.expect, planned.preview)) return { status: "changed", preview: planned.preview };
   if (!planned.deliveries.length) return { status: "empty" };
 
@@ -195,6 +214,7 @@ export const createGift = async (
         waImageUrl: kind === "campana" ? (input.content.image?.url ?? null) : null,
         waImageMime: kind === "campana" ? (input.content.image?.mimeType ?? null) : null,
         waImageAt: kind === "campana" && input.content.image ? new Date(input.content.image.at) : null,
+        templateKey: kind === "campana" ? (input.content.templateKey?.trim() || null) : null,
         audience: filter as unknown as Prisma.InputJsonValue,
         originId,
         status: "SENDING",
@@ -303,6 +323,7 @@ export const processGiftBatch = async (
       waImageUrl: true,
       waImageMime: true,
       waImageAt: true,
+      templateKey: true,
     },
   });
   if (!send) throw new Error("not_found");
@@ -334,6 +355,7 @@ export const processGiftBatch = async (
     image: send.waImageId
       ? { id: send.waImageId, url: send.waImageUrl, mimeType: send.waImageMime, at: (send.waImageAt ?? send.createdAt).toISOString() }
       : null,
+    templateKey: send.templateKey,
   };
   const attachmentCache = new Map();
   let claimed = 0;
@@ -464,6 +486,8 @@ export const listGifts = async (take = 50): Promise<GiftListRow[]> => {
 
 export type GiftDetail = GiftListRow & {
   message: string;
+  /** Campaña: la plantilla que eligió la dueña (null: `campana_imagen`). */
+  templateKey: string | null;
   links: GiftLink[];
   files: GiftFile[];
   channelMode: GiftChannelMode;
@@ -513,6 +537,7 @@ export const getGift = async (id: string): Promise<GiftDetail | null> => {
     offer: s.offer,
     endsAt: s.endsAt?.toISOString() ?? null,
     message: s.message,
+    templateKey: s.templateKey,
     links: s.links as unknown as GiftLink[],
     files: s.files as unknown as GiftFile[],
     channelMode: s.channelMode as GiftChannelMode,

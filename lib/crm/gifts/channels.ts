@@ -15,6 +15,7 @@ import { emailButton, escapeHtml, wrapEmailHtml } from "@/lib/notifications/temp
 
 import { approvedTemplateFor, type WaTemplate } from "../whatsapp-templates";
 import { recipientFromContact, sendWhatsAppToRecipient } from "../whatsapp-outbound";
+import { personFirstName } from "@/lib/person-name";
 import { giftSmsText, renderGiftMessage } from "./message";
 import {
   CAMPAIGN_IMAGE_MAX_AGE_MS,
@@ -107,16 +108,25 @@ const deliverCampaign = async (input: GiftDeliveryInput, deps: GiftChannelDeps, 
   if (image && now.getTime() - new Date(image.at).getTime() > CAMPAIGN_IMAGE_MAX_AGE_MS) {
     return { status: "FAILED", reason: "image_expired", error: "La imagen de la campaña tiene más de 29 días en WhatsApp: súbela de nuevo." };
   }
-  const template = deps.template !== undefined ? deps.template : await approvedTemplateFor(CAMPAIGN_TEMPLATE_KEY);
+  // La plantilla que eligió la dueña (30-nov) sale siempre como plantilla; si no, `campana_imagen`.
+  const chosen = input.content.templateKey?.trim() || null;
+  const templateKey = chosen ?? CAMPAIGN_TEMPLATE_KEY;
+  const template = deps.template !== undefined ? deps.template : await approvedTemplateFor(templateKey);
+  if (chosen && !template) {
+    return { status: "FAILED", reason: "template_not_approved", error: "La plantilla de la campaña ya no está aprobada en WhatsApp." };
+  }
   const send = deps.sendWhatsApp ?? sendWhatsAppToRecipient;
   const text = renderGiftMessage(input.content.message, input.name).trim();
+  const first = personFirstName(input.name) ?? "";
   const result = await send({
     recipient: { ...recipient, name: input.name },
     text,
-    templateKey: CAMPAIGN_TEMPLATE_KEY,
+    templateKey,
     template,
-    // La plantilla ya dice «Hola {{nombre}},»: el saludo del mensaje no se repite.
-    vars: { mensaje: templateLine(withoutGreeting(text)) },
+    alwaysTemplate: Boolean(chosen),
+    // Con la plantilla elegida, {{1}} es el nombre (sin nombre seguro, «😊»: WhatsApp no acepta
+    // el parámetro vacío). Con `campana_imagen`, el saludo del mensaje no se repite.
+    vars: chosen ? { var1: first || "😊", nombre: first } : { mensaje: templateLine(withoutGreeting(text)) },
     headerImage: image ? { id: image.id } : null,
     headerImageCopy: image?.url && image.mimeType ? { url: image.url, mimeType: image.mimeType } : null,
     headerImageScope: "all",

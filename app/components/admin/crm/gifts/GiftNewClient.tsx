@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileText, ImagePlus, Mail, MessageCircle, Plus, Smartphone, Trash2 } from "lucide-react";
+import { FileText, ImagePlus, Mail, MessageCircle, Plus, RefreshCw, Smartphone, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/app/components/ui/alert";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app
 import { Checkbox } from "@/app/components/ui/checkbox";
 import { Input } from "@/app/components/ui/input";
 import { Progress } from "@/app/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
 import { Textarea } from "@/app/components/ui/textarea";
 import type { GiftDetail } from "@/lib/crm/gifts/send";
 import {
@@ -22,6 +23,7 @@ import {
   type GiftChannel,
   type GiftChannelMode,
   type CampaignImage,
+  type CampaignTemplateOption,
   type GiftFile,
   type GiftKind,
   type GiftLink,
@@ -38,8 +40,16 @@ type OptionsResponse = {
   options: GiftAudienceOptions;
   templateStatus: string | null;
   campaignTemplateStatus?: string | null;
+  /** Plantillas aprobadas de Marketing que se pueden elegir para una campaña. */
+  campaignTemplates?: CampaignTemplateOption[];
   canSend: boolean;
 };
+
+/** En el Select: la plantilla de siempre (`campana_imagen`). */
+const STANDARD_TEMPLATE = "__estandar";
+
+/** El cuerpo de la plantilla para verlo: {{1}} es el nombre. */
+const templatePreview = (body: string): string => body.replace(/\{\{\s*1\s*\}\}/g, "«nombre»");
 type PreviewResponse = GiftPreview & { canSend: boolean };
 type Sel = { all: boolean; ids: string[] };
 type SelMap = Record<GiftSource, Sel>;
@@ -191,6 +201,9 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
   const [image, setImage] = useState<CampaignImage | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
+  /** La plantilla que eligió la dueña (null: la de siempre). */
+  const [templateKey, setTemplateKey] = useState<string | null>(null);
+  const [syncingTemplates, setSyncingTemplates] = useState(false);
 
   const [opts, setOpts] = useState<OptionsResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -249,6 +262,7 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
             setKind("campana");
             setOffer(g.offer ?? "");
             setEndsOn(g.endsAt ? g.endsAt.slice(0, 10) : "");
+            setTemplateKey(g.templateKey ?? null);
           }
         }
         setOpts(data);
@@ -286,7 +300,15 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
         const res = await fetch("/api/admin/gifts", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "preview", filter, channels: isCampaign ? ["whatsapp"] : channels, mode, message, kind }),
+          body: JSON.stringify({
+            action: "preview",
+            filter,
+            channels: isCampaign ? ["whatsapp"] : channels,
+            mode,
+            message,
+            kind,
+            templateKey: isCampaign ? templateKey : null,
+          }),
         });
         if (!res.ok) throw new Error(await readMessage(res, "No se pudo calcular a quién le llega."));
         const data = (await res.json()) as PreviewResponse;
@@ -304,7 +326,36 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
       clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opts, filterKey, channels, mode, message, previewTick, kind]);
+  }, [opts, filterKey, channels, mode, message, previewTick, kind, templateKey]);
+
+  const campaignTemplates = opts?.campaignTemplates ?? [];
+  const chosenTemplate = templateKey ? (campaignTemplates.find((t) => t.key === templateKey) ?? null) : null;
+
+  const chooseTemplate = (key: string | null) => {
+    setTemplateKey(key);
+    const t = key ? campaignTemplates.find((x) => x.key === key) : null;
+    // El mensaje de la campaña es el texto de la plantilla ({{1}} = el nombre): es lo que lee la asistente.
+    if (t) setMessage(t.body.replace(/\{\{\s*1\s*\}\}/g, "{nombre}"));
+  };
+
+  /** Trae de 360dialog las plantillas (las creadas en el Hub aparecen aquí al aprobarse). */
+  const syncTemplates = async () => {
+    setSyncingTemplates(true);
+    try {
+      const res = await fetch("/api/admin/whatsapp/templates", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "sync" }),
+      });
+      if (!res.ok) throw new Error(await readMessage(res, "No se pudieron traer las plantillas de WhatsApp."));
+      toast("Plantillas actualizadas.");
+      setTick((t) => t + 1);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "No se pudieron traer las plantillas de WhatsApp.", "error");
+    } finally {
+      setSyncingTemplates(false);
+    }
+  };
 
   const toggleChannel = (c: GiftChannel, on: boolean) =>
     setChannels((cur) => (on ? [...cur.filter((x) => x !== c), c] : cur.filter((x) => x !== c)));
@@ -404,6 +455,7 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
                 offer: offer.trim(),
                 endsAt: endOfDayBogota(endsOn),
                 image,
+                templateKey,
               }
             : {
                 title: title.trim(),
@@ -627,9 +679,52 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
                 <p className="text-xs text-muted-foreground">Solo la dueña puede subir la imagen.</p>
               )}
             </div>
-            <CrmField label="Mensaje" description="Escribe {nombre} donde quieras su nombre; si no lo sabemos con seguridad, se omite.">
-              <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={900} />
+            <CrmField
+              label="Plantilla de WhatsApp"
+              description="Elige la que creaste en 360dialog (aprobada, de Marketing y con cabecera de imagen): sale a todos con tu imagen, su texto y sus botones."
+            >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <Select
+                  value={templateKey ?? STANDARD_TEMPLATE}
+                  onValueChange={(v) => chooseTemplate(typeof v === "string" && v !== STANDARD_TEMPLATE ? v : null)}
+                >
+                  <SelectTrigger aria-label="Plantilla de WhatsApp" className="w-full sm:w-80">
+                    <SelectValue>
+                      {(v) =>
+                        v === STANDARD_TEMPLATE
+                          ? "La de siempre (escribes el mensaje)"
+                          : (campaignTemplates.find((t) => t.key === v)?.title ?? String(v))
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={STANDARD_TEMPLATE}>La de siempre (escribes el mensaje)</SelectItem>
+                    {campaignTemplates.map((t) => (
+                      <SelectItem key={t.key} value={t.key}>
+                        {t.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {canSend ? (
+                  <Button type="button" variant="outline" size="sm" disabled={syncingTemplates} onClick={() => void syncTemplates()}>
+                    <RefreshCw aria-hidden />
+                    {syncingTemplates ? "Trayendo…" : "Traer plantillas de WhatsApp"}
+                  </Button>
+                ) : null}
+              </div>
             </CrmField>
+            {chosenTemplate ? (
+              <CrmField label="Texto de la plantilla" description="Lo aprobó Meta: no se puede cambiar aquí. «nombre» es el nombre de la persona.">
+                <p className="whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-sm">
+                  {templatePreview(chosenTemplate.body)}
+                </p>
+              </CrmField>
+            ) : (
+              <CrmField label="Mensaje" description="Escribe {nombre} donde quieras su nombre; si no lo sabemos con seguridad, se omite.">
+                <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={900} />
+              </CrmField>
+            )}
             <CrmField
               label="Qué ofrece (para la asistente)"
               description="Lo único que la asistente puede decir de la oferta. Sin valores ni porcentajes: esos los da Dayana en la llamada."
@@ -760,6 +855,9 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
         <Alert>
           <AlertDescription>
             {(() => {
+              if (chosenTemplate) {
+                return `Sale por WhatsApp a todos con la plantilla «${chosenTemplate.title}»: tu imagen, su texto y sus botones. Cada mensaje es una plantilla de Marketing (WhatsApp la cobra).`;
+              }
               const ct = (opts.campaignTemplateStatus ?? "").toUpperCase();
               return ct === "APPROVED"
                 ? "Sale por WhatsApp. A quien no te escribió en las últimas 24 h le llega con la plantilla «Campaña: imagen con botones»."
