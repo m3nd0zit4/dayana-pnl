@@ -163,7 +163,7 @@ const RegisterPaymentForm = ({
     });
     setSendingCode(false);
 
-    const data = (await res.json().catch(() => ({}))) as { error?: string; paidWith?: PaidWith };
+    const data = (await res.json().catch(() => ({}))) as { error?: string; paidWith?: PaidWith; via?: string[] };
     if (data.error === "ALREADY_PAID" && data.paidWith) {
       setAlreadyPaid(data.paidWith);
       return;
@@ -182,7 +182,13 @@ const RegisterPaymentForm = ({
     if (duplicateOk) setAllowDuplicate(true);
     setOtpSent(true);
     setOtpCode("");
-    toast("Código enviado — revisa el correo de verificación");
+    toast(
+      data.via?.includes("push") && data.via.includes("email")
+        ? "Código enviado — llega al correo de verificación y como aviso al celular de la dueña"
+        : data.via?.includes("push")
+          ? "El correo no salió: el código llegó como aviso al celular de la dueña"
+          : "Código enviado — revisa el correo de verificación"
+    );
   };
 
   const submit = async () => {

@@ -52,6 +52,7 @@ import {
   withoutPayUrls,
 } from "./chat-payment-link";
 import { aiSharesPayment, PAYMENT_TO_DAYANA_REPLY, withoutPaymentSharing } from "./payment-handoff";
+import { holderNames, payerOrNull } from "./receipt-payer";
 import { saysSelfHarm } from "./pause-rules";
 import { asksForCall, seriousReply } from "./serious-reply";
 import { familyPaidReply, paidForFamily } from "./family-paid";
@@ -1263,7 +1264,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
               currency: z.string().max(3).optional().describe("COP, USD, EUR, MXN…"),
               reference: z.string().max(80).optional().describe("Número de comprobante o referencia, si se ve."),
               paidOn: z.string().max(40).optional().describe("Fecha del pago tal como se ve."),
-              payerName: z.string().max(100).optional().describe("Quién pagó, si se ve."),
+              payerName: z.string().max(100).optional().describe("Quién ENVÍA el dinero, si se ve. Nunca a quién se le pagó (Dayana, Diana Beltrán o el titular de la cuenta que recibe)."),
               problem: z
                 .string()
                 .max(200)
@@ -1302,7 +1303,14 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
                 currency: args.currency ?? null,
                 reference: args.reference ?? null,
                 paidOn: args.paidOn ?? null,
-                payerName: args.payerName ?? null,
+                // Nunca el de quien recibe (David, 30-nov: «a Diana Milena Beltran Riveros»).
+                payerName: payerOrNull(
+                  args.payerName,
+                  holderNames([
+                    ...input.config.payments.methods.map((m) => m.details),
+                    ...input.transcript.filter((l) => l.direction === "OUTBOUND").map((l) => l.body),
+                  ])
+                ),
                 problem: args.problem ?? null,
                 confirmMessage: args.confirmMessage ?? null,
               };

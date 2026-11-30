@@ -30,6 +30,6 @@ export default defineTool({
           : "No se pudo enviar el código de verificación."
       );
     }
-    return { sent: true, expiresInMinutes: 10 };
+    return { sent: true, via: result.via, expiresInMinutes: 10 };
   },
 });

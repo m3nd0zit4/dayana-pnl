@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { fixNameInReply, resolvePersonName, selfIntroducedName, sureFirstName, type NameMessage } from "./sure-name";
+import { calledName, fixNameInReply, resolvePersonName, selfIntroducedName, sureFirstName, type NameMessage } from "./sure-name";
 
 const person = (text: string): NameMessage => ({ from: "person", text });
 const assistant = (text: string): NameMessage => ({ from: "assistant", text });
@@ -102,5 +102,19 @@ describe("fixNameInReply", () => {
     const paz = resolvePersonName({ profile: "Paz", messages: [] });
     expect(fixNameInReply("Que la paz de Dios te acompañe.", paz)).toBe("Que la paz de Dios te acompañe.");
     expect(fixNameInReply("Hola, te bendigo.", unsure)).toBe("Hola, te bendigo.");
+  });
+});
+
+describe("Dayana la llama por un nombre que no está en el perfil (David, 30-nov)", () => {
+  test("«David, te bendigo…» y «Hola David, …» dan el nombre", () => {
+    expect(calledName("David, te bendigo para iniciar con tu proceso")).toBe("David");
+    expect(calledName("Hola David, ¿cómo estás?")).toBe("David");
+    expect(resolvePersonName({ profile: "A...D...💪🏽", messages: [{ from: "dayana", text: "David, bendiciones recibió tu pago" }] })).toMatchObject({ kind: "sure", first: "David", how: "dayana" });
+  });
+  test("lo que no es un nombre no cuenta", () => {
+    for (const t of ["Mira, te cuento", "Claro, con gusto", "Hola, buenas tardes", "Recuerda, mañana", "david, hola", "Amor, gracias", "Perfecto, quedamos así"]) {
+      expect(calledName(t)).toBeNull();
+    }
+    expect(resolvePersonName({ profile: null, messages: [{ from: "person", text: "Mira, te cuento" }] }).kind).toBe("unknown");
   });
 });

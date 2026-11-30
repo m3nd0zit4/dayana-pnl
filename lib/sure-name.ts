@@ -88,6 +88,25 @@ const addresses = (folded: string, name: string): boolean => {
   );
 };
 
+/** Lo que va al inicio con coma sin ser un nombre («Mira, …», «Recuerda, …», «Amor, …»). */
+const NOT_A_VOCATIVE = new Set([
+  "mira", "oye", "recuerda", "bueno", "entonces", "amor", "hermosa", "hermoso", "linda", "lindo", "querida", "querido",
+  "reina", "corazon", "mi", "cielo", "nena", "senora", "senor", "doctora", "dra", "excelente", "genial", "super", "vale",
+]);
+
+/**
+ * El nombre con el que Dayana empieza su mensaje: «David, te bendigo…» o «Hola David, …».
+ * Con mayúscula y coma después: «Mira, …» o «claro, …» no cuentan.
+ */
+export const calledName = (text: string): string | null => {
+  const m = text.match(new RegExp(`^\\s*(?:(?:${ADDRESS_RAW})\\s*,?\\s+)?(\\p{L}+)\\s*,`, "iu"));
+  const word = m?.[1];
+  if (!word || word[0] !== word[0]!.toUpperCase() || word.slice(1) !== word.slice(1).toLowerCase()) return null;
+  const folded = foldForSearch(word);
+  if (NOT_AN_ANSWER.has(folded) || NOT_A_VOCATIVE.has(folded)) return null;
+  return personFullName(word);
+};
+
 /** El nombre de las palabras dichas, de la versión más larga a la más corta. */
 const nameFromWords = (words: string[]): string | null => {
   for (let n = Math.min(words.length, 3); n >= 1; n--) {
@@ -177,6 +196,14 @@ export const resolvePersonName = (input: NameInput): NameResolution => {
   const dayanaText = input.messages.filter((m) => m.from === "dayana").map((m) => foldForSearch(m.text));
   const byDayana = seen.find((full) => dayanaText.some((t) => addresses(t, foldForSearch(firstOf(full)))));
   if (byDayana) return sure(byDayana, "dayana");
+  // Dayana la llama por un nombre que no está en el perfil ni en el contacto (David, 30-nov:
+  // perfil «A...D...💪🏽», Dayana: «David, te bendigo para iniciar…»).
+  const called = input.messages
+    .filter((m) => m.from === "dayana")
+    .map((m) => calledName(m.text))
+    .filter((n): n is string => Boolean(n))
+    .at(-1);
+  if (called) return sure(called, "dayana");
 
   if (contact && input.contact?.typed) return sure(contact, "form");
 

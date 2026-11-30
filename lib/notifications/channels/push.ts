@@ -54,11 +54,18 @@ export const isPushConfigured = (): boolean => configure();
  */
 export const sendPushToStaff = async (
   staffIds: string[],
-  payload: PushPayload
+  payload: PushPayload,
+  opts: {
+    /** Solo dispositivos registrados antes de esta fecha (el código de pago: no a uno recién conectado). */
+    registeredBefore?: Date;
+  } = {}
 ): Promise<number> => {
   if (staffIds.length === 0 || !configure()) return 0;
   const subscriptions = await prisma.pushSubscription.findMany({
-    where: { staffUserId: { in: staffIds } },
+    where: {
+      staffUserId: { in: staffIds },
+      ...(opts.registeredBefore ? { createdAt: { lt: opts.registeredBefore } } : {}),
+    },
   });
   const body = JSON.stringify(payload);
   let sent = 0;

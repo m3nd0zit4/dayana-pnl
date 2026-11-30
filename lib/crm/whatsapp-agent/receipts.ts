@@ -7,6 +7,7 @@ import { linkConversationToContact, replyToConversation } from "../conversations
 import { ClientContactError, ensureConversationContact } from "../whatsapp-client-contact";
 import { closeAttention } from "./attention";
 import { isPaymentAck } from "./receipt-ack";
+import { payerOrNull } from "./receipt-payer";
 import { likelySamePayment, samePersonContactIds, webPaymentForReceipt } from "./receipt-web-payment";
 
 /**
@@ -56,7 +57,7 @@ export const adoptPlaceholderContact = async (placeholderId: string, realId: str
 
 /** «Gina Catalina Sánchez Delgado» → nombre «Gina», apellido «Catalina Sánchez Delgado» (como `ensureConversationContact`). */
 const payerNameParts = (payerName: string | null): { firstName: string; lastName?: string } | null => {
-  const words = (personFullName(payerName) ?? "").split(/\s+/).filter(Boolean);
+  const words = (personFullName(payerOrNull(payerName)) ?? "").split(/\s+/).filter(Boolean);
   if (!words.length) return null;
   return { firstName: words[0], ...(words.length > 1 ? { lastName: words.slice(1).join(" ") } : {}) };
 };

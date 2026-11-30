@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/notifications/channels/email";
+import { sendPushToStaff } from "@/lib/notifications/channels/push";
 import { rateLimit } from "@/lib/api/rate-limit";
 
 // Fixed recipient by design: manual payment registration is gated behind a
@@ -9,6 +10,14 @@ import { rateLimit } from "@/lib/api/rate-limit";
 const VERIFICATION_EMAIL = "dianamilenabr2007@gmail.com";
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
+/**
+ * Segundo camino del código (dueña, 30-nov: «la capacidad de enviar correos se llenó»): un
+ * aviso push a los dispositivos de la dueña (OWNER). Solo a los registrados hace más de 7 días,
+ * para que una cuenta robada no pueda conectar su navegador y recibir el código ella misma.
+ */
+export const PUSH_DEVICE_MIN_AGE_MS = 7 * 24 * 3600_000;
+
+export type OtpChannel = "email" | "push";
 
 const hashCode = (code: string) =>
   crypto.createHash("sha256").update(code).digest("hex");
@@ -16,7 +25,7 @@ const hashCode = (code: string) =>
 const generateCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 
 export type RequestOtpResult =
-  | { ok: true }
+  | { ok: true; via: OtpChannel[] }
   | { ok: false; error: "rate_limited" | "email_failed" };
 
 export const requestPaymentOtp = async (input: {
@@ -47,6 +56,13 @@ export const requestPaymentOtp = async (input: {
     }),
   ]);
 
+  const via: OtpChannel[] = [];
+  const pushed = await sendCodeByPush(code, input).catch((e) => {
+    console.error("[payment-otp] push failed", e);
+    return 0;
+  });
+  if (pushed > 0) via.push("push");
+
   try {
     await sendEmail({
       to: VERIFICATION_EMAIL,
@@ -58,12 +74,34 @@ export const requestPaymentOtp = async (input: {
         input.context ? ` (${input.context})` : ""
       } en el CRM.\n\nCódigo de verificación: ${code}\n\nVence en 10 minutos.`,
     });
+    via.push("email");
   } catch (e) {
     console.error("[payment-otp] send failed", e);
-    return { ok: false, error: "email_failed" };
+    if (via.length === 0) return { ok: false, error: "email_failed" };
   }
 
-  return { ok: true };
+  return { ok: true, via };
+};
+
+const sendCodeByPush = async (
+  code: string,
+  input: { staffName: string; context?: string }
+): Promise<number> => {
+  const owners = await prisma.staffUser.findMany({
+    where: { role: "OWNER", isActive: true },
+    select: { id: true },
+  });
+  return sendPushToStaff(
+    owners.map((o) => o.id),
+    {
+      title: `Código para registrar un pago: ${code}`,
+      body: `${input.staffName} quiere registrar un pago${input.context ? ` (${input.context})` : ""}. Vence en 10 minutos.`,
+      href: "/admin",
+      tag: "payment-otp",
+      urgent: true,
+    },
+    { registeredBefore: new Date(Date.now() - PUSH_DEVICE_MIN_AGE_MS) }
+  );
 };
 
 export type VerifyOtpResult =

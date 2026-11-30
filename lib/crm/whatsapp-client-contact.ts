@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { personFullName } from "@/lib/person-name";
 import { phoneFromWhatsAppId } from "@/lib/phone";
 import { contactPhoneCandidates } from "@/lib/whatsapp-contact";
+import { chatNameInfo } from "./whatsapp-agent/chat-name";
+import { payerOrNull } from "./whatsapp-agent/receipt-payer";
 import { upsertContactByPhone } from "./contacts";
 import { linkConversationToContact } from "./conversations";
 
@@ -17,9 +19,13 @@ import { linkConversationToContact } from "./conversations";
 
 export class ClientContactError extends Error {}
 
-/** Nombre y apellido para el contacto: el de WhatsApp si es un nombre, si no el del comprobante. */
-const contactName = (participantName: string | null, payerName: string | null) => {
-  const full = personFullName(participantName) ?? personFullName(payerName);
+/**
+ * Nombre y apellido para el contacto: el nombre seguro del chat (ella lo dijo, o Dayana la
+ * llama así), si no el de WhatsApp si es un nombre, si no el del comprobante — nunca el de
+ * quien recibe el pago (David, 30-nov: quedó «Diana Milena Beltran Riveros», el de Dayana).
+ */
+export const contactName = (participantName: string | null, payerName: string | null, sureName: string | null = null) => {
+  const full = personFullName(sureName) ?? personFullName(participantName) ?? personFullName(payerOrNull(payerName));
   const words = full?.split(/\s+/).filter(Boolean) ?? [];
   if (!words.length) return { firstName: "Cliente WhatsApp" };
   return { firstName: words[0], ...(words.length > 1 ? { lastName: words.slice(1).join(" ") } : {}) };
@@ -58,11 +64,12 @@ export const ensureConversationContact = async (input: {
   if (!contactId) {
     const phone = phoneFromWhatsAppId(conversation.externalThreadId);
     if (!phone) throw new ClientContactError("no_phone");
+    const sure = await chatNameInfo(conversation.id).catch(() => null);
     try {
       const result = await upsertContactByPhone({
         phone: phone.phoneE164,
         countryIso: phone.phoneCountryIso,
-        ...contactName(conversation.participantName, input.payerName ?? null),
+        ...contactName(conversation.participantName, input.payerName ?? null, sure?.kind === "sure" ? sure.full : null),
         source: "WHATSAPP_DIRECT",
         sourceDetail: input.sourceDetail,
       });
