@@ -215,6 +215,7 @@ const main = async () => {
       sync: async () => void calls.push("citas"),
       dayBefore: async () => void calls.push("24h"),
       soon: async () => void calls.push("1h"),
+      unconfirmed: async () => void calls.push("sin confirmar"),
       followUp: async () => void calls.push("seguimiento"),
       pending: async () => void calls.push("pendientes"),
       events: async () => void calls.push("eventos"),
@@ -223,8 +224,8 @@ const main = async () => {
     });
     const t1 = await runClockTick(deps(now));
     check(
-      "primera pasada: citas, 24 h, 1 h, seguimiento, sesiones sin asistir, te esperan en la sala y pendientes (un paso pesado por pasada)",
-      calls.join() === "citas,24h,1h,seguimiento,sin asistir,sala,pendientes" && t1.every((s) => s.ok),
+      "primera pasada: citas, 24 h, 1 h, sin confirmar, seguimiento, sesiones sin asistir, te esperan en la sala y pendientes (un paso pesado por pasada)",
+      calls.join() === "citas,24h,1h,sin confirmar,seguimiento,sin asistir,sala,pendientes" && t1.every((s) => s.ok),
       { calls, t1 }
     );
     calls.length = 0;
@@ -232,16 +233,17 @@ const main = async () => {
     check("a los 2 min la sala (cada minuto) y los eventos (esperaron a que pasara «pendientes»)", calls.join() === "sala,eventos" && t2.length === 2, { calls, t2 });
     calls.length = 0;
     const t3 = await runClockTick(deps(inMin(6)));
-    check("a los 6 min los recordatorios, el seguimiento, las sesiones sin asistir y la sala", calls.join() === "24h,1h,seguimiento,sin asistir,sala" && t3.length === 5, { calls, t3 });
+    check("a los 6 min los recordatorios, el seguimiento, las sesiones sin asistir y la sala", calls.join() === "24h,1h,sin confirmar,seguimiento,sin asistir,sala" && t3.length === 6, { calls, t3 });
     calls.length = 0;
     const t4 = await runClockTick({ ...deps(inMin(16)), sync: async () => { throw new Error("Google no responde"); } });
-    check("a los 16 min las citas otra vez; si fallan, no lanza y los recordatorios siguen", t4[0]?.name === "citas" && !t4[0].ok && calls.join() === "24h,1h,seguimiento,sin asistir,sala,pendientes", t4);
+    check("a los 16 min las citas otra vez; si fallan, no lanza y los recordatorios siguen", t4[0]?.name === "citas" && !t4[0].ok && calls.join() === "24h,1h,sin confirmar,seguimiento,sin asistir,sala,pendientes", t4);
     await setWhatsAppAiConfig({ ...config, freeCallReminder: { ...config.freeCallReminder, enabled: false } });
     calls.length = 0;
     const t5 = await runClockTick({
       now: inMin(22),
       sync: async () => undefined,
       dayBefore: async () => undefined,
+      unconfirmed: async () => undefined,
       followUp: async () => undefined,
       pending: async () => undefined,
       events: async () => undefined,

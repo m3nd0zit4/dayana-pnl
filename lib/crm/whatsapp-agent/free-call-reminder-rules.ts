@@ -71,11 +71,17 @@ export const soonReminderDecision = (input: {
   minutesBefore: number;
   /** Lo último que Dayana le escribió ella misma (no la IA ni lo automático). */
   dayanaWroteAt?: Date | null;
+  /**
+   * Ya le llegó el recordatorio del día anterior («Responde SÍ para confirmar»). Una sola
+   * confirmación por llamada (dueña, 30-nov: Alexis recibió ese y el de 1 h).
+   */
+  dayBeforeSent?: boolean;
 }): SoonReminderDecision => {
   const { from, to } = soonReminderWindow(input.now, input.minutesBefore);
   const start = input.startsAt.getTime();
   if (start > to.getTime()) return { kind: "not_yet" };
   if (start < from.getTime()) return { kind: "too_late" };
+  if (input.dayBeforeSent) return { kind: "skip", reason: "Ya le llegó el recordatorio del día anterior: una sola confirmación por llamada." };
   const wrote = input.dayanaWroteAt?.getTime();
   if (wrote != null && wrote >= start - DAYANA_WROTE_BEFORE_MIN * 60_000 && wrote <= input.now.getTime()) {
     return { kind: "skip", reason: "Dayana ya le escribió antes de la llamada: está con ella." };

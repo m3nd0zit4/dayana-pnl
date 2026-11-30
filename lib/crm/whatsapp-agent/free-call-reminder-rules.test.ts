@@ -130,3 +130,14 @@ describe("el recordatorio de 1 h sale solo", () => {
     expect(isHumanSend({ isAutoReply: true, source: "recordatorio:1h:evt1" })).toBe(false);
   });
 });
+
+describe("una sola confirmación por llamada (dueña, 30-nov)", () => {
+  test("ya le llegó el del día anterior: el de 1 h no sale", () => {
+    const d = soonReminderDecision({ startsAt: inMin(60), bookedAt: inMin(60 - 3 * 24 * 60), now: NOW, minutesBefore: 60, dayBeforeSent: true });
+    expect(d.kind).toBe("skip");
+  });
+  test("agendada hace menos de un día (no hubo el del día anterior): sale", () => {
+    const d = soonReminderDecision({ startsAt: inMin(60), bookedAt: inMin(60 - 8 * 60), now: NOW, minutesBefore: 60, dayBeforeSent: false });
+    expect(d.kind).toBe("send");
+  });
+});

@@ -763,6 +763,8 @@ export const sendSoonReminders = async (
       now,
       minutesBefore: settings.minutesBefore,
       dayanaWroteAt: await dayanaWroteAt(appt.conversationId, new Date(appt.startsAt.getTime() - DAYANA_WROTE_BEFORE_MIN * 60_000)),
+      // Salió de verdad (no se saltó ni falló): ya se le pidió confirmar.
+      dayBeforeSent: Boolean(appt.reminderSentAt && !appt.reminderError),
     });
     if (decision.kind === "not_yet" || decision.kind === "too_late") continue;
     // Dayana ya le dijo cómo pagar después de agendar: ya hablaron (Raquel, 21-oct).
