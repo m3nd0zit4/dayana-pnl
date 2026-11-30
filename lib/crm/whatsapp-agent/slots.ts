@@ -531,7 +531,7 @@ export const hourLimitsFrom = (textsNewestFirst: (string | null | undefined)[]):
         // «no alcanzo, … me desocupo mas tardar 2:15»: el «no» de otra parte de la frase no
         // anula «me desocupo» (Dr Leiner, 16-nov); solo el que va justo antes («no salgo a las 6»).
         const leave = w ? null : s.match(LEAVE_AT);
-        const l = leave && !/no\s+(?:me\s+)?$/.test(s.slice(0, leave.index)) && !(negated && !/,/.test(s)) ? leave : null;
+        const l = leave && !/\bno\s+(?:me\s+)?$/.test(s.slice(0, leave.index)) && !(negated && !/,/.test(s)) ? leave : null;
         const u = w || l || negated ? null : s.match(WORK_UNTIL);
         const f = w || l || u || negated ? null : s.match(FREE_FROM);
         const a = w || l || u || f || negated ? null : s.match(AFTER);

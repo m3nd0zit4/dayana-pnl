@@ -70,7 +70,16 @@ import { personFullName } from "@/lib/person-name";
 import { fixNameInReply, resolvePersonName, sureFirstName, type NameMessage, type NameResolution } from "@/lib/sure-name";
 import { phoneFromWhatsAppId } from "@/lib/phone";
 import { registeredEventLines, type RegisteredFreeEvent } from "./free-event-registration";
-import { asksForEventLink, pickEventLink, todaysMeetEvent, type EventLinkContext } from "./event-links";
+import {
+  asksAboutSessions,
+  asksForEventLink,
+  NO_EVENT_CLAIM,
+  pickEventLink,
+  SESSIONS_CALL_LINE,
+  todaysMeetEvent,
+  type EventLinkContext,
+  type LinkEvent,
+} from "./event-links";
 import { eventLinkContext } from "./event-links-store";
 import { guestEventCounts, guestLine, guestReply, wantsProcess, type GuestEvent } from "./webinar-guest";
 import {
@@ -331,10 +340,18 @@ export const businessFacts = async (
    * agenda la llamada gratis. `guest`: solo se inscribió al evento gratuito y
    * no ha pedido nada personal: tampoco (`webinar-guest.ts`).
    */
-  opts: { noFreeCall?: boolean; guest?: boolean; afterCall?: boolean } = {}
+  opts: {
+    noFreeCall?: boolean;
+    guest?: boolean;
+    afterCall?: boolean;
+    /** La hora de este turno (la evaluación usa un reloj fijo). */
+    now?: Date;
+    /** Los eventos ya leídos (`event-links-store.ts`; la evaluación los pasa): reemplazan los de la base. */
+    linkEvents?: LinkEvent[] | null;
+  } = {}
 ): Promise<string> => {
   const site = getSiteUrl();
-  const [products, workshops, events, magnets] = await Promise.all([
+  const [products, workshops, dbEvents, magnets] = await Promise.all([
     prisma.product.findMany({
       // Misma regla que `isSellable` (lib/plans-from-db.ts).
       where: {
@@ -387,6 +404,11 @@ export const businessFacts = async (
       take: 6,
     }),
   ]);
+  const events = opts.linkEvents
+    ? opts.linkEvents
+        .filter((e) => e.status !== "DRAFT")
+        .map((e) => ({ headline: e.headline, subheadline: null, eventLabel: e.eventLabel, locationLabel: "en línea", startsAt: e.startsAt, startsAtHasTime: e.startsAtHasTime, endedAt: e.endedAt }))
+    : dbEvents;
 
   const lines: string[] = [
     `Negocio: ${BRAND.name}, ${BRAND.tagline}. Sitio: ${site}`,
@@ -449,7 +471,7 @@ export const businessFacts = async (
           withTime ? `, ${new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" }).format(d)} hora de Colombia` : ""
         }`
       : null;
-  const now = Date.now();
+  const now = opts.now?.getTime() ?? Date.now();
 
   lines.push("", "TALLERES:");
   if (workshops.length === 0) {
@@ -1283,7 +1305,13 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // No mientras habla del taller (ahí «no puedo pagar» es el taller), ni con su llamada gratis
   // agendada, ni si Dayana le acaba de escribir (esa conversación es de ella).
   const dayanaJustWrote = toDayana && Boolean(lastOutbound?.sentAt && now.getTime() - lastOutbound.sentAt.getTime() < 30 * 60_000);
+  // Antes de la llamada gratis, primero la llamada (dueña, 30-nov: Alexis contó que no puede
+  // pagar su casa y recibió la comunidad y el curso de pago): lo económico solo si ya dijo
+  // que no a la invitación.
+  const declinedCall =
+    funnelOn && flowState(input.transcript, { keyQuestions: config.salesFlow.buyButtons.map((b) => b.keyQuestion) }).declined;
   const cheaperItems =
+    (!funnelOn || declinedCall) &&
     !input.clientMode &&
     !guestEvent &&
     !workshopAskNow &&
@@ -2034,7 +2062,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       // Primero la hora (como cuando iba en las reglas): fuera de las reglas
       // para que la caché de Gemini cubra reglas y herramientas.
       `AHORA: ${nowLabel}.`,
-      `DATOS (lo único que puedes afirmar):\n${await businessFacts(config, { noFreeCall, guest: Boolean(guestEvent), afterCall })}`,
+      `DATOS (lo único que puedes afirmar):\n${await businessFacts(config, { noFreeCall, guest: Boolean(guestEvent), afterCall, linkEvents: input.eventLinks?.events ?? null, now })}`,
       await playbooksBlock().catch(() => null),
       input.client ? `CLIENTA EN EL CRM:\n${input.client}` : null,
       !processPayHelp
@@ -2576,7 +2604,9 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       };
     }
     if (eventLinkNow && !state.links.includes(eventLinkNow.url) && !text.includes(eventLinkNow.url)) {
-      const offTopic = promisesHandoff(text) || /llamada gratis|desde qu[eé] pa[ií]s/i.test(text) || !text.trim();
+      // También si dice que no hay eventos cuando sí hay uno (eval 30-nov: «no tenemos ningún webinar próximo»).
+      const offTopic =
+        promisesHandoff(text) || /llamada gratis|desde qu[eé] pa[ií]s/i.test(text) || NO_EVENT_CLAIM.test(foldForSearch(text)) || !text.trim();
       if (offTopic) text = eventLinkNow.reply;
       addLink(eventLinkNow.url);
       log("send_free_event_link", { auto: true }, {
@@ -2585,6 +2615,12 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
         ...(offTopic ? { replaced: message } : {}),
         note: "Lo pegó el código: pidió el enlace del evento y el modelo no usó la herramienta.",
       });
+    }
+    // Con el enlace del evento ya puesto, también pidió información de las sesiones (Francisco,
+    // 28-nov): se le contesta eso con la llamada gratis, que la respuesta no decía.
+    const eventLinkSent = toolCalls.some((t) => t.tool === "send_free_event_link" && (t.output as { ok?: boolean } | null)?.ok);
+    if (eventLinkSent && !upcomingCall && !input.clientMode && asksAboutSessions(lastInbound) && !/\bllamada\b/i.test(text)) {
+      text = `${text.trim()}\n\n${SESSIONS_CALL_LINE}`;
     }
     // Un enlace del taller o de inscripción a un evento escrito a mano por el modelo
     // nunca sale (dueña, 12-nov: ningún enlace del taller ni de eventos).

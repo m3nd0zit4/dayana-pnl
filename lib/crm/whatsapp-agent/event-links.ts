@@ -124,7 +124,7 @@ export const pickEventLink = (ctx: EventLinkContext, now: Date): EventLink | nul
  * ------------------------------------------------------------------------- */
 
 const LINK = /\b(link|links|enlace|enlaces|liga|url)\b/;
-const ENTER = /\b(entrar|ingresar|ingreso|conectar(me|se)?|unirme|acceso|acceder|asistir|participar)\b/;
+const ENTER = /\b(entrar|ingresar|ingreso|conectar(me|se)?|unirme|acceso|acceder|asistir|participar|ir (al|a la|a el))\b/;
 /** Quiere inscribirse (no «ya me registré» ni «me inscribí»). */
 const REGISTER = /\b(registr(o|ar|arme|arse|arnos)|inscrib(o|ir|irme|irse|irnos)|inscripcion|apunt(o|ar|arme))\b/;
 const EVENT =
@@ -150,3 +150,14 @@ export const asksForEventLink = (texts: string[], opts: { eventDay: boolean }): 
   // El día del evento, «Mándame el link» / «Quiero entrar» a secas.
   return opts.eventDay && (LINK.test(t) || ENTER.test(t)) && t.length <= 160;
 };
+
+/** La respuesta dice que no hay eventos («no tenemos ningún webinar próximo») cuando sí hay uno. */
+export const NO_EVENT_CLAIM = /\bno (hay|tenemos|tiene)\b[^.!?\n]{0,40}\b(evento|webinar|masterclass|clase)/;
+
+/** También pregunta por las sesiones, la terapia o el valor (Francisco, 28-nov). */
+export const asksAboutSessions = (texts: string[]): boolean =>
+  /\b(sesion(es)?|terapia(s)?|consulta|precio|valor|costo|cuanto (cuesta|vale))\b/.test(foldForSearch(texts.join(" ")));
+
+/** Lo que se agrega si la respuesta con el enlace no le contestó lo de las sesiones. */
+export const SESSIONS_CALL_LINE =
+  "Y sobre las sesiones personalizadas 1 a 1: en una llamada gratis de 15 minutos, sin costo ni compromiso, Dayana hace el diagnóstico de la raíz de tu problema, te explica cuántas sesiones necesitas y te da las opciones y el valor de la inversión. ¿Quieres que te la agende?";
