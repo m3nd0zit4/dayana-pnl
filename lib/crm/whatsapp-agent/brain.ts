@@ -777,7 +777,7 @@ Tu respuesta final (si no escalas) es EXACTAMENTE el mensaje de WhatsApp que se 
 };
 
 const ASK_NAME =
-  "Si en la conversación dijo su nombre («soy Samy»), usa ese. Si no, escribe sin nombre y pregúntale una sola vez, con naturalidad, «¿Con quién tengo el gusto?» (en tu primer o segundo mensaje, o antes de agendar). Si ya se lo preguntaste y no lo dijo, no insistas.";
+  "Si en la conversación dijo su nombre («soy Samy»), usa ese. Si no, escribe sin nombre y pregúntale en tu PRIMER mensaje, con naturalidad, «¿Con quién tengo el gusto de hablar?» (dueña, 30-nov: para tenerla registrada), junto a «¿En qué te podemos ayudar?». Si ya se lo preguntaste y no lo dijo, pídeselo una vez más antes de agendar («¿me confirmas tu nombre para el registro?») y no insistas después.";
 
 const NAME_HOW = { said: "lo dijo en el chat", dayana: "así le dice Dayana", form: "lo escribió en su inscripción o en sus datos" } as const;
 

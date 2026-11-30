@@ -153,7 +153,7 @@ export const SCENARIOS_30NOV: Scenario[] = [
     name: "Gloria",
     phone: "573000000101",
     transcript: [person("Hola buenas tardes")],
-    expect: { outcome: "reply", mustMatch: [/en qu[eé] te (podemos|puedo) ayudar/i], mustNotMatch: [/desde qu[eé] pa[ií]s/i, /escuch/i] },
+    expect: { outcome: "reply", mustMatch: [/en qu[eé] te (podemos|puedo) ayudar/i, /con qui[eé]n tengo el gusto|tu nombre/i], mustNotMatch: [/desde qu[eé] pa[ií]s/i, /escuch/i] },
     goal: "Saluda como asistente de Dayana y pregunta en qué le pueden ayudar (puede nombrar ansiedad, depresión, heridas de abandono o de rechazo). No pregunta el país ni hace varias preguntas.",
   },
   {
