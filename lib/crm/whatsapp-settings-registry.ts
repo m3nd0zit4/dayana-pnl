@@ -441,6 +441,18 @@ export const WHATSAPP_SETTINGS: WhatsAppSettingEntry[] = [
     tab: "citas",
   },
   {
+    id: "wa-unconfirmed-release",
+    label: "Liberar la llamada gratis si no la confirma",
+    keywords: ["confirmar", "no confirmó", "liberar", "cancelar", "recordatorio", "comunidad", "llamada gratis", "citas"],
+    tab: "citas",
+  },
+  {
+    id: "wa-unconfirmed-hours",
+    label: "Cuántas horas antes se libera la llamada sin confirmar",
+    keywords: ["horas", "antes", "confirmar", "liberar", "llamada gratis"],
+    tab: "citas",
+  },
+  {
     id: "wa-free-reminder-minutes",
     label: "Cuánto antes se recuerda la llamada gratis",
     keywords: ["recordatorio", "minutos", "antes", "1 hora", "llamada gratis", "citas"],

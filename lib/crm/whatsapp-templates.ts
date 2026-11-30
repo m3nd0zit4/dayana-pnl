@@ -250,6 +250,15 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     body: "Hola {{nombre}}, te recuerdo que hoy a las {{hora}} Dayana te llamará por WhatsApp a este número para tu llamada. Por favor ten a mano un espacio tranquilo para que puedan hablar con calma.",
     example: { nombre: "Ana", hora: "10:00 a. m." },
   },
+  // No confirmó la llamada (`unconfirmed-release.ts`, dueña 30-nov), fuera de las 24 h. Sin
+  // enlaces ni «gratis»: dentro de la ventana va como texto con la comunidad y el evento.
+  {
+    key: "llamada_no_confirmada",
+    title: "Llamada: no se confirmó",
+    category: "UTILITY",
+    body: "Hola {{nombre}}, como no recibimos la confirmación de tu llamada de hoy a las {{hora}}, la llamada no se realizará. Si quieres agendar otra, respóndeme por aquí.",
+    example: { nombre: "Ana", hora: "10:00 a. m." },
+  },
   // Después de la llamada gratis, fuera de las 24 h (dentro de la ventana va
   // como texto). Las manda a aprobar Dayana desde Plantillas.
   {

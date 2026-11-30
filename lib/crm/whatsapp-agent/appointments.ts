@@ -695,7 +695,7 @@ export const sendDueReminders = async (opts: { now?: Date } = {}): Promise<Remin
 };
 
 /** La zona de la persona: la de su ficha (de dónde escribe), la de su contacto o la de Dayana. */
-const personZone = async (
+export const personZone = async (
   appt: { conversationId: string | null; contactId: string | null },
   fallback: string
 ): Promise<string> => {

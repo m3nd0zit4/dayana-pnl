@@ -9,8 +9,37 @@
  *   aunque amable (2026-10-14). Antes se permitía uno por conversación.
  */
 
-export const withDayanaWording = (text: string): string =>
+/**
+ * La llamada gratis no es «para que Dayana te escuche» ni «Dayana tiene el tiempo para
+ * escucharte» (Dayana, 30-nov): es para hacer su evaluación y ofrecerle el mejor servicio.
+ * El modelo lo escribía con muchas variantes («para que ella te escuche y te diga cómo te
+ * puede ayudar», «para que te escuche y te ayude con tu proceso», «para que hables con Dayana
+ * con total tranquilidad»).
+ */
+const EVALUATION = "para hacer tu evaluación y ofrecerte el mejor servicio";
+export const withoutListeningPromise = (text: string): string =>
   text
+    // «para que (ella|Dayana) (tenga el tiempo de) te escuche (con calma) y te diga cómo te puede ayudar…»
+    .replace(
+      /\bpara que (?:ella |Dayana )?(?:tenga (?:el |todo el )?tiempo (?:de |para )?)?te escuche(?: con (?:calma|atenci[oó]n|tranquilidad))?(?:\s*(?:,\s*)?y\s+te (?:diga|ayude|oriente|explique|acompa[nñ]e)[^.!?\n]*)?/gi,
+      EVALUATION
+    )
+    // «Dayana tiene (todo) el tiempo para escucharte» (antes de «para escucharte» a secas)
+    .replace(/\b(?:tiene|tendr[aá]) (?:todo )?el tiempo (?:de |para )escucharte\b/gi, "hace tu evaluación y te ofrece el mejor servicio")
+    // «para escucharte (y orientarte…)»
+    .replace(/\bpara escucharte(?:\s+y\s+(?:orientarte|ayudarte|guiarte)[^.!?\n]*)?/gi, EVALUATION)
+    // «Ella te escucha y te dice cómo te puede ayudar.»
+    .replace(
+      /\b(ella|Ella|Dayana) te escucha(?:\s+(?:con calma|con atenci[oó]n))?(?:\s*(?:,\s*)?y\s+te (?:dice|ayuda|orienta|explica)[^.!?\n]*)?/g,
+      (_m, who: string) => `${who} hace tu evaluación y te ofrece el mejor servicio`
+    )
+    // «quiere escucharte»
+    .replace(/\bquiere escucharte\b/gi, "quiere hacer tu evaluación")
+    // «para que hables con Dayana con total tranquilidad»
+    .replace(/\bpara que (?:hables|puedas hablar) con (Dayana|ella) con (?:total |toda )?(?:tranquilidad|calma)\b/gi, (_m, who: string) => `para que ${who} haga tu evaluación y te ofrezca el mejor servicio`);
+
+export const withDayanaWording = (text: string): string =>
+  withoutListeningPromise(text)
     .replace(/(^|[.!?¡¿\n]\s*)de nada\b/gi, "$1Con gusto")
     // La asistente no va al evento (Sergio, 24-oct: «Con gusto nos vemos mañana en el webinar»).
     // No «no nos vemos…» ni «nos vemos obligados a mover el taller» (revisión 24-oct).

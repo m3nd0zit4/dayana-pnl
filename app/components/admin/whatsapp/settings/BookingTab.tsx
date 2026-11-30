@@ -581,6 +581,32 @@ const BookingTab = ({ accounts }: { accounts: CalendarAccountDto[] }) => {
             }}
           />
         </SettingRow>
+        <ToggleRow
+          id="wa-unconfirmed-release"
+          label="Liberar la llamada si no la confirma"
+          help={`Si no contesta el recordatorio del día anterior («Responde SÍ para confirmar»), ${config.unconfirmedRelease.hoursBefore} horas antes la llamada sale de tu calendario y la asistente le escribe que no se realizará, con la comunidad y el evento gratuito, y que si quiere otra, la pida por aquí.`}
+          info="No se libera si contestó cualquier cosa, si tú le escribiste, si la pusiste tú en tu calendario o si nunca le llegó el recordatorio. Fuera de las 24 h desde su último mensaje usa la plantilla «Llamada: no se confirmó» (se manda sola a aprobar); mientras no esté aprobada, la llamada sigue. Te llega un aviso cada vez."
+          state={states["wa-unconfirmed-release"]}
+          checked={config.unconfirmedRelease.enabled}
+          onChange={(v) => change("wa-unconfirmed-release", "unconfirmedRelease.enabled", v)}
+        />
+        <SettingRow
+          id="wa-unconfirmed-hours"
+          layout="row"
+          label="Cuántas horas antes se libera"
+          help="Entre 1 y 12 horas antes de la llamada."
+          state={states["wa-unconfirmed-hours"]}
+        >
+          <NumberField
+            min={1}
+            max={12}
+            suffix="h"
+            value={config.unconfirmedRelease.hoursBefore}
+            disabled={!config.unconfirmedRelease.enabled}
+            invalid={states["wa-unconfirmed-hours"]?.status === "error"}
+            onChange={(v) => change("wa-unconfirmed-hours", "unconfirmedRelease.hoursBefore", v, TYPING_DELAY)}
+          />
+        </SettingRow>
       </SettingsGroup>
     </div>
   );

@@ -15,6 +15,8 @@ import { prisma } from "@/lib/db";
 export const GUARD_LABELS: Record<string, string> = {
   loose_text: "Texto suelto fuera del formulario",
   payment_claim: "Daba un pago por confirmado",
+  pending_claim: "Daba por cierto algo pendiente con Dayana",
+  send_free_event_link: "Pegó el enlace del evento gratuito",
   payment_data_promise: "Prometía datos de pago sin saber cuáles",
   dayana_claim: "Decía algo de Dayana sin respaldo",
   emergency_advice: "Líneas de emergencia",

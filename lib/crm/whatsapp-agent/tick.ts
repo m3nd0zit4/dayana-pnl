@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getWhatsAppAiConfig, type WhatsAppAiConfig } from "../whatsapp-ai-config";
 import { areRemindersEnabled, sendDueReminders, sendSoonReminders, syncAppointments } from "./appointments";
+import { releaseUnconfirmedCalls } from "./unconfirmed-release";
 import { sweepCallOutcomes } from "./call-outcome";
 import { answerUnansweredChats } from "./catch-up";
 import { runEventsClock } from "../events-clock";
@@ -118,6 +119,8 @@ export type ClockTickDeps = {
   sync?: () => Promise<unknown>;
   dayBefore?: () => Promise<unknown>;
   soon?: () => Promise<unknown>;
+  /** Liberar las llamadas gratis sin confirmar. */
+  unconfirmed?: () => Promise<unknown>;
   /** El seguimiento de la llamada gratis (solo se llama con `callFollowUp.enabled`). */
   followUp?: (config: WhatsAppAiConfig) => Promise<unknown>;
   /** Los chats sin respuesta. */
@@ -187,6 +190,15 @@ export const runClockTick = async (deps: ClockTickDeps = {}): Promise<StepResult
           if (deps.soon) return deps.soon();
           const config = await getWhatsAppAiConfig();
           return config.freeCallReminder.enabled ? sendSoonReminders({ config }) : { off: true };
+        })
+      );
+      // No confirmó la llamada gratis (dueña, 30-nov): se libera y recibe lo gratuito.
+      steps.push(
+        await step("sin confirmar", async () => {
+          if (!on) return { off: true };
+          if (deps.unconfirmed) return deps.unconfirmed();
+          const config = await getWhatsAppAiConfig();
+          return config.unconfirmedRelease.enabled ? releaseUnconfirmedCalls(config, now) : { off: true };
         })
       );
     }

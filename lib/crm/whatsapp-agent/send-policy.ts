@@ -50,7 +50,9 @@ export type ProactiveKind =
   /** La sesión de Meet sin la persona. */
   | "no_show"
   /** El primer mensaje después de la autoevaluación. */
-  | "diagnostic";
+  | "diagnostic"
+  /** No confirmó la llamada gratis: se libera y se le avisa (dueña, 30-nov). */
+  | "unconfirmed_release";
 
 /** Si Dayana está escribiendo: ¿espera o ya no tiene sentido? */
 const ON_HUMAN: Record<ProactiveKind, "defer" | "skip"> = {
@@ -62,9 +64,11 @@ const ON_HUMAN: Record<ProactiveKind, "defer" | "skip"> = {
   waiting_room: "skip",
   no_show: "skip",
   diagnostic: "skip",
+  // Dayana le está escribiendo: ella decide si la llamada sigue.
+  unconfirmed_release: "skip",
 };
 /** A una hora fija (no espera al día, ni a que pase otro automático). */
-const TIME_BOUND = new Set<ProactiveKind>(["reminder_24h", "reminder_1h", "waiting_room", "no_show"]);
+const TIME_BOUND = new Set<ProactiveKind>(["reminder_24h", "reminder_1h", "waiting_room", "no_show", "unconfirmed_release"]);
 
 export type GateLine = {
   direction: string;

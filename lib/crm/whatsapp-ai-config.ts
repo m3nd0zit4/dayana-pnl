@@ -436,6 +436,15 @@ export const whatsAppAiConfigSchema = z.object({
     message: z.string().trim().max(600).default(DEFAULT_FREE_CALL_REMINDER),
   }),
   /**
+   * La llamada gratis que no se confirmó (`unconfirmed-release.ts`, dueña, 30-nov): si a
+   * `hoursBefore` horas no contestó el recordatorio de 24 h, sale del calendario de Dayana y
+   * recibe la comunidad y el evento gratuito. Encendido por defecto: lo pidió la dueña.
+   */
+  unconfirmedRelease: z.object({
+    enabled: z.boolean().default(true),
+    hoursBefore: z.number().min(1).max(12).default(3),
+  }),
+  /**
    * Sesión pagada sin asistir (`no-show.ts`, pedido de la dueña 17-oct): a los
    * `afterMin` minutos de empezar, si Dayana está en la reunión de Meet y la
    * persona no entró, un mensaje para reagendar. Solo con la API de Meet
@@ -545,6 +554,7 @@ export const defaultWhatsAppAiConfig = (): WhatsAppAiConfig => ({
   afterCall: { quiet: true },
   quoteFollowUp: { enabled: true, firstAfterDays: 2, secondAfterDays: 4, max: 2, lookbackDays: 14 },
   freeCallReminder: { enabled: true, minutesBefore: 60, message: DEFAULT_FREE_CALL_REMINDER },
+  unconfirmedRelease: { enabled: true, hoursBefore: 3 },
   noShow: { enabled: true, afterMin: 12, message: DEFAULT_NO_SHOW_MESSAGE },
   sessionArrival: { enabled: true },
   spend: { level: "completo", maxSteps: 6, dailyBudgetUsd: 0 },

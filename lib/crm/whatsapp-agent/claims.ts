@@ -70,6 +70,32 @@ const DAYANA_CLAIM =
 
 export const claimsDayanaAction = (text: string): boolean => DAYANA_CLAIM.test(foldForSearch(text));
 
+/**
+ * La persona dice que tiene algo pendiente con Dayana (dueña, 30-nov: +58, primer mensaje
+ * del chat, «Tenemos pendiente la reprogramación con la Dra»; la IA contestó «Entiendo que
+ * tienes pendiente una reprogramación con Dayana»). «Estoy pendiente de su live» no cuenta
+ * (es estar atenta).
+ */
+const PENDING_TARGET = String.raw`(reprogramaci\w*|reagend\w*|cita|sesion|llamada|consulta|con (la )?(dra|doctora|dayana))`;
+const PERSON_PENDING = new RegExp(
+  String.raw`\bpendiente\b(?! de (su|tu|la|el|los|las|sus|tus) )[^.?!\n]{0,40}\b${PENDING_TARGET}|\b(reprogramaci\w*|reagend\w*)\b[^.?!\n]{0,30}\bpendiente\b|\b(dayana|la dra|la doctora|ella) (me|nos) (iba a|quedo en|dijo que (me|nos)) (llamar|reprogramar|reagendar|agendar|escribir)`
+);
+export const saysPendingWithDayana = (texts: string[]): boolean => PERSON_PENDING.test(foldForSearch(texts.join("\n")));
+
+/** La respuesta da por hecho que hay algo pendiente («Entiendo que tienes pendiente una reprogramación»). */
+const AFFIRMS_PENDING = new RegExp(
+  String.raw`\b(tienes|tienen|tenias|tenemos|tiene)\b[^.?!\n]{0,25}\bpendiente\b|\bpendiente\b[^.?!\n]{0,25}\b${PENDING_TARGET}|\btu (reprogramacion|cita|sesion|llamada) pendiente\b`
+);
+export const affirmsPending = (text: string): boolean => AFFIRMS_PENDING.test(foldForSearch(text));
+
+/** Lo que recibe si dice que tiene algo pendiente con Dayana y nada lo respalda (dueña, 30-nov). */
+export const UNKNOWN_PENDING_REPLY =
+  "No tengo registro de eso que me comentas. Soy la asistente de Dayana y agendo las llamadas gratis de 15 minutos con ella, para hacer tu evaluación y ofrecerte el mejor servicio. ¿Quieres que te agende una?";
+
+/** La línea del prompt para ese turno. */
+export const UNKNOWN_PENDING_LINE =
+  "DICE QUE TIENE ALGO PENDIENTE CON DAYANA (una reprogramación, una cita, una sesión), pero no hay nada que lo respalde: ni mensajes de Dayana en este chat, ni citas en la agenda, ni notas de Dayana. No lo des por cierto ni lo repitas como hecho. Dile con calidez que no tienes registro de eso que te comenta (eres la asistente de Dayana y agendas las llamadas gratis de 15 minutos) y ofrécele agendar la llamada gratis para hacer su evaluación. No escales: Dayana se entera por su cuenta.";
+
 /** Quita las frases que cuentan algo de Dayana sin respaldo. `removed`: había alguna. */
 export const withoutUnbackedDayanaClaims = (text: string, backed: boolean): { text: string; removed: boolean } => {
   if (backed || !claimsDayanaAction(text)) return { text, removed: false };

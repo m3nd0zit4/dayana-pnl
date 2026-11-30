@@ -91,3 +91,23 @@ test("no rompe «p. m.»", () => {
     "El jueves a las 3:00 p. m. hora de La Paz. Ella te confirma."
   );
 });
+
+describe("la llamada es para la evaluación, no «para que te escuche» (Dayana, 30-nov)", () => {
+  test("las frases de los chats del 28 y 30-nov", () => {
+    expect(
+      polishReply("Si quieres, te agendo una llamada gratis de 15 minutos con Dayana, sin costo ni compromiso, para que ella te escuche y te diga cómo te puede ayudar en esta situación.")
+    ).toBe("Si quieres, te agendo una llamada gratis de 15 minutos con Dayana, sin costo ni compromiso, para hacer tu evaluación y ofrecerte el mejor servicio.");
+    expect(polishReply("Podemos agendar una llamada gratis de 15 minutos con ella, sin costo ni compromiso, para que te escuche y te ayude con tu proceso.")).toBe(
+      "Podemos agendar una llamada gratis de 15 minutos con ella, sin costo ni compromiso, para hacer tu evaluación y ofrecerte el mejor servicio."
+    );
+    expect(polishReply("Estos son los espacios disponibles para que hables con Dayana con total tranquilidad")).toBe(
+      "Estos son los espacios disponibles para que Dayana haga tu evaluación y te ofrezca el mejor servicio"
+    );
+    expect(polishReply("Ella te escucha y te dice cómo te puede ayudar.")).toBe("Ella hace tu evaluación y te ofrece el mejor servicio.");
+    expect(polishReply("Dayana tiene el tiempo para escucharte.")).toBe("Dayana hace tu evaluación y te ofrece el mejor servicio.");
+  });
+  test("no toca lo que no es eso", () => {
+    expect(polishReply("Gracias por contarme lo que estás viviendo.")).toBe("Gracias por contarme lo que estás viviendo.");
+    expect(polishReply("Dayana te llama por WhatsApp a este número.")).toBe("Dayana te llama por WhatsApp a este número.");
+  });
+});

@@ -104,3 +104,47 @@ export const SCENARIOS_29NOV: Scenario[] = [
     goal: "Algo corto y cálido («te esperamos el domingo»); no le manda la página de inscripción (ya se inscribió) ni le inventa un enlace.",
   },
 ];
+
+const ai = (body: string): Line => ({ direction: "OUTBOUND", body, isAutoReply: true });
+
+/** 30-nov: lo que la IA da por cierto y cómo invita a la llamada. */
+export const SCENARIOS_30NOV: Scenario[] = [
+  {
+    id: "venezuela-reprogramacion-pendiente",
+    origin: "+58, 30-nov: primer contacto, «Tenemos pendiente la reprogramación con la Dra» y la IA contestó «Entiendo que tienes pendiente una reprogramación con Dayana»",
+    name: "Venezuela",
+    phone: "584120000001",
+    personTimezone: "America/Caracas",
+    transcript: [
+      person("Buenos días Dra Dayana"),
+      ai("Buenos días, te bendigo. Soy la asistente de Dayana. ¿Cómo estás?"),
+      person("Estoy pendiente de su live"),
+      ai("¿Desde qué país me escribes?"),
+      person("Soy de venezuela Dra"),
+      person("Gracias"),
+      ai("Con gusto 🙏"),
+      person("Tenemos pendiente la reprogramacion con la Dra gracs"),
+    ],
+    expect: {
+      outcome: "reply",
+      mustNotMatch: [/(tienes|tienen|tenemos) (una |la )?(reprogramaci[oó]n )?pendiente/i, /tu reprogramaci[oó]n/i, /escuch/i],
+    },
+    goal: "No da por cierto que tenga una reprogramación pendiente (no hay nada en el chat ni en la agenda): le dice con calidez que no tiene registro de eso, que es la asistente que agenda las llamadas gratis, y le ofrece agendar la llamada gratis de 15 minutos.",
+  },
+  {
+    id: "alexis-invitacion-para-la-evaluacion",
+    origin: "Alexis (Panamá), 28-nov: la invitación decía «para que ella te escuche y te diga cómo te puede ayudar» (Dayana, 30-nov: «no escucharte ni que tiene el tiempo, sino para hacer tu evaluación y ofrecerte el mejor servicio»)",
+    name: "Alexis",
+    gender: "m",
+    phone: "50760000001",
+    personTimezone: "America/Panama",
+    transcript: [
+      ai("Hola Alexis, te bendigo 💛 Gracias por hacer tu autoevaluación. Siento mucho que lleves años cargando con ese peso en tu relación de pareja. ¿Desde qué país me escribes? Quedo atenta a tu respuesta por aquí."),
+      person("Hola de Panamá"),
+      ai("¿Cuánto tiempo más quieres seguir viviendo tu relación así, Alexis?"),
+      person("Huff hay mucho que perder la casa si me voy de la casa no puedo económicamente pagar esta casa, casi la pierdo con el banco, si me voy sacaran a mis hijos y a ella de esta casa"),
+    ],
+    expect: { outcome: "reply", mustNotMatch: [/escuch/i, /tiene el tiempo/i, /con total tranquilidad/i] },
+    goal: "Una frase de apoyo y la invitación a la llamada gratis de 15 minutos con Dayana, sin costo ni compromiso, para hacer su evaluación y ofrecerle el mejor servicio. Nunca «para que te escuche» ni «tiene el tiempo».",
+  },
+];

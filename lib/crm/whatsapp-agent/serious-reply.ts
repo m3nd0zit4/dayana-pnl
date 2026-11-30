@@ -25,10 +25,11 @@ export type SeriousInput = {
 
 export const seriousReply = (input: SeriousInput): string => {
   if (input.upcomingLabel) {
-    return `Te entiendo. En tu llamada gratis con Dayana (${input.upcomingLabel}) puedes contarle todo esto: ella te escucha y te dice cómo te puede ayudar.`;
+    // Dayana, 30-nov: la llamada es para su evaluación, no «para que te escuche».
+    return `Te entiendo. En tu llamada gratis con Dayana (${input.upcomingLabel}) puedes contarle todo esto: ella hace tu evaluación y te ofrece el mejor servicio.`;
   }
   if (input.canOfferFreeCall) {
-    return "Te entiendo. Lo que sientes es justo lo que Dayana trabaja. Si quieres, te agendo una llamada gratis de 15 minutos con ella para que te escuche y te diga cómo te puede ayudar.";
+    return "Te entiendo. Lo que sientes es justo lo que Dayana trabaja. Si quieres, te agendo una llamada gratis de 15 minutos con ella para hacer tu evaluación y ofrecerte el mejor servicio.";
   }
   return "Te entiendo. Lo que me cuentas es justo lo que Dayana trabaja en sus sesiones personalizadas.";
 };

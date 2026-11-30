@@ -18,7 +18,16 @@ import { playbooksBlock } from "./playbooks";
 import { activePaymentLinkFor, enabledMethods, paymentDetails, paymentMethodsForPrompt, toMinor } from "./payment-info";
 import { formatMoneyMinor } from "../money";
 import { alreadyPaidReply, alreadyPaidToolNote, claimsPaymentConfirmed, paymentReviewReply } from "./receipt-already-paid";
-import { DATA_LATER_REPLY, methodFor, promisesPaymentData, withoutUnbackedDayanaClaims } from "./claims";
+import {
+  affirmsPending,
+  DATA_LATER_REPLY,
+  methodFor,
+  promisesPaymentData,
+  saysPendingWithDayana,
+  UNKNOWN_PENDING_LINE,
+  UNKNOWN_PENDING_REPLY,
+  withoutUnbackedDayanaClaims,
+} from "./claims";
 import { likelySamePayment, providerLabel, webPaymentForReceipt } from "./receipt-web-payment";
 import { dayanaOfferedSlot, exactTimeFrom, hourLimitsFrom, saidPartOfDay, saysCantMakeIt, spreadSlots, wishFromWords, type WishStep } from "./slots";
 import { redactPrices } from "./price-guard";
@@ -1077,6 +1086,16 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   const methods = enabledMethods(config);
   // Lo último antes de lo que escribió la persona lo escribió Dayana: le está respondiendo a ella.
   const toDayana = answeringDayana(input.transcript);
+  // Dice que tiene algo pendiente con Dayana (dueña, 30-nov): vale solo si algo lo respalda —
+  // un mensaje de Dayana en el chat, una cita en la agenda, una nota o instrucción suya.
+  const pendingUnbacked =
+    !input.clientMode &&
+    saysPendingWithDayana(lastInbound) &&
+    !input.transcript.some((l) => l.direction === "OUTBOUND" && !l.isAutoReply) &&
+    !/\bcita\b/i.test(input.client ?? "") &&
+    !upcomingForLead &&
+    !input.chatInstructions?.trim() &&
+    !input.memory?.trim();
   // Los enlaces de pago que Dayana ya le mandó en el chat (Paola, 21-oct); el
   // último primero. Con varios (Joselyn: 3 y 6 sesiones) se elige con `cual`.
   const chatLinks = config.payments.sendLinks ? dayanaPaymentLinks(input.transcript, now) : [];
@@ -2032,6 +2051,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       toDayana && !input.clientMode
         ? "LA PERSONA LE ESTÁ RESPONDIENDO A DAYANA (lo último antes de sus mensajes lo escribió Dayana): no te metas en esa conversación. Si solo agradece, saluda, comenta o le contesta algo a Dayana, usa no_reply y no escribas nada. Contesta solo si pregunta algo que puedes responder con los DATOS o si quedó algo pendiente que tú resuelves (cómo pagar, recibir su comprobante, las horas de la llamada gratis)."
         : null,
+      pendingUnbacked ? UNKNOWN_PENDING_LINE : null,
       dossierPart,
       input.memory ? `MEMORIA (lo que sabemos de esta persona):\n${input.memory}` : null,
       chatInstructionsLine(input.chatInstructions),
@@ -2231,6 +2251,25 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       category: modelOutcome.category,
       severity: "normal",
       reason: `${modelOutcome.reason} (La asistente le mandó el enlace del evento.)`.slice(0, 300),
+    };
+  }
+  // Dice que tiene algo pendiente con Dayana, nada lo respalda y el modelo se lo pasó a Dayana
+  // (dueña, 30-nov): no se le da por cierto; recibe la llamada gratis y Dayana se entera.
+  const pendingOnly =
+    !agendaOnly &&
+    !chatLinkOnly &&
+    !communityOnly &&
+    !eventOnly &&
+    pendingUnbacked &&
+    modelOutcome.kind === "escalate" &&
+    ["reschedule", "other", "unknown"].includes(modelOutcome.category) &&
+    modelOutcome.severity !== "urgent";
+  if (pendingOnly && modelOutcome.kind === "escalate") {
+    log("pending_claim", { auto: true }, { ok: true, note: "Dijo que tenía algo pendiente con Dayana sin respaldo: no se le dio por cierto." });
+    state.silentEscalation = {
+      category: modelOutcome.category,
+      severity: "normal",
+      reason: `Dice que tiene algo pendiente con Dayana («${lastInbound.join(" ").slice(0, 120)}») y no hay nada en el chat ni en la agenda. La asistente le ofreció la llamada gratis.`.slice(0, 300),
     };
   }
   // Pidió la cuenta, la herramienta pegó los datos y aun así escaló («Déjame
@@ -2453,6 +2492,8 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
         ? { kind: "reply", message: COMMUNITY_REPLY }
         : eventOnly && eventLinkNow
         ? { kind: "reply", message: eventLinkNow.reply }
+        : pendingOnly
+        ? { kind: "reply", message: UNKNOWN_PENDING_REPLY }
         : paymentDataOnly
           ? { kind: "reply", message: "Claro, te comparto los datos para el pago. Cuando lo hagas, me mandas el comprobante por aquí para que Dayana lo revise" }
             : workshopOnly && workshop
@@ -2522,6 +2563,17 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     // Pidió el enlace del evento y el modelo no usó la herramienta (29-nov: «¿Desde qué país me
     // escribes?», «La llamada gratis no es por enlace»): el enlace que le toca va debajo; si la
     // respuesta solo prometía consultarlo, o hablaba de la llamada gratis, la cambia el código.
+    // Le dio por cierto algo pendiente con Dayana que nada respalda («Entiendo que tienes
+    // pendiente una reprogramación con Dayana», 30-nov): la respuesta de código.
+    if (pendingUnbacked && affirmsPending(text)) {
+      log("pending_claim", { auto: true }, { ok: true, replaced: text, note: "Daba por cierto algo pendiente con Dayana sin respaldo." });
+      text = UNKNOWN_PENDING_REPLY;
+      state.silentEscalation ??= {
+        category: "other",
+        severity: "normal",
+        reason: `Dice que tiene algo pendiente con Dayana («${lastInbound.join(" ").slice(0, 120)}») y no hay nada en el chat ni en la agenda. La asistente le ofreció la llamada gratis.`.slice(0, 300),
+      };
+    }
     if (eventLinkNow && !state.links.includes(eventLinkNow.url) && !text.includes(eventLinkNow.url)) {
       const offTopic = promisesHandoff(text) || /llamada gratis|desde qu[eé] pa[ií]s/i.test(text) || !text.trim();
       if (offTopic) text = eventLinkNow.reply;
