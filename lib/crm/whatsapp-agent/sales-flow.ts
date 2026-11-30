@@ -36,7 +36,8 @@ const SLOTS = /\b(tu hora|en colombia)\b/;
 // «Quedamos en contacto»; después dijo «Si» y se despidió otra vez).
 const PROBLEM_VERB = "(seguir|sentir\\w*|vivir|estar|cargar|tener|continuar|volver|pasar|sufrir|avanzar|dormir|aguantar|soportar|que (me|siga|sigan))";
 const DECLINE = new RegExp(
-  `\\b(no (puedo|quiero)(?! ${PROBLEM_VERB})|no me interesa|no gracias|no por ahora|despues te (digo|escribo|aviso)|mas adelante|ahorita no|otro dia)\\b`
+  // «En otra me contacto», «luego te escribo» (Ruddy, +591, 30-nov: le llegaron horas igual).
+  `\\b(no (puedo|quiero)(?! ${PROBLEM_VERB})|no me interesa|no gracias|no por ahora|despues te (digo|escribo|aviso)|mas adelante|ahorita no|otro dia|en otra (ocasion|oportunidad|vez|momento)|(luego|despues|en otra|otro momento)( en otra)?( (yo|ya))? (me|te|le|nos|les) (contacto|cobtacto|contacta|comunico|escribo|aviso))\\b`
 );
 /** Después de decir que no (o de que se leyera así), un «sí» a la llamada lo deshace. */
 const ACCEPT = /^(si|sii+|claro|dale|de una|ok|okay|bueno|listo)\b|\b(si (quiero|deseo|me gustaria)|(quiero|deseo|me gustaria) (la llamada|agendar|que me llame)|si,? (por favor|claro))\b/;
@@ -85,6 +86,8 @@ export const flowState = (
 };
 
 /** Un «sí» a la invitación: también «Excelente», «si porfavor», «me interesa», «perfecto». */
+/** «Ok gracias», «bueno, muchas gracias»: una despedida cortés, no un sí a la llamada (Ruddy, 30-nov). */
+const COURTESY_ONLY = /^(ok|okay|okey|vale|bueno|listo|perfecto|esta bien)( (muchas|mil))? (gracias|bendiciones)( (doctora|dra))?$/;
 const SAYS_YES =
   /^(si|sii+|claro|dale|de una|ok|okay|okey|vale|bueno|listo|perfecto|excelente|exelente|genial|me parece|de acuerdo|por supuesto|con gusto|me encantaria|esta bien|obvio)\b|\b(si (quiero|deseo|me gustaria|por favor|porfavor|claro|me interesa)|(quiero|deseo|me gustaria|me encantaria) (la llamada|agendar|que me llame|hablar con)|me interesa)\b/;
 /** Lo que le pregunta la asistente camino a las horas: el país, la ciudad, el nombre, qué día o franja prefiere. */
@@ -133,7 +136,10 @@ export const acceptedCallWithoutHours = (lines: FlowLine[]): boolean => {
     if (!text || line.direction === "OUTBOUND") continue;
     if (DECLINE.test(text)) {
       yes = false;
-    } else if (SAYS_YES.test(text.replace(/[,.!¡¿?]+/g, " ").trim()) || AVAILABILITY.test(text)) {
+    } else if (
+      (SAYS_YES.test(text.replace(/[,.!¡¿?]+/g, " ").trim()) && !COURTESY_ONLY.test(text.replace(/[,.!¡¿?]+/g, " ").replace(/\s+/g, " ").trim())) ||
+      AVAILABILITY.test(text)
+    ) {
       yes = true;
     }
   }
@@ -244,7 +250,7 @@ export const salesFlowRules = (config: WhatsAppAiConfig, opts: { autoBook: boole
   4. Invitación: «Si quieres, te agendo una llamada gratis de 15 minutos con Dayana, sin costo ni compromiso. En esa llamada ella hace el diagnóstico de la raíz de tu problema, te explica cómo es el proceso de sanación y cuántas sesiones personalizadas 1 a 1 necesitas, y te da las opciones y el valor de la inversión.»
   5. Si acepta: si no sabes desde dónde escribe, pregúntale solo eso («¿Desde qué país me escribes?», y la ciudad en México, Estados Unidos, Brasil, Canadá, España, Argentina o Chile) y usa save_country; después usa offer_free_call_slots. El sistema pega las horas numeradas debajo de tu mensaje: tú escribe solo una frase corta, sin horas, días ni pregunta. Nunca le des horas en el mismo mensaje en que le preguntas el país o la ciudad. Cuando elija una, usa book_free_call con esa hora exacta. ${booked} Si ninguna le sirve o dice que no puede esos días, pregúntale qué día y en qué franja puede (si no lo dijo) y vuelve a usar offer_free_call_slots con lo que dijo (dias / noPuede / franja / desde): se agenda cuando ella pueda. Si ya quedó agendada y la persona confirma («sí», «perfecto», «a esa hora») o repite la hora, no la agendes otra vez: confírmale la que tiene.
   6. Si dice que no o que después: no insistas (si es porque no le alcanza el dinero, mira COMUNIDAD Y OPCIONES MÁS ECONÓMICAS). «Listo, perfecto. Quedamos en contacto; si necesitas algo, me escribes por aquí.»
-  Si pregunta cuánto vale la terapia o una sesión: «Claro que sí, veo que te interesa. Dayana es quien hace el diagnóstico de la raíz de tu proceso (ansiedad, depresión, miedo…) y te explica cuántas sesiones personalizadas necesitas y el valor de la inversión, en una llamada gratis de 15 minutos sin compromiso» y ofrécele agendarla. Si insiste en el valor: ese dato te lo da Dayana directamente en la llamada.
+  Si pregunta cuánto vale la terapia, la consulta o una sesión (dueña, 30-nov): primero «Claro que sí, veo que te interesa. Para orientarte mejor, ¿cuánto tienes decidido invertir en ti y en tu sanación?» (nunca un valor). Cuando conteste (lo que sea), reconócelo en una frase y sigue: Dayana es quien hace el diagnóstico de la raíz de su proceso y le explica cuántas sesiones personalizadas necesita y las opciones y el valor de la inversión, en la llamada gratis de 15 minutos sin compromiso, y ofrécele agendarla. Si insiste en el valor sin contestar: ese dato se lo da Dayana directamente en la llamada (no le repitas la pregunta de la inversión más de una vez).
   Si la persona ya pide la llamada o dice cuándo puede («hoy o mañana», «el jueves»), no la hagas esperar con los pasos 2–4: si sabes dónde está, ofrécele las horas (offer_free_call_slots, con dias / franja si dijo cuándo puede) ya; si no, pregúntale solo eso.
   PREGUNTAS CLAVE (según lo que la mueve):
 ${keyQuestions}

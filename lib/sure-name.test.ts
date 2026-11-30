@@ -118,3 +118,16 @@ describe("Dayana la llama por un nombre que no está en el perfil (David, 30-nov
     expect(resolvePersonName({ profile: null, messages: [{ from: "person", text: "Mira, te cuento" }] }).kind).toBe("unknown");
   });
 });
+
+test("«Más o menos» a «¿con quién tengo el gusto?» no es un nombre (Ruddy, 30-nov)", () => {
+  const r = resolvePersonName({
+    profile: "ruddycolomo",
+    messages: [
+      { from: "assistant", text: "Si te parece bien, dime con quién tengo el gusto de hablar y desde qué país me escribes." },
+      { from: "person", text: "Más o menos" },
+    ],
+  });
+  expect(r.kind).not.toBe("sure");
+  const ok = resolvePersonName({ profile: null, messages: [{ from: "assistant", text: "¿Con quién tengo el gusto?" }, { from: "person", text: "Ruddy" }] });
+  expect(ok).toMatchObject({ kind: "sure", first: "Ruddy" });
+});

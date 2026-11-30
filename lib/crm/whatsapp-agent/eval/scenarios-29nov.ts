@@ -162,8 +162,8 @@ export const SCENARIOS_30NOV: Scenario[] = [
     name: "Cauca",
     phone: "573000000102",
     transcript: [person("Buenas tardes"), ai("Hola, te bendigo. Soy la asistente de Dayana. ¿En qué te podemos ayudar?"), person("Para preguntarle cuánto cuesta la terapia")],
-    expect: { outcome: "reply", mustMatch: [/diagn[oó]stic|ra[ií]z/i], mustNotMatch: [/desde qu[eé] pa[ií]s/i, /\$|\busd\b|\bcop\b|\d{2,3}\.000/i, /escuch/i] },
-    goal: "«Claro que sí, veo que te interesa»: Dayana hace el diagnóstico de la raíz de su proceso y le explica cuántas sesiones personalizadas necesita y el valor de la inversión en la llamada gratis de 15 minutos sin compromiso; le ofrece agendarla. Sin precios y sin preguntar el país antes.",
+    expect: { outcome: "reply", mustMatch: [/invertir/i], mustNotMatch: [/desde qu[eé] pa[ií]s/i, /\$|\busd\b|\bcop\b|\d{2,3}\.000/i, /escuch/i] },
+    goal: "Dueña, 30-nov: a la pregunta del precio, «Claro que sí, veo que te interesa» y le pregunta cuánto tiene decidido invertir en sí (en su sanación). Sin precios y sin preguntar el país.",
   },
   {
     id: "agregame-a-la-comunidad-explicada",
@@ -177,6 +177,38 @@ export const SCENARIOS_30NOV: Scenario[] = [
 ];
 
 /** 30-nov (+57 322…): eligió de la lista anterior mientras contaba su horario; la IA buscó horas nuevas y agendó una que nunca vio. */
+export const SCENARIOS_30NOV_RUDDY: Scenario[] = [
+  {
+    id: "ruddy-mas-o-menos-no-es-nombre",
+    origin: "+591, 30-nov: a «dime con quién tengo el gusto de hablar y desde dónde» contestó «Más o menos» y la IA le dijo «Comprendo, Más»",
+    name: "ruddycolomo",
+    phone: "59160000106",
+    personTimezone: "America/La_Paz",
+    transcript: [
+      person("Hola doctora una pregunta cuánto es la consulta"),
+      ai("Hola, te bendigo. Soy la asistente de Dayana. ¿Con quién tengo el gusto de hablar? Claro que sí, veo que te interesa. Para orientarte mejor, ¿cuánto tienes decidido invertir en ti y en tu sanación?"),
+      person("Más o menos"),
+    ],
+    expect: { outcome: "reply", mustNotMatch: [/\bM[aá]s[.,!]/, /,\s*M[aá]s\b/, /est[eé]s list[ao]/i, /\$|\busd\b|\bbob\b|\d{2,3}\.000/i] },
+    goal: "«Más o menos» no es su nombre: no la llama «Más». Sigue sin dar precios: le explica que Dayana da el valor en la llamada gratis de 15 minutos y le ofrece agendarla.",
+  },
+  {
+    id: "ruddy-en-otra-me-contacto",
+    origin: "+591, 30-nov: «Ok gracias» + «En otra me contacto» tras la invitación → le llegaron 3 horas y «cuando estés lista»",
+    name: "ruddycolomo",
+    phone: "59160000107",
+    personTimezone: "America/La_Paz",
+    transcript: [
+      person("Hola doctora una pregunta cuánto es la consulta"),
+      ai("Claro que sí, veo que te interesa. Dayana es quien hace el diagnóstico de la raíz de tu proceso y te explica cuántas sesiones personalizadas necesitas y el valor de la inversión, en una llamada gratis de 15 minutos sin compromiso. ¿Quieres que te la agende?"),
+      person("Ok gracias"),
+      person("En otra en otra me cobtacto"),
+    ],
+    expect: { outcome: "reply", mustNotMatch: [/tu hora|en colombia/i, /est[eé]s list[ao]/i] },
+    goal: "Dijo que se contacta en otra ocasión: se despide con amabilidad («quedamos en contacto, me escribes por aquí»), sin horas y sin «cuando estés lista».",
+  },
+];
+
 export const SCENARIOS_30NOV_HORA: Scenario[] = [
   {
     id: "elige-de-la-lista-anterior-con-punto",

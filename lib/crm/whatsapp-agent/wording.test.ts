@@ -118,3 +118,8 @@ test("el enlace de la comunidad lleva qué es (dueña, 30-nov)", async () => {
   expect(withCommunityExplained(COMMUNITY_REPLY)).toBe(COMMUNITY_REPLY);
   expect(COMMUNITY_REPLY).toContain("cada mes");
 });
+
+test("nunca «cuando estés lista» (Ruddy, 30-nov): «cuando puedas»", () => {
+  expect(polishReply("Quedamos en contacto; cuando estés lista, me escribes por aquí.")).toBe("Quedamos en contacto; cuando puedas, me escribes por aquí.");
+  expect(polishReply("Cuando te sientas preparado, me avisas.")).toContain("Cuando puedas");
+});

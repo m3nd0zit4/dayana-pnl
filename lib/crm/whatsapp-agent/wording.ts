@@ -156,8 +156,19 @@ const dropHeart = (text: string): string =>
   });
 
 /** Deja el mensaje como lo diría Dayana (con el tono que pidió la dueña). */
+/**
+ * «Cuando estés lista», «cuando te sientas preparado» adivinan el género (Ruddy, 30-nov):
+ * siempre «cuando puedas», que sirve para cualquiera.
+ */
+export const withoutReadyGuess = (text: string): string =>
+  text
+    .replace(/\b(te sientas|estés|estes) (list|preparad|dispuest)[ao]s?( y (list|preparad|dispuest)[ao]s?)?\b/gi, (m) =>
+      /^[A-ZÉ]/.test(m) ? "Puedas" : "puedas"
+    )
+    .replace(/\b(puedas),? y puedas\b/gi, "$1");
+
 export const polishReply = (text: string): string => {
-  const original = withDayanaWording(text);
+  const original = withoutReadyGuess(withDayanaWording(text));
   let out = original;
   for (const re of BANNED) out = out.replace(re, " ");
   out = dropHeart(dropEndearments(out));

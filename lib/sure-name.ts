@@ -53,6 +53,9 @@ const NOT_AN_ANSWER = new Set([
   "estoy", "todo", "aqui", "aca", "tambien", "igual", "perdon", "disculpa", "quiero", "necesito", "tengo", "me", "te", "le",
   "nos", "que", "quien", "como", "cuando", "donde", "porque", "pues", "hoy", "ayer", "manana", "ya", "entonces", "info",
   "informacion", "precio", "dayana",
+  // A «¿con quién tengo el gusto… y cómo estás?» contestan «Más o menos» (Ruddy, 30-nov: «Comprendo, Más»).
+  "mas", "menos", "poco", "nada", "normal", "asi", "mejor", "peor", "tranquila", "tranquilo", "super", "maravilla",
+  "pesimo", "fatal", "cansada", "cansado", "triste", "feliz", "contenta", "contento", "ahi", "vamos", "pues",
 ]);
 
 /** Lo que sigue a «soy» sin ser un nombre: de dónde es, qué hace, quién es para alguien. */
@@ -69,7 +72,7 @@ const SOY_NOT_A_NAME = new Set([
 ]);
 
 /** Un nombre no termina en «y», «de», «la»… («me llamo Ana y quiero…» → «Ana»). */
-const CONNECTORS = new Set(["y", "e", "de", "del", "la", "las", "los"]);
+const CONNECTORS = new Set(["y", "e", "o", "u", "de", "del", "la", "las", "los"]);
 
 /** Saludos tras los que va el nombre de quien recibe el mensaje: sobre texto doblado… */
 const ADDRESS_FOLDED = "hola|holi|gracias|con gusto|claro|perfecto|listo|bienvenid[ao]|buen[oa]s? (?:dias|tardes|noches)|te bendigo|bendiciones";

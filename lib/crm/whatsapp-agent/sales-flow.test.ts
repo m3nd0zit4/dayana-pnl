@@ -188,3 +188,19 @@ describe("availabilityArgs", () => {
     expect(availabilityArgs(["Sí, me interesa"])).toEqual({});
   });
 });
+
+describe("Ruddy (+591, 30-nov)", () => {
+  const invite = out("Claro que sí, veo que te interesa. Dayana te da el valor en una llamada gratis de 15 minutos sin compromiso. ¿Quieres que te la agende?");
+  test("«Ok gracias» + «En otra me contacto» no es un sí: no se le mandan horas", () => {
+    expect(acceptedCallWithoutHours([invite, inb("Ok gracias"), inb("En otra en otra me cobtacto")])).toBe(false);
+    expect(acceptedCallWithoutHours([invite, inb("Ok gracias")])).toBe(false);
+    expect(acceptedCallWithoutHours([invite, inb("Luego te escribo")])).toBe(false);
+  });
+  test("un sí de verdad sigue valiendo", () => {
+    expect(acceptedCallWithoutHours([invite, inb("Ok")])).toBe(true);
+    expect(acceptedCallWithoutHours([invite, inb("Sí, por favor")])).toBe(true);
+  });
+  test("la regla del precio pregunta cuánto tiene decidido invertir", () => {
+    expect(salesFlowRules(defaultWhatsAppAiConfig(), { autoBook: true })).toContain("cuánto tienes decidido invertir en ti");
+  });
+});
