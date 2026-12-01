@@ -151,6 +151,24 @@ export const recordPayment = async (
       contactIds: [enrollment.contactId],
     });
 
+    // La misma persona pagó dos veces lo mismo en la página (Francisco, 30-nov: dos órdenes de
+    // PayPal a los 4 minutos). Solo al crearse el pago (no en los reintentos del webhook).
+    if (input.provider !== PaymentProvider.MANUAL && Date.now() - payment.createdAt.getTime() < 10 * 60_000) {
+      const { doubleSitePaymentOf } = await import("./duplicate-payments");
+      const twin = await doubleSitePaymentOf(payment.id).catch(() => null);
+      if (twin) {
+        fireNotification({
+          eventType: "SYSTEM_ALERT",
+          title: `Posible pago doble: ${who} — ${amountLabel}`,
+          body: `Pagó ${paidItemTitle(enrollment)} dos veces en la página (${PROVIDER_LABEL[input.provider]} ${input.providerPaymentId} y ${PROVIDER_LABEL[twin.provider]} ${twin.providerPaymentId}). Revisa en ${PROVIDER_LABEL[input.provider]} y reembolsa uno si fue un error: el reembolso se marca solo en el CRM.`,
+          href: `/admin/enrollments/${input.enrollmentId}`,
+          entityType: "Payment",
+          entityId: payment.id,
+          staff: "ALL",
+        });
+      }
+    }
+
     if (input.provider === PaymentProvider.MANUAL) {
       fireNotification({
         eventType: "MANUAL_PAYMENT_RECORDED",

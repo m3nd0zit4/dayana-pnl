@@ -170,6 +170,16 @@ ejemplo no existe en `/v1/payments`, el handler cae al catch y dispara una
 alerta de *falló el webhook* a todo el staff. El `POST` que devuelve 401 ya
 prueba que la URL alcanza la función.
 
+#### Pagos duplicados: casi siempre el «sin identificar» (dueña, 30-nov)
+
+`lib/crm/duplicate-payments.ts`. Dos formas en que una compra aparece dos veces:
+
+- **Un pago de la página queda sin identificar** (contacto temporal `+pending:`, la persona no llenó `/pago/exito`) y Dayana lo registra a mano desde WhatsApp sobre el contacto real (Carlos Castillo, 10/14-nov: PayPal 63.74 USD del taller + «manual» 63.74 USD). La referencia del comprobante de PayPal es el id de transacción del comprador, que no es el `providerPaymentId` (captura) ni el `providerOrderId`, así que `webPaymentForReceipt` no lo puede cruzar. Ahora `/api/admin/payments/manual/request-code` y `/manual` responden 409 `UNIDENTIFIED_MATCH` con los pagos de la página sin identificar del mismo producto (30 días, `unidentifiedSitePaymentsFor`), y el formulario pregunta «¿Es este pago de la página?»: «Es este: unirlo» (`/manual/link-unidentified` → `adoptPlaceholderContact`, cancela la matrícula que se abrió solo para registrar, y `onSuccess` liga el comprobante de WhatsApp a ese pago) o «Es otro pago: registrarlo igual» (`allowDuplicate`).
+- **La persona paga dos veces en la página** (Francisco, 30-nov: dos órdenes de PayPal cobradas a los 4 minutos, mismo correo y paquete). PayPal sí cobró dos veces: `recordPayment` avisa a Dayana («Posible pago doble», `SYSTEM_ALERT`, solo al crearse) para que revise y reembolse uno en PayPal; el webhook del reembolso lo marca REFUNDED y las estadísticas lo cuentan como reembolso.
+- **El teléfono de `/pago/exito` arranca en el país de quien pagó** (`payerCountryOf`: `payerCountryIso` o `payer.address.country_code` de PayPal): el de Francisco (Texas) quedó +57 979… con el país por defecto Colombia, y al confirmar su pago desde el chat se creó otro contacto +1 979….
+- **Estadísticas vuelve al menú** (Ventas, debajo de Pagos, solo la dueña).
+- Revisión: `scripts/duplicate-payments-e2e.ts` (dev).
+
 #### Un pago cobrado no se puede rechazar
 
 `createEnrollment` acepta `paidPurchase`, que salta las reglas de higiene del

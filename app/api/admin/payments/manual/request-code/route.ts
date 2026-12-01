@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireManualPaymentStaff } from "@/lib/auth/api-staff";
 import { requestPaymentOtp } from "@/lib/auth/payment-otp";
 import { paidWorkshopPaymentFor } from "@/lib/crm/payments";
+import { unidentifiedSitePaymentsFor } from "@/lib/crm/duplicate-payments";
 import { prisma } from "@/lib/db";
 import { requestPaymentOtpSchema } from "@/lib/validations/admin";
 
@@ -29,6 +30,9 @@ export async function POST(req: NextRequest) {
   if (!parsed.data.allowDuplicate) {
     const paid = await paidWorkshopPaymentFor(enrollment.id);
     if (paid) return NextResponse.json({ error: "ALREADY_PAID", paidWith: paid }, { status: 409 });
+    // Un pago de la página sin identificar del mismo producto: casi siempre es este mismo (dueña, 30-nov).
+    const unidentified = await unidentifiedSitePaymentsFor(enrollment.id);
+    if (unidentified.length) return NextResponse.json({ error: "UNIDENTIFIED_MATCH", unidentified }, { status: 409 });
   }
 
   const result = await requestPaymentOtp({

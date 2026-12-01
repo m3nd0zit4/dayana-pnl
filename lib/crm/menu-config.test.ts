@@ -63,7 +63,7 @@ describe("menú del CRM", () => {
 
   test("el menú contiene exactamente estas entradas: nada se vuelve inalcanzable sin que se note", () => {
     // Si se quita o se renombra una entrada, esta lista tiene que cambiar a
-    // propósito. `stats` es la única que existe en la configuración sin pintarse.
+    // propósito.
     const expected: CrmMenuItemId[] = [
       "home",
       "whatsapp",
@@ -71,6 +71,7 @@ describe("menú del CRM", () => {
       "memberships",
       "diagnostics",
       "payments",
+      "stats",
       "payment-links",
       "courses",
       "modules",
@@ -97,11 +98,12 @@ describe("menú del CRM", () => {
     expect(costs?.ownerOnly).toBe(true);
   });
 
-  test("Estadísticas no es una fila del menú, pero la entrada sigue existiendo", () => {
-    expect(allItems().some((i) => i.id === "stats")).toBe(false);
+  test("Estadísticas vuelve al menú, en Ventas y solo para la dueña (30-nov)", () => {
+    expect(allItems().some((i) => i.id === "stats")).toBe(true);
     const stats = findMenuItem("stats");
     expect(stats).toBe(crmStatsItem);
     expect(stats?.href).toBe("/admin/estadisticas");
+    expect(stats?.ownerOnly).toBe(true);
   });
 
   test("la barra inferior: Inicio, WhatsApp, Contactos y Pagos, y todas existen", () => {

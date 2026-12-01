@@ -5,6 +5,7 @@ import { consumePaymentOtp, peekPaymentOtp } from "@/lib/auth/payment-otp";
 import { fireAuditLog } from "@/lib/crm/audit";
 import { prisma } from "@/lib/db";
 import { paidWorkshopPaymentFor, recordPayment } from "@/lib/crm/payments";
+import { unidentifiedSitePaymentsFor } from "@/lib/crm/duplicate-payments";
 import { manualPaymentSchema } from "@/lib/validations/admin";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.data.allowDuplicate) {
     const paid = await paidWorkshopPaymentFor(parsed.data.enrollmentId);
     if (paid) return NextResponse.json({ error: "ALREADY_PAID", paidWith: paid }, { status: 409 });
+    const unidentified = await unidentifiedSitePaymentsFor(parsed.data.enrollmentId);
+    if (unidentified.length) return NextResponse.json({ error: "UNIDENTIFIED_MATCH", unidentified }, { status: 409 });
   }
   if (
     enrollment.amountMinor != null &&

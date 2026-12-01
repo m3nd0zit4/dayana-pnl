@@ -21,6 +21,8 @@ import {
 import { findEnrollmentForCheckout } from "../../../lib/crm/checkout-fulfillment";
 import { syncMercadoPagoPayment } from "../../../lib/crm/mercadopago-payments";
 import PostPaymentLeadForm from "../../components/pago/PostPaymentLeadForm";
+import { prisma } from "@/lib/db";
+import { payerCountryOf } from "@/lib/crm/payer-country";
 import CheckoutAbandonCleanup from "../../components/pago/CheckoutAbandonCleanup";
 import PurchaseConversionTracking from "../../components/pago/PurchaseConversionTracking";
 import { purchaseEventId } from "@/lib/meta/capi";
@@ -282,12 +284,23 @@ const Page = async ({ searchParams }: PageProps) => {
   }
 
   let postPaymentMode: "none" | "legacy" | "email-only" = "none";
+  // El país del teléfono arranca en el de quien pagó (Francisco, 30-nov: pagó desde Texas, el
+  // formulario venía en Colombia y su número quedó +57 979…; el CRM no lo unió con su chat +1).
+  let payerCountry: string | null = null;
   let coursePortal: "invite" | "account" | null = null;
   let portalKind: "COURSE" | "WORKSHOP" | null = null;
   if (isSuccess && enrollmentId) {
     try {
       const enrollment = await getEnrollmentById(enrollmentId);
       if (enrollment) {
+        const lastPayment = await prisma.payment
+          .findFirst({
+            where: { enrollmentId: enrollment.id },
+            orderBy: { createdAt: "desc" },
+            select: { payerCountryIso: true, rawPayload: true },
+          })
+          .catch(() => null);
+        payerCountry = lastPayment ? payerCountryOf(lastPayment) : null;
         if (isPlaceholderContactPhone(enrollment.contact.phoneE164)) {
           postPaymentMode = "legacy";
         } else if (!enrollment.contact.email) {
@@ -482,6 +495,7 @@ const Page = async ({ searchParams }: PageProps) => {
             enrollmentId={enrollmentId}
             planId={planId}
             mode={postPaymentMode}
+            {...(payerCountry ? { defaultCountry: payerCountry } : {})}
           />
         )}
 

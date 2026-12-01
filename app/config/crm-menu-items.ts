@@ -120,12 +120,9 @@ export const crmWhatsAppItem: CrmMenuItem = {
 };
 
 /**
- * Estadísticas ya NO sale en el menú (oct. 2026): Inicio abre con «Para hoy» y
- * «Números» y enlaza a «Ver todas las estadísticas» para quien puede entrar.
- * La ruta y esta entrada siguen existiendo (`findMenuItem("stats")`), solo que
- * `CrmMenu` no la pinta: era una fila más para algo que se mira de vez en
- * cuando. Si algún día se vuelve a pintar, hay que mantener `ownerOnly`: un
- * enlace visible al resto del staff daría 403.
+ * Estadísticas vuelve al menú, en Ventas debajo de Pagos (dueña, 30-nov: «agrégame un botón
+ * para poder acceder a estadísticas»; desde oct. solo se llegaba por «Ver todas las
+ * estadísticas» en Inicio). `ownerOnly`: un enlace visible al resto del staff daría 403.
  */
 export const crmStatsItem: CrmMenuItem = {
   id: "stats",
@@ -177,6 +174,7 @@ export const crmMenuSections: CrmMenuSection[] = [
     title: "Ventas",
     items: [
       { id: "payments", icon: CreditCard, label: "Pagos", href: "/admin/payments" },
+      crmStatsItem,
       { id: "payment-links", icon: Link2, label: "Enlaces de pago", href: "/admin/enlaces-pago" },
       // De los que más se usan: se mira y se toca a menudo, no se configura una vez.
       { id: "products", icon: Package, label: "Paquetes", href: "/admin/products" },

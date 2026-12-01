@@ -68,6 +68,17 @@ export type PaymentPrefill = {
   note?: string;
 };
 
+/** Un pago de la página que entró sin identificar (lo devuelve el servidor con `UNIDENTIFIED_MATCH`). */
+type UnidentifiedPayment = {
+  id: string;
+  provider: string;
+  amountMinor: number;
+  currency: string;
+  paidAt: string | null;
+  payerName: string | null;
+  payerEmail: string | null;
+};
+
 /** El pago con el que ese taller ya figura pagado (lo devuelve el servidor con `ALREADY_PAID`). */
 type PaidWith = { provider: string; amountMinor: number; currency: string; paidAt: string | null };
 
@@ -128,6 +139,27 @@ const RegisterPaymentForm = ({
   // Ese taller ya está pagado: no se registra salvo que Dayana diga que es otro pago.
   const [alreadyPaid, setAlreadyPaid] = useState<PaidWith | null>(null);
   const [allowDuplicate, setAllowDuplicate] = useState(false);
+  // Pagos de la página sin identificar del mismo producto (dueña, 30-nov: casi siempre son este mismo).
+  const [unidentified, setUnidentified] = useState<UnidentifiedPayment[] | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
+
+  /** «Es este mismo»: el pago de la página se une a esta persona y no se registra otro. */
+  const linkUnidentified = async (p: UnidentifiedPayment) => {
+    if (!enrollmentId) return;
+    setLinking(p.id);
+    const res = await fetch("/api/admin/payments/manual/link-unidentified", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ enrollmentId, paymentId: p.id }),
+    }).catch(() => null);
+    setLinking(null);
+    if (!res?.ok) {
+      toast("No se pudo unir ese pago. Recarga y vuelve a intentarlo.", "error");
+      return;
+    }
+    toast(`Listo: el pago de la página quedó a nombre de ${contactName || "esta persona"}. No se registró otro.`);
+    onSuccess?.({ id: p.id, amountMinor: p.amountMinor, currency: p.currency, status: "APPROVED", provider: p.provider });
+  };
 
   const quickAmounts = useMemo(() => {
     const fallback = currency === "COP" ? FALLBACK_AMOUNTS_COP : FALLBACK_AMOUNTS_USD;
@@ -163,9 +195,18 @@ const RegisterPaymentForm = ({
     });
     setSendingCode(false);
 
-    const data = (await res.json().catch(() => ({}))) as { error?: string; paidWith?: PaidWith; via?: string[] };
+    const data = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      paidWith?: PaidWith;
+      via?: string[];
+      unidentified?: UnidentifiedPayment[];
+    };
     if (data.error === "ALREADY_PAID" && data.paidWith) {
       setAlreadyPaid(data.paidWith);
+      return;
+    }
+    if (data.error === "UNIDENTIFIED_MATCH" && data.unidentified?.length) {
+      setUnidentified(data.unidentified);
       return;
     }
     if (!res.ok) {
@@ -226,10 +267,17 @@ const RegisterPaymentForm = ({
       maxAmountMinor?: number;
       payment?: RegisteredPayment;
       paidWith?: PaidWith;
+      unidentified?: UnidentifiedPayment[];
     };
 
     if (data.error === "ALREADY_PAID" && data.paidWith) {
       setAlreadyPaid(data.paidWith);
+      setOtpSent(false);
+      setOtpCode("");
+      return;
+    }
+    if (data.error === "UNIDENTIFIED_MATCH" && data.unidentified?.length) {
+      setUnidentified(data.unidentified);
       setOtpSent(false);
       setOtpCode("");
       return;
@@ -304,6 +352,38 @@ const RegisterPaymentForm = ({
             </Button>
             <Button type="button" size="sm" onClick={onCancel}>
               Es el mismo: no registrar
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {unidentified && !allowDuplicate ? (
+        <div role="alert" className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3">
+          <p className="font-medium">¿Es este pago de la página?</p>
+          <p className="text-xs text-muted-foreground">
+            Entró por la página un pago de este mismo producto que quedó sin identificar (la persona no dejó sus datos). Si es
+            el de {contactName || "esta persona"}, únelo y no registres otro: así no se cuenta dos veces.
+          </p>
+          <ul className="space-y-2">
+            {unidentified.map((u) => (
+              <li key={u.id} className="flex flex-col gap-2 rounded-lg border border-border bg-background p-2 sm:flex-row sm:items-center">
+                <span className="min-w-0 flex-1 text-sm">
+                  {paidWithLabel({ provider: u.provider, amountMinor: u.amountMinor, currency: u.currency, paidAt: u.paidAt })}
+                  {u.payerName || u.payerEmail ? (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[u.payerName, u.payerEmail].filter(Boolean).join(" · ")}
+                    </span>
+                  ) : null}
+                </span>
+                <Button type="button" size="sm" disabled={linking !== null} onClick={() => void linkUnidentified(u)}>
+                  {linking === u.id ? "Uniendo…" : "Es este: unirlo"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" size="sm" onClick={() => void requestCode(true)} disabled={sendingCode}>
+              Es otro pago: registrarlo igual
             </Button>
           </div>
         </div>
@@ -434,7 +514,9 @@ const RegisterPaymentForm = ({
         ) : (
           <Button
             onClick={() => void requestCode()}
-            disabled={sendingCode || !amountInput.trim() || (alreadyPaid !== null && !allowDuplicate)}
+            disabled={
+              sendingCode || !amountInput.trim() || ((alreadyPaid !== null || unidentified !== null) && !allowDuplicate)
+            }
           >
             {sendingCode ? "Enviando código…" : "Enviar código de verificación"}
           </Button>
