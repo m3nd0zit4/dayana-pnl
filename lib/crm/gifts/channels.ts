@@ -126,7 +126,11 @@ const deliverCampaign = async (input: GiftDeliveryInput, deps: GiftChannelDeps, 
     alwaysTemplate: Boolean(chosen),
     // Con la plantilla elegida, {{1}} es el nombre (sin nombre seguro, «😊»: WhatsApp no acepta
     // el parámetro vacío). Con `campana_imagen`, el saludo del mensaje no se repite.
-    vars: chosen ? { var1: first || "😊", nombre: first } : { mensaje: templateLine(withoutGreeting(text)) },
+    // Con la plantilla elegida, {{1}} es el nombre; una campaña v2 («Campaña con imagen (v2)»)
+    // también lleva {{mensaje}}: sin él saldría «-».
+    vars: chosen
+      ? { var1: first || "😊", nombre: first, mensaje: templateLine(withoutGreeting(text)) }
+      : { mensaje: templateLine(withoutGreeting(text)) },
     headerImage: image ? { id: image.id } : null,
     headerImageCopy: image?.url && image.mimeType ? { url: image.url, mimeType: image.mimeType } : null,
     headerImageScope: "all",
@@ -164,7 +168,11 @@ export const sendCampaignTest = async (
     templateKey,
     template,
     alwaysTemplate: true,
-    vars: chosen ? { var1: first || "😊", nombre: first } : { mensaje: templateLine(withoutGreeting(text)) },
+    // Con la plantilla elegida, {{1}} es el nombre; una campaña v2 («Campaña con imagen (v2)»)
+    // también lleva {{mensaje}}: sin él saldría «-».
+    vars: chosen
+      ? { var1: first || "😊", nombre: first, mensaje: templateLine(withoutGreeting(text)) }
+      : { mensaje: templateLine(withoutGreeting(text)) },
     headerImage: image ? { id: image.id } : null,
     headerImageCopy: image?.url && image.mimeType ? { url: image.url, mimeType: image.mimeType } : null,
     headerImageScope: "all",

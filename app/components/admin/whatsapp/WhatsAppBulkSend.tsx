@@ -52,7 +52,12 @@ const categoryLabel = (category: string | null | undefined): string | null => {
 };
 
 /** WhatsApp: JPG o PNG de hasta 5 MB. */
-const IMAGE_TYPES = ["image/jpeg", "image/png"];
+const IMAGE_TYPES = ["image/jpeg", "image/png", "video/mp4", "application/pdf"];
+const HEADER_WORD: Record<string, string> = { IMAGE: "Imagen", VIDEO: "Video", DOCUMENT: "PDF" };
+const HEADER_PHRASE: Record<string, string> = { IMAGE: "una imagen", VIDEO: "un video", DOCUMENT: "un PDF" };
+/** El formato de cabecera que pide el archivo: imagen, video o documento (PDF). */
+const fileHeaderFormat = (file: File | null): "IMAGE" | "VIDEO" | "DOCUMENT" =>
+  file?.type === "video/mp4" ? "VIDEO" : file?.type === "application/pdf" ? "DOCUMENT" : "IMAGE";
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Un motivo para mostrarle tal cual a quien envía. */
@@ -188,21 +193,22 @@ const WhatsAppBulkSend = ({
   }, [open, contactIds, templateKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const header = preview?.templateHeader ?? null;
-  const needsImage = header === "IMAGE";
+  const needsImage = header === "IMAGE" || header === "VIDEO" || header === "DOCUMENT";
   // La imagen siempre se puede adjuntar (salvo cuando otra ruta arma el
   // envío). Con una plantilla con imagen arriba les llega a todas y es
   // obligatoria; con una solo de texto, solo a quienes escribieron en las
   // últimas 24 h. Si no se pudo comprobar, el servidor lo vuelve a mirar al
   // crear el envío y lo dice.
   const canImage = !create;
-  const imageWindowOnly = Boolean(preview) && header !== "IMAGE" && header !== "UNKNOWN";
+  const imageWindowOnly = Boolean(preview) && header !== fileHeaderFormat(image) && header !== "UNKNOWN";
   const imageToSend = canImage ? image : null;
 
   const pickImage = (file: File | null) => {
     setImageError(null);
     if (!file) return setImage(null);
-    if (!IMAGE_TYPES.includes(file.type)) return setImageError("La imagen debe ser JPG o PNG.");
-    if (file.size > IMAGE_MAX_BYTES) return setImageError("La imagen pesa más de 5 MB (el tope de WhatsApp).");
+    if (!IMAGE_TYPES.includes(file.type)) return setImageError("El archivo debe ser una imagen JPG o PNG, un video MP4 o un PDF.");
+    if (file.size > IMAGE_MAX_BYTES) return setImageError("El archivo pesa más de 5 MB.");
+    if (!file.type.startsWith("image/") && file.size > 4 * 1024 * 1024) return setImageError("Videos y PDF: hasta 4 MB.");
     setImage(file);
   };
 
@@ -382,26 +388,28 @@ const WhatsAppBulkSend = ({
               {canImage && (
                 <div className="space-y-1.5">
                   <span className="block text-xs font-medium text-foreground">
-                    {needsImage ? "Imagen (obligatoria con esta plantilla)" : "Imagen (opcional)"}
+                    {needsImage ? `${HEADER_WORD[header ?? "IMAGE"] ?? "Archivo"} (obligatorio con esta plantilla)` : "Imagen, video o PDF (opcional)"}
                   </span>
                   <span className="block text-xs text-muted-foreground">
                     {needsImage
-                      ? "Esta plantilla lleva una imagen arriba: adjúntala (JPG o PNG, hasta 5 MB). Se sube una sola vez y les llega a todas."
+                      ? `Esta plantilla lleva ${HEADER_PHRASE[header ?? "IMAGE"] ?? "un archivo"} arriba: adjúntalo (imagen JPG o PNG hasta 5 MB; video MP4 o PDF hasta 4 MB). Se sube una sola vez y les llega a todas.`
                       : header === "UNKNOWN"
-                        ? "JPG o PNG, hasta 5 MB. No pude comprobar en 360dialog si la plantilla lleva imagen arriba: lo vuelvo a mirar al enviar."
-                        : "JPG o PNG, hasta 5 MB. Va con el texto de pie."}
+                        ? "Imagen JPG o PNG (5 MB), video MP4 o PDF (4 MB). No pude comprobar en 360dialog si la plantilla lleva archivo arriba: lo vuelvo a mirar al enviar."
+                        : "Imagen JPG o PNG (5 MB), video MP4 o PDF (4 MB). Va con el texto de pie."}
                   </span>
                   {imageWindowOnly && preview && (preview.text > 0 || preview.template > 0) && (
                     <p className="text-xs text-foreground">{windowOnlyImageNote(preview.text, preview.template)}</p>
                   )}
                   {image && imageUrl ? (
                     <div className="flex items-start gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:) */}
-                      <img
-                        src={imageUrl}
-                        alt="Imagen que va arriba del mensaje"
-                        className="max-h-40 rounded-lg border border-border object-contain"
-                      />
+                      {image.type.startsWith("image/") ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:)
+                        <img
+                          src={imageUrl}
+                          alt="Imagen que va arriba del mensaje"
+                          className="max-h-40 rounded-lg border border-border object-contain"
+                        />
+                      ) : null}
                       <div className="space-y-1 text-xs text-muted-foreground">
                         <div className="break-all">{image.name}</div>
                         <div>{(image.size / 1024 / 1024).toFixed(1)} MB</div>
@@ -416,10 +424,10 @@ const WhatsAppBulkSend = ({
                     </div>
                   ) : (
                     <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm hover:bg-muted md:h-9">
-                      <ImagePlus className="size-4" /> Elegir imagen
+                      <ImagePlus className="size-4" /> Elegir imagen, video o PDF
                       <input
                         type="file"
-                        accept="image/jpeg,image/png"
+                        accept="image/jpeg,image/png,video/mp4,application/pdf"
                         className="sr-only"
                         onChange={(e) => {
                           pickImage(e.target.files?.[0] ?? null);

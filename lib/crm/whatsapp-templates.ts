@@ -11,11 +11,21 @@ import {
   EVENT_TEMPLATE_KEYS_TO_ENSURE,
   preferredEventReminderTemplateKey,
   RETIRED_TEMPLATES,
-  retiredTemplateRemovable,
 } from "./event-reminder-template";
 import { scheduleVars } from "./event-schedule";
 import { EVENT_ACCESS_BODY, EVENT_INVITATION_BODY } from "./event-template-vars";
 import { toMetaBody } from "./whatsapp-template-rules";
+import {
+  createComponentsFor,
+  RETIRED_WITHOUT_REPLACEMENT,
+  replacementsOf,
+  SUCCESSOR_OF,
+  V2_TEMPLATES,
+  v2TemplateByKey,
+  v2TemplateProblem,
+  type TemplateButton,
+  type TemplateHeader,
+} from "./whatsapp-templates-v2";
 import { INVITE_TEMPLATE_BODY, INVITE_TEMPLATE_EXAMPLE, INVITE_TEMPLATE_KEY } from "./workshop-invite-rules";
 import {
   REGISTRATION_TEMPLATE_BODY,
@@ -56,6 +66,9 @@ export type StarterTemplate = {
    * Meta apruebe las nuevas), pero nunca se vuelve a mandar a aprobar.
    */
   replacedBy?: string[];
+  /** v2: archivo arriba (Meta lo fija al aprobar) y botones (`whatsapp-templates-v2.ts`). */
+  header?: TemplateHeader;
+  buttons?: TemplateButton[];
 };
 
 /** Fecha de ejemplo para Meta: domingo 4 de octubre, 9:30 a. m. en Colombia. */
@@ -72,7 +85,7 @@ const EVENT_INVITATION_EXAMPLE: Record<string, string> = {
 };
 
 /** Las que conviene tener aprobadas desde el principio. Editables antes de enviarlas. */
-export const STARTER_TEMPLATES: StarterTemplate[] = [
+const BASE_STARTERS: StarterTemplate[] = [
   // Con el horario por país (`event-template-vars.ts`). Las cuatro de antes
   // (invitación y recordatorio de evento y de taller) quedan de respaldo.
   {
@@ -350,6 +363,33 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   },
 ];
 
+/**
+ * Las recomendadas: las de siempre (las que tienen versión 2 quedan «reemplazadas»: el CRM las
+ * usa hasta que Meta apruebe la nueva, y después se pueden quitar) y las v2 con botones y archivo.
+ */
+export const STARTER_TEMPLATES: StarterTemplate[] = [
+  ...BASE_STARTERS.map((st): StarterTemplate => {
+    const v2 = replacementsOf(st.key);
+    if (v2.length) return { ...st, replacedBy: v2 };
+    if (RETIRED_WITHOUT_REPLACEMENT.includes(st.key)) return { ...st, replacedBy: [] };
+    return st;
+  }),
+  ...V2_TEMPLATES.map((t): StarterTemplate => {
+    // El ejemplo de la vieja (con los horarios por país de los eventos) si la nueva no trae uno.
+    const old = BASE_STARTERS.find((b) => t.replaces?.includes(b.key));
+    const example = Object.keys(t.example).length ? t.example : (old?.example ?? EVENT_INVITATION_EXAMPLE);
+    return {
+      key: t.key,
+      title: t.title,
+      category: t.category,
+      body: t.body,
+      example,
+      ...(t.header ? { header: t.header } : {}),
+      buttons: t.buttons,
+    };
+  }),
+];
+
 export { toMetaBody };
 
 /** Nombre válido para Meta: minúsculas, números y guion bajo. */
@@ -533,9 +573,15 @@ export const createWhatsAppTemplate = async (input: {
 }): Promise<{ name: string; status: string }> => {
   const problem = templateBodyProblem(input.body);
   if (problem) throw new Dialog360Error(problem, 400);
+  // Una v2: su archivo y sus botones salen del código (no del navegador).
+  const v2 = v2TemplateByKey(input.key);
+  const v2Problem = v2 ? v2TemplateProblem({ ...v2, body: input.body }) : null;
+  if (v2Problem) throw new Dialog360Error(`No se puede mandar: ${v2Problem}.`, 400);
   const { text, varNames } = toMetaBody(input.body);
   const name = metaTemplateName(input.key);
   const examples = varNames.map((v) => input.example[v] || v);
+  const header = v2 ? createComponentsFor(v2).filter((c) => c.type === "HEADER") : [];
+  const buttons = v2 ? createComponentsFor(v2).filter((c) => c.type === "BUTTONS") : [];
   const response = (await dialog360Request("v1/configs/templates", {
     method: "POST",
     body: JSON.stringify({
@@ -543,11 +589,13 @@ export const createWhatsAppTemplate = async (input: {
       language: "es",
       category: input.category,
       components: [
+        ...header,
         {
           type: "BODY",
           text,
           ...(varNames.length ? { example: { body_text: [examples] } } : {}),
         },
+        ...buttons,
       ],
     }),
   })) as { status?: string };
@@ -620,9 +668,24 @@ export const listWhatsAppTemplates = (): Promise<WaTemplate[]> =>
     },
   });
 
-/** La plantilla aprobada ligada a una clave del CRM, si hay. */
+const isUtility = (t: { metaCategory: string | null } | null | undefined) => (t?.metaCategory ?? "").toUpperCase() === "UTILITY";
+
+/**
+ * La plantilla aprobada ligada a una clave del CRM, si hay. Si la clave tiene versión 2
+ * (`whatsapp-templates-v2.ts`) y Meta ya la aprobó, va la nueva; si no, la de siempre. Una vieja
+ * de Utilidad no se cambia por una nueva que Meta pasó a Marketing (los recordatorios se cobrarían
+ * como publicidad y `approvedUtilityTemplateFor` los dejaría sin plantilla).
+ */
 export const approvedTemplateFor = async (key: string | null | undefined): Promise<WaTemplate | null> => {
   if (!key) return null;
+  const successor = SUCCESSOR_OF[key];
+  if (!successor) return approvedTemplateRow(key);
+  const [current, next] = await Promise.all([approvedTemplateRow(key), approvedTemplateRow(successor)]);
+  if (next && !(isUtility(current) && !isUtility(next))) return next;
+  return current;
+};
+
+const approvedTemplateRow = async (key: string): Promise<WaTemplate | null> => {
   const t = await prisma.messageTemplate.findFirst({
     where: { key, metaApprovalStatus: "APPROVED", metaTemplateName: { not: null } },
     select: {
@@ -781,9 +844,14 @@ export const deleteRetiredWhatsAppTemplate = async (key: string): Promise<{ name
       select: { key: true, metaApprovalStatus: true, metaCategory: true },
     }),
   ]);
-  // Las de recordatorio, aprobadas como UTILITY: si Meta las pasó a Marketing
-  // el CRM sigue usando esta, y quitarla dejaría los recordatorios sin respaldo.
-  if (!retiredTemplateRemovable(key, replacements)) {
+  // La nueva tiene que estar aprobada (y como Utilidad si la vieja lo era: si Meta la pasó a
+  // Marketing el CRM sigue usando la vieja, y quitarla dejaría esos envíos sin plantilla). Sin
+  // reemplazo (`RETIRED_WITHOUT_REPLACEMENT`) se puede quitar siempre.
+  const removable = starter.replacedBy.every((k) => {
+    const r = replacements.find((x) => x.key === k);
+    return r?.metaApprovalStatus?.toUpperCase() === "APPROVED" && (!isUtility(row) || isUtility(r));
+  });
+  if (!removable) {
     throw new Dialog360Error(
       `Todavía no está en uso la que la reemplaza (${starter.replacedBy.join(", ")}): tiene que estar aprobada, y como Utilidad si es un recordatorio.`,
       409

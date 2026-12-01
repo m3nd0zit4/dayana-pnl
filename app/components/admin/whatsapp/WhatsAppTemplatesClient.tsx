@@ -361,6 +361,19 @@ const WhatsAppTemplatesClient = ({ canEdit }: { canEdit: boolean }) => {
                     <span className="text-xs text-[#667781]">{st.category === "MARKETING" ? "Marketing" : "Utilidad"}</span>
                     {st.manual && <span className="text-xs text-[#667781]">· con imagen arriba: se crea a mano</span>}
                   </div>
+                  {(st.header || st.buttons?.length) && (
+                    <p className="text-xs text-[#667781]">
+                      {st.header && <>Arriba: {st.header === "IMAGE" ? "imagen" : st.header === "VIDEO" ? "video" : "documento (PDF)"}. </>}
+                      {st.buttons?.length ? (
+                        <>
+                          Botones:{" "}
+                          {st.buttons
+                            .map((b) => (b.type === "QUICK_REPLY" ? `«${b.text}»` : `🔗 ${b.text}`))
+                            .join(" · ")}
+                        </>
+                      ) : null}
+                    </p>
+                  )}
                   {st.manual ? (
                     <ManualTemplateGuide starter={st} />
                   ) : (

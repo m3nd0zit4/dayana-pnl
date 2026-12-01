@@ -14,7 +14,8 @@ import {
   GIFT_TEMPLATE_KEY,
 } from "@/lib/crm/gifts/types";
 import { canBroadcastNotifications } from "@/lib/crm/staff-permissions";
-import { approvedTemplateFor, getWhatsAppTemplateStatus, listWhatsAppTemplates } from "@/lib/crm/whatsapp-templates";
+import { approvedTemplateFor, getWhatsAppTemplateStatus, listWhatsAppTemplates, remoteTemplateHeaderFormat } from "@/lib/crm/whatsapp-templates";
+import { headerImageProblem } from "@/lib/crm/whatsapp-outbound-plan";
 import type { CampaignTemplateOption } from "@/lib/crm/gifts/types";
 import { prisma } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
@@ -70,7 +71,7 @@ const contentSchema = z.object({
     .object({
       id: z.string().min(1).max(200),
       url: z.string().url().max(1000).nullable(),
-      mimeType: z.enum(["image/jpeg", "image/png"]).nullable(),
+      mimeType: z.enum(["image/jpeg", "image/png", "video/mp4", "application/pdf"]).nullable(),
       at: z.string().datetime({ offset: true }),
     })
     .nullish(),
@@ -208,8 +209,20 @@ export const POST = withStaff("write", async ({ req, staff }) => {
     if (!body.content.offer?.trim()) {
       return apiError("missing_offer", 400, { message: "Escribe qué ofrece la campaña: es lo único que la asistente puede decir de ella." });
     }
-    if (body.content.templateKey && !(await approvedTemplateFor(body.content.templateKey))) {
+    const chosen = body.content.templateKey ? await approvedTemplateFor(body.content.templateKey) : null;
+    if (body.content.templateKey && !chosen) {
       return apiError("template_not_approved", 400, { message: "Esa plantilla no está aprobada en WhatsApp. Trae las plantillas otra vez o elige otra." });
+    }
+    // La cabecera aprobada (imagen, video o documento) tiene que ser del tipo del archivo subido.
+    if (chosen?.metaTemplateName) {
+      const headerFormat = await remoteTemplateHeaderFormat(chosen.metaTemplateName, chosen.metaTemplateLang ?? "es").catch(() => undefined);
+      const problem = headerImageProblem({
+        hasImage: true,
+        templateTitle: chosen.title,
+        headerFormat,
+        mimeType: body.content.image.mimeType,
+      });
+      if (problem) return apiError("header_mismatch", 400, { message: problem });
     }
   }
   const result = await createGift({

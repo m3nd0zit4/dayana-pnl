@@ -62,6 +62,9 @@ const DEFAULT_CAMPAIGN_MESSAGE =
 /** Fin del día elegido en Colombia (la promoción vale todo ese día). */
 const endOfDayBogota = (ymd: string): string | null => (/^\d{4}-\d{2}-\d{2}$/.test(ymd) ? `${ymd}T23:59:59-05:00` : null);
 
+/** Imagen, video o PDF: el tipo de la cabecera de la plantilla (Meta la fija al aprobar). */
+const CAMPAIGN_MEDIA_TYPES = ["image/jpeg", "image/png", "video/mp4", "application/pdf"];
+
 /** Sube la imagen una sola vez a WhatsApp (la misma ruta de los envíos masivos). */
 const uploadCampaignImage = async (file: File): Promise<CampaignImage> => {
   const form = new FormData();
@@ -72,7 +75,7 @@ const uploadCampaignImage = async (file: File): Promise<CampaignImage> => {
   return {
     id: data.id,
     url: data.copy?.url ?? null,
-    mimeType: data.copy?.mimeType === "image/png" || data.copy?.mimeType === "image/jpeg" ? data.copy.mimeType : null,
+    mimeType: CAMPAIGN_MEDIA_TYPES.includes(data.copy?.mimeType ?? "") ? data.copy!.mimeType : null,
     at: new Date().toISOString(),
   };
 };
@@ -407,8 +410,9 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
     const file = list?.[0];
     if (imageInput.current) imageInput.current.value = "";
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast("La imagen pesa más de 5 MB (el tope de WhatsApp).", "error");
+    const max = file.type.startsWith("image/") ? 5 * 1024 * 1024 : 4 * 1024 * 1024;
+    if (file.size > max) {
+      toast(file.type.startsWith("image/") ? "La imagen pesa más de 5 MB (el tope de WhatsApp)." : "Videos y PDF: hasta 4 MB.", "error");
       return;
     }
     setImageUploading(true);
@@ -690,8 +694,12 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
               <p className="text-sm font-medium">Imagen</p>
               {image ? (
                 <div className="flex items-center gap-3 rounded-lg border border-border p-2">
-                  {image.url ? <img src={image.url} alt="Imagen de la campaña" className="size-16 rounded object-cover" /> : null}
-                  <span className="min-w-0 flex-1 truncate text-sm">Imagen lista para enviar</span>
+                  {image.url && (!image.mimeType || image.mimeType.startsWith("image/")) ? (
+                    <img src={image.url} alt="Imagen de la campaña" className="size-16 rounded object-cover" />
+                  ) : null}
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {image.mimeType === "video/mp4" ? "Video listo para enviar" : image.mimeType === "application/pdf" ? "PDF listo para enviar" : "Imagen lista para enviar"}
+                  </span>
                   <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar imagen" title="Quitar imagen" onClick={() => setImage(null)}>
                     <Trash2 aria-hidden />
                   </Button>
@@ -700,16 +708,16 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
               <input
                 ref={imageInput}
                 type="file"
-                accept="image/jpeg,image/png"
+                accept="image/jpeg,image/png,video/mp4,application/pdf"
                 className="sr-only"
-                aria-label="Elegir imagen"
+                aria-label="Elegir imagen, video o PDF"
                 tabIndex={-1}
                 onChange={(e) => void onPickImage(e.target.files)}
               />
               {canSend ? (
                 <Button type="button" variant="outline" size="sm" disabled={imageUploading} onClick={() => imageInput.current?.click()}>
                   <ImagePlus aria-hidden />
-                  {imageUploading ? "Subiendo…" : image ? "Cambiar imagen" : "Subir imagen (JPG o PNG, hasta 5 MB)"}
+                  {imageUploading ? "Subiendo…" : image ? "Cambiar archivo" : "Subir imagen, video o PDF (imagen hasta 5 MB; video MP4 o PDF hasta 4 MB)"}
                 </Button>
               ) : (
                 <p className="text-xs text-muted-foreground">Solo la dueña puede subir la imagen.</p>
@@ -717,7 +725,7 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
             </div>
             <CrmField
               label="Plantilla de WhatsApp"
-              description="Elige la que creaste en 360dialog (aprobada, de Marketing y con cabecera de imagen): sale a todos con tu imagen, su texto y sus botones."
+              description="Elige una aprobada de Marketing con cabecera del mismo tipo que tu archivo (imagen, video o PDF), por ejemplo «Campaña con imagen (v2)»: sale a todos con tu archivo, su texto y sus botones."
             >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Select

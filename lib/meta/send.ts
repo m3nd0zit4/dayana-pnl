@@ -8,6 +8,7 @@ import { Conversation, Prisma } from "@prisma/client";
 import { get } from "@vercel/blob";
 import { prisma } from "@/lib/db";
 import { isHumanSend } from "@/lib/crm/whatsapp-attention-rules";
+import { urlButtonsFor } from "@/lib/crm/whatsapp-template-buttons";
 import { noteHumanReply } from "@/lib/crm/whatsapp-agent/attention";
 import { resolveDryRun } from "@/lib/notifications/platform/resolve";
 import { resolveWhatsAppCredentials } from "./whatsapp-provider";
@@ -68,6 +69,8 @@ export type SendInput = {
    * Solo WhatsApp; fuera de la ventana va como cabecera de la plantilla.
    */
   image?: WhatsAppImageRef | null;
+  /** Tipo de `image`: el envío masivo también puede llevar un video o un PDF. Por defecto imagen. */
+  imageKind?: "image" | "video" | "document";
   /**
    * Solo para el hilo del CRM: la copia en Blob de `image` o de la cabecera
    * de la plantilla, para que el chat muestre la foto que salió. A Meta no se
@@ -211,7 +214,12 @@ const sendWhatsApp = async (
         recipient_type: "individual",
         ...target,
         type: "template",
-        template: buildTemplatePayload(input.template),
+        // Una plantilla con botón de enlace dinámico sin su parámetro la rechaza Meta: si quien
+        // llama no lo puso (la bandeja), el botón lleva a la página de inicio.
+        template: buildTemplatePayload({
+          ...input.template,
+          urlButtons: input.template.urlButtons ?? urlButtonsFor(input.template.name, {}),
+        }),
       },
       credentials
     );
@@ -228,8 +236,12 @@ const sendWhatsApp = async (
         recipient_type: "individual",
         ...target,
         ...context,
-        type: "image",
-        image: buildMediaPayload({ kind: "image", media: input.image, caption: input.body || null }),
+        type: input.imageKind ?? "image",
+        [input.imageKind ?? "image"]: buildMediaPayload({
+          kind: input.imageKind ?? "image",
+          media: input.image,
+          caption: input.body || null,
+        }),
       },
       credentials
     );
@@ -526,7 +538,7 @@ export const sendMetaMessage = async (
     : sentImage
       ? [
           {
-            kind: "image",
+            kind: input.imageCopy?.mimeType ? mediaKindFor(input.imageCopy.mimeType) : "image",
             url: input.imageCopy?.url ?? null,
             mimeType: input.imageCopy?.mimeType ?? null,
             caption: input.body || null,

@@ -71,14 +71,11 @@ describe("plantillas con horarios", () => {
     ]);
   });
 
-  test("las cuatro de antes quedan retiradas, con su reemplazo", () => {
-    expect(starter("evento_gratis_invitacion").replacedBy).toEqual([EVENT_INVITATION_TEMPLATE_KEY]);
-    expect(starter("taller_invitacion").replacedBy).toEqual([EVENT_INVITATION_TEMPLATE_KEY]);
-    expect(starter("taller_recordatorio").replacedBy).toEqual([EVENT_ACCESS_TEMPLATE_KEY]);
-    expect(starter("evento_gratis_recordatorio").replacedBy).toEqual([
-      EVENT_ACCESS_TEMPLATE_KEY,
-      EVENT_REMINDER_UTILITY_TEMPLATE_KEY,
-    ]);
+  test("las cuatro de antes quedan retiradas, con su reemplazo v2 (1-dic)", () => {
+    expect(starter("evento_gratis_invitacion").replacedBy).toEqual(["evento_gratis_invitacion_v2"]);
+    expect(starter("taller_invitacion").replacedBy).toEqual(["taller_invitacion_v2"]);
+    expect(starter("taller_recordatorio").replacedBy).toEqual(["taller_recordatorio_v2"]);
+    expect(starter("evento_gratis_recordatorio").replacedBy).toEqual(["evento_recordatorio_v2"]);
   });
 
   test("ni las retiradas ni la de imagen se mandan solas a aprobar (sin tocar la base)", async () => {

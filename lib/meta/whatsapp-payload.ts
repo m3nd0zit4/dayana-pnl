@@ -17,6 +17,14 @@ export type WhatsAppTemplateInput = {
   variables?: string[];
   /** Imagen de la cabecera, solo para plantillas aprobadas con cabecera IMAGE. */
   headerImage?: WhatsAppImageRef | null;
+  /**
+   * Tipo del archivo de `headerImage` (por defecto imagen): una plantilla con cabecera VIDEO o
+   * DOCUMENT lleva ese archivo. `filename`: el nombre que ve la persona en un documento.
+   */
+  headerKind?: "image" | "video" | "document";
+  headerFilename?: string | null;
+  /** Botones de enlace dinámico: su posición y el final del enlace ({{1}} del botón). */
+  urlButtons?: { index: number; suffix: string }[];
 };
 
 /** Solo `id` o solo `link`: un objeto con más claves Meta lo rechaza. */
@@ -30,16 +38,21 @@ export const imageRefPayload = (ref: WhatsAppImageRef): { id: string } | { link:
 export const buildTemplatePayload = (template: WhatsAppTemplateInput) => {
   const components: Record<string, unknown>[] = [];
   if (template.headerImage) {
-    components.push({
-      type: "header",
-      parameters: [{ type: "image", image: imageRefPayload(template.headerImage) }],
-    });
+    const kind = template.headerKind ?? "image";
+    const media = {
+      ...imageRefPayload(template.headerImage),
+      ...(kind === "document" && template.headerFilename ? { filename: template.headerFilename } : {}),
+    };
+    components.push({ type: "header", parameters: [{ type: kind, [kind]: media }] });
   }
   if (template.variables?.length) {
     components.push({
       type: "body",
       parameters: template.variables.map((text) => ({ type: "text", text })),
     });
+  }
+  for (const b of template.urlButtons ?? []) {
+    components.push({ type: "button", sub_type: "url", index: String(b.index), parameters: [{ type: "text", text: b.suffix }] });
   }
   return {
     name: template.name,

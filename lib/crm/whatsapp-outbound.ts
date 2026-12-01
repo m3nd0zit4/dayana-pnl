@@ -1,3 +1,4 @@
+import { urlButtonsFor } from "./whatsapp-template-buttons";
 import { whatsAppDigits } from "@/lib/whatsapp-contact";
 import { phoneFromWhatsAppId } from "@/lib/phone";
 import { prisma } from "@/lib/db";
@@ -9,6 +10,7 @@ import { writeAuditLog } from "./audit";
 import { recordContactTouch } from "./whatsapp-touches";
 import {
   fillVars,
+  headerMediaKind,
   firstName,
   planSend,
   sendsHeaderImage,
@@ -226,6 +228,7 @@ export const sendWhatsAppToRecipient = async (input: {
           ...common,
           body: "",
           image: headerImage,
+          imageKind: headerMediaKind(headerImageCopy?.mimeType),
           imageCopy: headerImageCopy,
           clientKey: input.clientKey ? `${input.clientKey}:imagen` : null,
         }).then(() => sendMetaMessage({ ...common, body: separateText, clientKey: input.clientKey ?? null }))
@@ -240,12 +243,15 @@ export const sendWhatsAppToRecipient = async (input: {
                   language: template.metaTemplateLang ?? "es",
                   variables: templateParams(template.metaVarNames, vars),
                   headerImage,
+                  headerKind: headerMediaKind(headerImageCopy?.mimeType),
+                  urlButtons: urlButtonsFor(template.metaTemplateName!, vars),
                 },
                 imageCopy: headerImageCopy,
               }
             : {
                 attachment: input.attachment ?? null,
                 image: headerImage,
+                imageKind: headerMediaKind(headerImageCopy?.mimeType),
                 imageCopy: headerImageCopy,
               }),
         });

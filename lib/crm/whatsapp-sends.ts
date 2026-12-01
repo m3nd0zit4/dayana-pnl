@@ -226,6 +226,7 @@ export const createSend = async (input: {
       hasImage: Boolean(input.headerImageId),
       templateTitle: template?.title ?? null,
       headerFormat,
+      mimeType: input.headerImageCopy?.mimeType ?? null,
     });
     if (problem) throw new WhatsAppSendSetupError(problem);
   }
@@ -239,7 +240,7 @@ export const createSend = async (input: {
       vars[HEADER_IMAGE_MIME_VAR] = input.headerImageCopy.mimeType;
     }
     // Plantilla solo de texto (o sin plantilla): la imagen, solo dentro de las 24 h.
-    if (headerImageScope(headerFormat) === "window") vars[HEADER_IMAGE_SCOPE_VAR] = "window";
+    if (headerImageScope(headerFormat, input.headerImageCopy?.mimeType) === "window") vars[HEADER_IMAGE_SCOPE_VAR] = "window";
   }
 
   const recipients = await loadRecipients(input.contactIds);

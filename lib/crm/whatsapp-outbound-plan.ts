@@ -47,6 +47,14 @@ export const HEADER_IMAGE_SCOPE_VAR = "__headerImageScope";
 
 export type HeaderImageCopy = { url: string; mimeType: string };
 
+/** El tipo de archivo de la cabecera por su MIME: video, documento (PDF) o imagen. */
+export const headerMediaKind = (mimeType: string | null | undefined): "image" | "video" | "document" =>
+  mimeType?.startsWith("video/") ? "video" : mimeType === "application/pdf" ? "document" : "image";
+
+/** El formato de cabecera de Meta que pide ese archivo. */
+export const headerFormatForMime = (mimeType: string | null | undefined): "IMAGE" | "VIDEO" | "DOCUMENT" =>
+  ({ image: "IMAGE", video: "VIDEO", document: "DOCUMENT" } as const)[headerMediaKind(mimeType)];
+
 /**
  * A quién le llega la imagen de un envío:
  * - `all`: la plantilla aprobada lleva imagen arriba; les llega a todas
@@ -59,8 +67,11 @@ export type HeaderImageCopy = { url: string; mimeType: string };
 export type HeaderImageScope = "all" | "window";
 
 /** El alcance de la imagen según la cabecera de la plantilla aprobada. */
-export const headerImageScope = (headerFormat: string | null | undefined): HeaderImageScope =>
-  headerFormat === "IMAGE" ? "all" : "window";
+export const headerImageScope = (headerFormat: string | null | undefined, mimeType?: string | null): HeaderImageScope =>
+  headerFormat === headerFormatForMime(mimeType) ? "all" : "window";
+
+const MEDIA_WORD: Record<string, string> = { IMAGE: "una imagen", VIDEO: "un video", DOCUMENT: "un documento (PDF)" };
+const MEDIA_THE: Record<string, string> = { IMAGE: "la imagen", VIDEO: "el video", DOCUMENT: "el PDF" };
 
 /** Si la imagen del envío va en el mensaje de esta persona (texto libre o plantilla). */
 export const sendsHeaderImage = (action: "text" | "template", scope: HeaderImageScope): boolean =>
@@ -115,12 +126,19 @@ export const headerImageProblem = (input: {
   /** Título de la plantilla aprobada que se usaría, o `null` si no hay. */
   templateTitle: string | null;
   headerFormat: string | null | undefined;
+  /** El tipo del archivo adjunto (por defecto imagen). */
+  mimeType?: string | null;
 }): string | null => {
   const { hasImage, templateTitle, headerFormat } = input;
+  const needs = headerFormat ? MEDIA_WORD[headerFormat] : undefined;
   if (!hasImage) {
-    return templateTitle && headerFormat === "IMAGE"
-      ? `La plantilla «${templateTitle}» lleva una imagen arriba: adjunta la imagen para poder enviarla.`
+    return templateTitle && needs
+      ? `La plantilla «${templateTitle}» lleva ${needs} arriba: adjunta ${MEDIA_THE[headerFormat!]} para poder enviarla.`
       : null;
+  }
+  // Meta rechaza un archivo de otro tipo que el de la cabecera aprobada.
+  if (templateTitle && needs && headerFormat !== headerFormatForMime(input.mimeType)) {
+    return `La plantilla «${templateTitle}» lleva ${needs} arriba y adjuntaste ${MEDIA_WORD[headerFormatForMime(input.mimeType)]}: cambia el archivo o la plantilla.`;
   }
   // Sin saber si la plantilla lleva imagen no se sabe a quién mandársela:
   // con imagen arriba, sin ella Meta la rechaza; sin imagen arriba, con ella.
