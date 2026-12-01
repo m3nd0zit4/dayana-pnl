@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { dayanaPaymentInfoAt } from "./dayana-messages";
+import { callStillOn } from "./call-chat-check";
 import { sendMetaMessage } from "@/lib/meta/send";
 import { fireNotification } from "@/lib/notifications/platform/emit";
 import { whatsAppIdVariants } from "@/lib/whatsapp-contact";
@@ -128,6 +129,16 @@ const noticeFor = async (input: {
   });
   if (decision.kind === "none") return { sent: false, decision, holdAi: Boolean(decision.holdAi) };
   if (input.onlyBusy && decision.kind !== "busy") return { sent: false, decision, holdAi: false };
+  // ¿Sigue en pie? (+57 322…, 30-nov: «Si mejor mil gracias q pena» a la oferta de reagendar de
+  // Dayana y le llegó «Dayana está terminando una reunión, espérala unos 5 minutos»). Vale para
+  // los dos caminos: el reloj y cuando la persona escribe. Si no sigue, la IA contesta como siempre.
+  const still = await callStillOn({
+    appointmentId: appt.id,
+    conversationId: input.conversationId,
+    since: booking?.createdAt ?? appt.createdAt,
+    whenLabel: new Intl.DateTimeFormat("es-CO", { timeZone: await getOperationalTimezone(), weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(appt.startsAt),
+  });
+  if (!still.on) return { sent: false, decision: { kind: "none", reason: still.why }, holdAi: false };
   // El reloj (nadie escribió): pasa por la puerta única; con Dayana escribiendo no sale.
   if (input.onlyBusy) {
     const gate = await proactiveGate({ conversationId: input.conversationId, kind: "waiting_room", personTz: await getOperationalTimezone(), now: input.now });

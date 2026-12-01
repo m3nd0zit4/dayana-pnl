@@ -157,7 +157,13 @@ export const sweepSessionNoShows = async (config: WhatsAppAiConfig, now = new Da
 
     // La puerta única: si Dayana ya le está escribiendo, no hace falta el mensaje.
     if (!testDeps?.send) {
-      const gate = await proactiveGate({ conversationId: appt.conversationId, kind: "no_show", personTz: dayanaTz, now });
+      const gate = await proactiveGate({
+        conversationId: appt.conversationId,
+        kind: "no_show",
+        personTz: dayanaTz,
+        now,
+        appointment: { id: appt.id, since: appt.createdAt, startsAt: appt.startsAt },
+      });
       if (gate.action === "defer") continue;
       if (gate.action === "skip") {
         await prisma.calendarAppointment.updateMany({ where: { id: appt.id, noShowState: null }, data: { noShowState: "dayana_wrote", noShowAt: now } });

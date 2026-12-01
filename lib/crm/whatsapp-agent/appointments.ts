@@ -612,7 +612,13 @@ export const sendDueReminders = async (opts: { now?: Date } = {}): Promise<Remin
     }
     // La puerta única (`send-policy.ts`): con Dayana escribiendo o la persona que acaba de
     // escribir, espera al siguiente turno del reloj (la ventana del de 24 h es de dos horas).
-    const gate24 = await proactiveGate({ conversationId: appt.conversationId, kind: "reminder_24h", personTz: await personZone(appt, tz), now });
+    const gate24 = await proactiveGate({
+      conversationId: appt.conversationId,
+      kind: "reminder_24h",
+      personTz: await personZone(appt, tz),
+      now,
+      appointment: { id: appt.id, since: booking?.createdAt ?? appt.createdAt, startsAt: appt.startsAt },
+    });
     if (gate24.action !== "send") continue;
     // Reclamo: si otro proceso ya lo tomó, no se manda dos veces.
     const claimed = await prisma.calendarAppointment.updateMany({
@@ -782,7 +788,13 @@ export const sendSoonReminders = async (
 
     // La puerta única: Dayana le está escribiendo (ya no hace falta) o la persona acaba de
     // escribir (espera unos minutos: la IA le contesta).
-    const gate1h = await proactiveGate({ conversationId: appt.conversationId, kind: "reminder_1h", personTz: await personZone(appt, tz), now });
+    const gate1h = await proactiveGate({
+      conversationId: appt.conversationId,
+      kind: "reminder_1h",
+      personTz: await personZone(appt, tz),
+      now,
+      appointment: { id: appt.id, since: booking?.createdAt ?? appt.createdAt, startsAt: appt.startsAt },
+    });
     if (gate1h.action === "defer") continue;
     if (gate1h.action === "skip") {
       const marked = await prisma.calendarAppointment.updateMany({

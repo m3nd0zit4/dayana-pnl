@@ -131,14 +131,38 @@ const recentLines = (conversationId: string, now: Date) =>
  * La puerta, leyendo el chat en este momento. Sin chat (un recordatorio a un número sin
  * conversación) no hay nada que mirar: sale. Si la base falla, espera (mejor tarde que encima).
  */
+/** Los avisos de una cita que primero miran si sigue en pie (dueña, 30-nov: `call-chat-check.ts`). */
+const APPOINTMENT_KINDS = new Set<ProactiveKind>(["reminder_24h", "reminder_1h", "call_check", "reschedule", "waiting_room", "no_show"]);
+
 export const proactiveGate = async (input: {
   conversationId: string | null | undefined;
   kind: ProactiveKind;
   personTz: string;
   now?: Date;
+  /**
+   * La cita del aviso: antes de mandarlo se mira si en el chat, desde que se agendó (`since`),
+   * la persona o Dayana la cancelaron o la cambiaron (+57 322…, Jamilton, 30-nov).
+   */
+  appointment?: { id: string; since: Date; startsAt: Date };
 }): Promise<GateDecision> => {
   if (!input.conversationId) return { action: "send" };
   const now = input.now ?? new Date();
+  if (input.appointment && APPOINTMENT_KINDS.has(input.kind)) {
+    const { callStillOn } = await import("./call-chat-check");
+    const whenLabel = new Intl.DateTimeFormat("es-CO", {
+      timeZone: input.personTz,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(input.appointment.startsAt);
+    const still = await callStillOn({ appointmentId: input.appointment.id, conversationId: input.conversationId, since: input.appointment.since, whenLabel });
+    if (!still.on) {
+      console.info(`[puerta] ${input.kind} skip (${still.why}) chat=${input.conversationId}`);
+      return { action: "skip", why: `la llamada ya no sigue en pie: ${still.why}` };
+    }
+  }
   try {
     const decision = decideProactive({
       kind: input.kind,

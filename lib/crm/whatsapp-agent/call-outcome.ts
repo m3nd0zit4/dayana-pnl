@@ -300,7 +300,13 @@ const advance = async (appt: Appt, config: WhatsAppAiConfig, now: Date, aiEnable
   // respuesta (solo se frenan si Dayana le está escribiendo).
   const gateKind = next.kind === "ask" ? "call_check" : next.kind === "settle" && next.reschedule && next.source === "timeout" ? "reschedule" : null;
   if (gateKind) {
-    const gate = await proactiveGate({ conversationId: conv.id, kind: gateKind, personTz: personZoneOf(conv) ?? (await getOperationalTimezone()), now });
+    const gate = await proactiveGate({
+      conversationId: conv.id,
+      kind: gateKind,
+      personTz: personZoneOf(conv) ?? (await getOperationalTimezone()),
+      now,
+      appointment: { id: appt.id, since: booking?.createdAt ?? appt.createdAt, startsAt: appt.startsAt },
+    });
     if (gate.action !== "send") return `espera: ${gate.why}`;
   }
   switch (next.kind) {

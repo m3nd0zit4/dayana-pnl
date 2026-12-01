@@ -2635,6 +2635,10 @@ model CalendarAppointment {
   @@index([startsAt])
   @@index([contactId])
   @@index([phone])
+  /// ¿Sigue en pie? (30-nov, `call-chat-check.ts`): el último mensaje revisado y lo que dijo el modelo.
+  chatCheckKey      String?   @map("chat_check_key")
+  chatCheckVerdict  String?   @map("chat_check_verdict")
+
   @@map("calendar_appointments")
 }
 
