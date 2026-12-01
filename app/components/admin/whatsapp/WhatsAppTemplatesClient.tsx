@@ -1,6 +1,5 @@
 "use client";
 
-import { retiredTemplateRemovable } from "@/lib/crm/event-reminder-template";
 import { templateBodyProblem, toMetaBody, utilityCategoryWarning } from "@/lib/crm/whatsapp-template-rules";
 import { CheckCircle2, Clock, Copy, Loader2, RefreshCw, Send, Trash2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -273,16 +272,24 @@ const WhatsAppTemplatesClient = ({ canEdit }: { canEdit: boolean }) => {
                   const deleted = (t.metaApprovalStatus ?? "").toUpperCase() === "DELETED";
                   // Las de recordatorio cuentan solo aprobadas como UTILITY: si Meta
                   // las pasa a Marketing, el CRM sigue usando esta.
-                  const ready = retiredTemplateRemovable(t.key, items ?? []);
+                  // Igual que el servidor (`deleteRetiredWhatsAppTemplate`): todas las nuevas aprobadas
+                  // (como Utilidad si esta lo era). Sin reemplazo, se puede quitar ya.
+                  const utility = (x?: { metaCategory: string | null }) => (x?.metaCategory ?? "").toUpperCase() === "UTILITY";
+                  const ready = replacedBy.every((k) => {
+                    const r = (items ?? []).find((x) => x.key === k);
+                    return (r?.metaApprovalStatus ?? "").toUpperCase() === "APPROVED" && (!utility(t) || utility(r));
+                  });
                   return (
                     <div className="mt-2 space-y-1.5 rounded-lg bg-[#f5f6f6] p-2 text-xs text-[#54656f] dark:bg-muted/40">
                       <div>
-                        Reemplazada por {replacedBy.map((k) => `«${titleOf(k)}»`).join(" y ")}.{" "}
-                        {deleted
+                        {replacedBy.length
+                          ? `Reemplazada por ${replacedBy.map((k) => `«${titleOf(k)}»`).join(" y ")}. `
+                          : "Retirada sin reemplazo: el CRM ya no la usa. "}
+                        {deleted || !replacedBy.length
                           ? ""
                           : ready
                             ? "La nueva ya está en uso: el CRM ya no usa esta."
-                            : "Se sigue usando de respaldo hasta que Meta apruebe la nueva (como Utilidad si es un recordatorio)."}
+                            : "Se sigue usando hasta que Meta apruebe la nueva (como Utilidad si esta es de Utilidad)."}
                       </div>
                       {canEdit && !deleted && (
                         confirmDelete === t.key ? (
