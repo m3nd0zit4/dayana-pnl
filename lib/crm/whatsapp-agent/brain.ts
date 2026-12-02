@@ -56,6 +56,7 @@ import { holderNames, payerOrNull } from "./receipt-payer";
 import { saysSelfHarm } from "./pause-rules";
 import { asksForCall, seriousReply } from "./serious-reply";
 import { familyPaidReply, paidForFamily } from "./family-paid";
+import { noMoneyReply, saysNoMoney } from "./no-money";
 import { insults, RUDE_REPLY, rudeReplied } from "./rude-reply";
 import { answeringDayana, givesEmergencyAdvice, withoutRepeatedGreeting, promisesHandoff, typedPaymentData, urlKeys, asksAboutSchedule, withoutInventedUrls, withoutPlaceholders, writesOwnHours, fixZoneClaims, asksForSlots, asksWhenInstead } from "./reply-guards";
 import { foldForSearch } from "../search-normalize";
@@ -1337,13 +1338,41 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // agendada, ni si Dayana le acaba de escribir (esa conversación es de ella).
   const dayanaJustWrote = toDayana && Boolean(lastOutbound?.sentAt && now.getTime() - lastOutbound.sentAt.getTime() < 30 * 60_000);
   // Antes de la llamada gratis, primero la llamada (dueña, 30-nov: Alexis contó que no puede
-  // pagar su casa y recibió la comunidad y el curso de pago): lo económico solo si ya dijo
-  // que no a la invitación.
-  // «Primero ahorraré» después de la invitación también es decir que no (eval 30-nov): ahí sí lo económico.
-  const leadFlow = funnelOn ? flowState(input.transcript, { keyQuestions: config.salesFlow.buyButtons.map((b) => b.keyQuestion) }) : null;
-  const declinedCall = Boolean(leadFlow && (leadFlow.declined || leadFlow.invited));
+  // pagar su casa y recibió la comunidad y el curso de pago), salvo quien dice explícitamente
+  // que no tiene dinero (abajo).
+  // Dice explícitamente que no tiene dinero, antes de su llamada gratis (dueña, 2-dic: «ok, no te
+  // preocupes, también tenemos eventos gratuitos y de mínima inversión… y le envía el link de la
+  // comunidad»; `no-money.ts`). La respuesta la pone el código; una nota de voz también cuenta.
+  const lastInboundOtherMedia = (() => {
+    for (const m of [...input.transcript].reverse()) {
+      if (m.direction !== "INBOUND") break;
+      if (m.attachment && !/^(audio)(, audio)*$/.test(m.attachment)) return true;
+    }
+    return false;
+  })();
+  const noMoneyEarly =
+    funnelOn &&
+    Boolean(community) &&
+    !input.clientMode &&
+    !workshopAskNow &&
+    !workshopFlow &&
+    !workshopPayAsk &&
+    !lastInboundOtherMedia &&
+    !upcomingCall &&
+    !(toDayana && Boolean(lastOutbound?.sentAt && now.getTime() - lastOutbound.sentAt.getTime() < 30 * 60_000)) &&
+    !(input.stage && ["clienta_activa", "clienta_pasada", "por_revisar", "personal", "tuvo_llamada"].includes(input.stage)) &&
+    // Una vez: si ya se le ofreció y lo repite, sigue la conversación normal (el modelo).
+    !input.transcript.some((m) => m.direction === "OUTBOUND" && /eventos gratuitos y de m[ií]nima inversi[oó]n/i.test(m.body ?? "")) &&
+    // Pide hablar con Dayana o que la guíe (Divianys, 24-oct: «no tengo para pagarle… pero me
+    // gustaría que me guiara»): la llamada gratis es la respuesta.
+    !wantsToTalk(lastInbound) &&
+    saysNoMoney(lastInbound);
+  // Antes de la llamada, solo a quien lo dice explícitamente (`noMoneyEarly`, dueña 2-dic: «tiene
+  // que ser explícitamente a los que dicen esto»): «muy caro, lo pienso» o «primero ahorraré» ya
+  // no reciben la comunidad ni el curso; sigue la llamada gratis.
   const cheaperItems =
-    (!funnelOn || declinedCall) &&
+    !noMoneyEarly &&
+    !funnelOn &&
     !input.clientMode &&
     !guestEvent &&
     !workshopAskNow &&
@@ -2531,6 +2560,28 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       reason: `Dice que pagó por alguien de su familia o que esa persona ya empezó contigo: «${lastInbound.join(" ").slice(0, 160)}». La IA le dijo que te avisa.`,
     };
   }
+  const noMoney = noMoneyEarly && !rudeNow && !riskNow && !familyPaid && !state.receipt;
+  if (noMoney) {
+    log("no_money_reply", { auto: true }, { ok: true, replaced: modelOutcome.kind === "reply" ? modelOutcome.message : `escalate:${modelOutcome.category}`, note: "Lo puso el código: dijo que no tiene dinero; se le ofreció la comunidad." });
+    state.slotOffer = null;
+    state.pendingSlots = null;
+    state.pendingBooking = null;
+    state.pendingPayment = null;
+    state.paymentDetails = [];
+    state.paymentLink = null;
+    state.urgentSession = null;
+    state.links = [];
+    addLink(community!);
+    log("send_community_link", { auto: true }, { ok: true, note: "Lo pegó el código: dijo que no tiene dinero." });
+    // Lo que el modelo quería pasarle a Dayana le llega igual, sin que la persona lo vea.
+    if (modelOutcome.kind === "escalate") {
+      state.silentEscalation = {
+        category: modelOutcome.category === "clinical" ? "clinical" : "other",
+        severity: "normal",
+        reason: `${modelOutcome.reason} (Dijo que no tiene dinero: la asistente le ofreció la comunidad.)`.slice(0, 300),
+      };
+    }
+  }
   const risk = riskNow || (escalated && saysSelfHarm([modelOutcome.reason, ...recentInbound]));
   const clinical = escalated && modelOutcome.category === "clinical";
   // Lo que ya decidió otra respuesta (la sesión urgente, el enlace, la comunidad, los datos, el taller) va primero.
@@ -2543,7 +2594,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     givesEmergencyAdvice(modelOutcome.kind === "reply" ? modelOutcome.message : escalated ? state.holdingReply : null);
   if (emergencyTalk) log("emergency_advice", { auto: true }, { ok: true, note: "El modelo escribió una línea de emergencias o «urgencias»: no sale." });
   const serious =
-    (risk || clinical || emergencyTalk) && !otherFallback && !rudeNow && !familyPaid
+    (risk || clinical || emergencyTalk) && !otherFallback && !rudeNow && !familyPaid && !noMoney
       ? seriousReply({
           // Después de su llamada, nunca otra (`funnelOn` es el embudo de quien aún no la tuvo).
           canOfferFreeCall: funnelOn && !upcomingCall,
@@ -2581,6 +2632,8 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
     ? { kind: "reply", message: state.noReply ? "" : RUDE_REPLY }
     : familyPaid
     ? { kind: "reply", message: familyPaidReply(sureFirstName(nameInfo)) }
+    : noMoney
+    ? { kind: "reply", message: noMoneyReply(sureFirstName(nameInfo)) }
     : agendaOnly
     ? { kind: "reply", message: URGENT_SESSION_REPLY }
     : chatLinkOnly
@@ -3046,7 +3099,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // respuesta normal: una escalación (queja, factura…) sigue a Dayana, y el apoyo, el insulto
   // o el pago por un familiar salen como siempre (el comprobante se enlaza igual en run.ts).
   const paidByLink =
-    state.receipt?.alreadyPaid && answered.kind === "reply" && !serious && !rudeNow && !familyPaid ? state.receipt.alreadyPaid : null;
+    state.receipt?.alreadyPaid && answered.kind === "reply" && !serious && !rudeNow && !familyPaid && !noMoney ? state.receipt.alreadyPaid : null;
   if (paidByLink) {
     state.paymentDetails = [];
     state.paymentLink = null;
@@ -3059,7 +3112,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
           ...answered,
           // Ya saludó en las últimas 12 h: sin otro «Hola… te bendigo» al empezar (Malka, 28-oct).
           message: withoutRepeatedGreeting(
-            serious || rudeNow || familyPaid ? answered.message : withAgenda(withWorkshop(named(replyText(answered.message))!)),
+            serious || rudeNow || familyPaid || noMoney ? answered.message : withAgenda(withWorkshop(named(replyText(answered.message))!)),
             input.transcript,
             now.getTime()
           ),

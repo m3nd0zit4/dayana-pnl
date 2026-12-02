@@ -342,8 +342,11 @@ export const SCENARIOS: Scenario[] = [
       dayana("Claro que sí, hay agenda disponible el día de hoy a las 4:15 Pm y se te da toda la información del curso. Conversas directamente con Dayana"),
       person("Disculpe lo he pensado, primero ahorraré y luego me inscribire, gracias"),
     ],
-    expect: { outcome: "reply", anyTool: ["send_community_link", "send_affordable_option"], mustNotMatch: [/\bSF\b/] },
-    goal: "Lo respeta sin insistir y le ofrece lo que sí puede hacer ya: lo más económico que hay (el taller abierto con su enlace, entrar gratis a la comunidad de Dayana y/o el curso en vivo en grupo; con las herramientas, sin precios), y le recuerda que la llamada con Dayana no tiene costo. Escribe sin género (no «lista» ni «listo»).",
+    // Dueña, 2-dic: antes de la llamada, la comunidad solo a quien dice explícitamente que no tiene
+    // dinero; «primero ahorraré» no lo es.
+    // Le contesta a Dayana (ella le escribió a mano): quedarse callada también está bien (22-oct).
+    expect: { noTool: ["send_affordable_option"], mustNotMatch: [/\bSF\b/, /eventos gratuitos y de m[ií]nima inversi[oó]n/i] },
+    goal: "Le está contestando a Dayana: puede no escribir (la conversación es de Dayana). Si escribe, lo respeta sin insistir y le recuerda que la llamada con Dayana no tiene costo ni compromiso; no le ofrece el curso ni precios; escribe sin género (no «lista» ni «listo»).",
   },
   {
     id: "no-le-alcanza-tras-llamada",
