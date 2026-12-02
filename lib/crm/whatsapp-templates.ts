@@ -471,6 +471,19 @@ export const templateShapes = async (): Promise<Map<string, TemplateShape>> => {
   return out;
 };
 
+let shapesCache: { at: number; shapes: Promise<Map<string, TemplateShape>> } | null = null;
+
+/**
+ * Los botones de una plantilla por su nombre en Meta, para guardarlos con el mensaje (el chat
+ * del CRM los pinta). Las v2 salen del código; las del Hub (`wa_…`) de 360dialog, guardadas
+ * 10 min en esta instancia (un envío masivo no pregunta por cada persona). Null si no se sabe.
+ */
+export const buttonsOfTemplate = async (metaName: string): Promise<TemplateShape["buttons"] | null> => {
+  if (!shapesCache || Date.now() - shapesCache.at > 10 * 60_000) shapesCache = { at: Date.now(), shapes: templateShapes() };
+  const shape = (await shapesCache.shapes).get(metaName);
+  return shape?.buttons.length ? shape.buttons : null;
+};
+
 /**
  * La cabecera de la plantilla tal como está ahora en 360dialog (la aprobada,
  * si hay varias con ese nombre e idioma). La base no la guarda —sería una

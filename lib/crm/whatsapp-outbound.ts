@@ -20,7 +20,8 @@ import {
   type HeaderImageScope,
   type SendPlan,
 } from "./whatsapp-outbound-plan";
-import { approvedTemplateFor, type WaTemplate } from "./whatsapp-templates";
+import { approvedTemplateFor, buttonsOfTemplate, type WaTemplate } from "./whatsapp-templates";
+import { replyTitles, templateButtons, templateButtonsByKey } from "@/lib/meta/message-buttons";
 import { getWhatsAppAiConfig } from "./whatsapp-ai-config";
 
 /**
@@ -206,6 +207,18 @@ export const sendWhatsAppToRecipient = async (input: {
       ? fillVars(template.body, vars)
       : fillVars(input.text, vars);
 
+  // Dentro de las 24 h, el texto lleva los botones de respuesta de su plantilla (dueña, 2-dic:
+  // «si no han vencido 24 horas no hay necesidad de enviar plantilla… agrégale los botones»).
+  const replyButtons =
+    plan.action === "text" && !input.attachment && !input.headerImage
+      ? replyTitles(templateButtonsByKey(input.templateKey) ?? templateButtonsByKey(template?.key))
+      : [];
+  // Los botones de la plantilla que sale, para verlos en el chat del CRM (las del Hub también).
+  const shownButtons =
+    plan.action === "template" && template?.metaTemplateName && !templateButtons(template.metaTemplateName)
+      ? await buttonsOfTemplate(template.metaTemplateName).catch(() => null)
+      : null;
+
   const common = {
     conversationId: conversation.id,
     staffUserId: input.staffId ?? null,
@@ -247,12 +260,15 @@ export const sendWhatsAppToRecipient = async (input: {
                   urlButtons: urlButtonsFor(template.metaTemplateName!, vars),
                 },
                 imageCopy: headerImageCopy,
+                forceTemplate: true,
+                shownButtons,
               }
             : {
                 attachment: input.attachment ?? null,
                 image: headerImage,
                 imageKind: headerMediaKind(headerImageCopy?.mimeType),
                 imageCopy: headerImageCopy,
+                replyButtons: replyButtons.length ? replyButtons : null,
               }),
         });
     if (r.contactId) {

@@ -487,6 +487,8 @@ export type ChatMessageView = {
   externalMessageId: string | null;
   /** `wamid` del mensaje que cita (respuesta a un mensaje concreto). */
   replyToExternalId: string | null;
+  /** Botones con que salió (plantilla o mensaje con botones). */
+  buttons: { text: string; kind: "reply" | "link" }[];
 };
 
 /** Cuántos mensajes trae un chat de entrada (y cada «Cargar anteriores»). */
@@ -509,6 +511,7 @@ const MESSAGE_SELECT = {
   revokedAt: true,
   externalMessageId: true,
   replyToExternalId: true,
+  buttons: true,
   reactions: { select: { actor: true, emoji: true } },
   staffUser: { select: { displayName: true } },
 } as const;
@@ -534,7 +537,19 @@ const toMessageView = (m: MessageRow): ChatMessageView => ({
   revokedAt: m.revokedAt?.toISOString() ?? null,
   externalMessageId: m.externalMessageId,
   replyToExternalId: m.replyToExternalId,
+  buttons: messageButtons(m.buttons),
 });
+
+/** Los botones guardados con el mensaje, solo los que tienen forma válida. */
+const messageButtons = (raw: unknown): ChatMessageView["buttons"] =>
+  Array.isArray(raw)
+    ? raw.flatMap((b) => {
+        const r = b as { text?: unknown; kind?: unknown };
+        return typeof r?.text === "string" && r.text.trim()
+          ? [{ text: r.text, kind: r.kind === "link" ? ("link" as const) : ("reply" as const) }]
+          : [];
+      })
+    : [];
 
 /** Mensajes anteriores a `before` («Cargar anteriores»), del más viejo al más nuevo. */
 export const getOlderMessages = async (

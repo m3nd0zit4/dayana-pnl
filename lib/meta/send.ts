@@ -25,6 +25,7 @@ import {
   resolvePageCredentials,
 } from "./credentials";
 import { resolveWindow, type WindowState } from "./window";
+import { fitsInteractive, MAX_REPLY_BUTTONS, templateButtons, type MessageButton } from "./message-buttons";
 import {
   buildMediaPayload,
   buildTemplatePayload,
@@ -103,8 +104,26 @@ export type SendInput = {
    * esté anotado como bloqueado (se anota antes, para que nada más le salga).
    */
   allowBlocked?: boolean;
+  /**
+   * La plantilla también dentro de las 24 h (campaña con la plantilla que eligió la dueña).
+   * Sin esto, con la ventana abierta salía el texto de la plantilla sin su cabecera ni botones.
+   */
+  forceTemplate?: boolean;
+  /**
+   * Dentro de las 24 h, el texto sale como mensaje interactivo con estos botones de respuesta
+   * (los de su plantilla, ya cortados a 20: `replyTitles`). Sin adjunto ni imagen.
+   */
+  replyButtons?: string[] | null;
+  /** Botones de la plantilla cuando el código no los conoce (plantillas del Hub), solo para el chat. */
+  shownButtons?: MessageButton[] | null;
 };
 
+
+/** Los botones de respuesta del mensaje interactivo, si este envío los lleva (solo texto). */
+const interactiveReplies = (input: SendInput): string[] | null =>
+  input.replyButtons?.length && !input.attachment && !input.image && !input.ctaUrl && fitsInteractive(input.body)
+    ? input.replyButtons.slice(0, MAX_REPLY_BUTTONS)
+    : null;
 
 type MediaKind = "image" | "video" | "audio" | "document";
 
@@ -199,7 +218,7 @@ const sendWhatsApp = async (
 
   // Fuera de ventana WhatsApp rechaza el texto libre. Antes esto se enviaba
   // igual y fallaba en silencio; ahora se exige plantilla de forma explícita.
-  if (!window.isOpen) {
+  if (!window.isOpen || (input.forceTemplate && input.template)) {
     if (!input.template) {
       throw new MetaWindowError(
         "Fuera de la ventana de 24 h de WhatsApp: hace falta una plantilla aprobada.",
@@ -295,6 +314,28 @@ const sendWhatsApp = async (
     }
 
     return messageId;
+  }
+
+  const replies = interactiveReplies(input);
+  if (replies) {
+    // Botones de respuesta (los mismos de su plantilla): tocar uno llega como texto.
+    const res = await graphPost<GraphMessageResponse>(
+      `${credentials.accountId}/messages`,
+      {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        ...target,
+        ...context,
+        type: "interactive",
+        interactive: {
+          type: "button",
+          body: { text: input.body },
+          action: { buttons: replies.map((title, i) => ({ type: "reply", reply: { id: `b${i + 1}`, title } })) },
+        },
+      },
+      credentials
+    );
+    return readMessageId(res);
   }
 
   if (input.ctaUrl) {
@@ -510,6 +551,21 @@ export const sendMetaMessage = async (
     }
   }
 
+  // Sale la plantilla: fuera de las 24 h, o siempre si la campaña lo pide.
+  const sendsTemplate = Boolean(input.template) && (!window.isOpen || Boolean(input.forceTemplate));
+  // Los botones con que sale, para verlos en el chat del CRM (dueña, 2-dic).
+  const replies = conversation.channel === "WHATSAPP" && !sendsTemplate ? interactiveReplies(input) : null;
+  const buttons: MessageButton[] | null =
+    conversation.channel !== "WHATSAPP"
+      ? null
+      : sendsTemplate
+        ? (templateButtons(input.template!.name) ?? input.shownButtons ?? null)
+        : replies
+          ? replies.map((text) => ({ text, kind: "reply" as const }))
+          : input.ctaUrl
+            ? [{ text: input.ctaUrl.label.slice(0, 20), kind: "link" }]
+            : null;
+
   // Same `StoredAttachment` shape inbound attachments persist as (see
   // `lib/meta/media.ts`) — `MessageBubble` already renders that shape
   // regardless of direction, so an outbound one needs no UI-side changes.
@@ -520,7 +576,7 @@ export const sendMetaMessage = async (
   const sentImage =
     conversation.channel !== "WHATSAPP" || input.attachment
       ? null
-      : window.isOpen
+      : window.isOpen && !sendsTemplate
         ? (input.image ?? null)
         : (input.template?.headerImage ?? null);
   const attachments = input.attachment
@@ -558,6 +614,7 @@ export const sendMetaMessage = async (
       statusRank: 0,
       body: input.body,
       attachments: attachments as unknown as Prisma.InputJsonValue | undefined,
+      buttons: buttons ? (buttons as unknown as Prisma.InputJsonValue) : undefined,
       staffUserId: input.staffUserId ?? null,
       source: input.source ?? null,
       isAutoReply: input.isAutoReply ?? false,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Check, CheckCheck, ChevronDown, Loader2, RotateCcw, Smartphone, Trash2 } from "lucide-react";
+import { Bot, Check, CheckCheck, ChevronDown, ExternalLink, Loader2, Reply, RotateCcw, Smartphone, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
 import { deliveryLabel } from "@/lib/crm/whatsapp-delivery-labels";
@@ -228,6 +228,17 @@ const MessageBubble = ({
             </p>
           )}
           {meta}
+          {m.buttons.length > 0 && !m.revokedAt && (
+            // Los botones con que salió (plantilla o mensaje con botones), como los ve la persona.
+            <div className="-mx-2.5 -mb-1 mt-1 divide-y divide-(--wa-divider) border-t border-(--wa-divider)" aria-label="Botones del mensaje">
+              {m.buttons.map((b, i) => (
+                <div key={i} className="flex items-center justify-center gap-1.5 py-1.5 text-sm font-medium text-(--wa-accent)">
+                  {b.kind === "link" ? <ExternalLink className="size-3.5" aria-hidden /> : <Reply className="size-3.5" aria-hidden />}
+                  {b.text}
+                </div>
+              ))}
+            </div>
+          )}
           {m.reactions.length > 0 && (
             <div className={cn("absolute -bottom-3.5 flex", out ? "left-2" : "right-2")}>
               <span

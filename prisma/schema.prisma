@@ -1404,6 +1404,9 @@ model ConversationMessage {
   /// (doble clic, reintento) no sale dos veces.
   clientKey  String?  @unique @map("client_key")
   /// message | system (aviso gris: tipo no compatible, etc.)
+  /// Botones con que salió (plantilla o mensaje interactivo), para verlos en el chat del CRM.
+  /// `[{ text, kind: "reply" | "link" }]`; null = sin botones (o enviado antes del 2-dic-2026).
+  buttons    Json?
   kind       String   @default("message")
   updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
 
