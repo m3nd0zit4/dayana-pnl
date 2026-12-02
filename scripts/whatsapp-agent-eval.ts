@@ -47,7 +47,8 @@ const main = async () => {
   const { SCENARIOS_14NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-14nov");
   const { SCENARIOS_21NOV } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-21nov");
   const { SCENARIOS_29NOV, SCENARIOS_30NOV, SCENARIOS_30NOV_HORA, SCENARIOS_30NOV_RUDDY, SCENARIOS_CAMPANAS } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-29nov");
-  const SCENARIOS = [...BASE_SCENARIOS, ...SCENARIOS_14NOV, ...SCENARIOS_21NOV, ...SCENARIOS_29NOV, ...SCENARIOS_30NOV, ...SCENARIOS_30NOV_HORA, ...SCENARIOS_30NOV_RUDDY, ...SCENARIOS_CAMPANAS];
+  const { SCENARIOS_2DIC } = await import("@/lib/crm/whatsapp-agent/eval/scenarios-2dic");
+  const SCENARIOS = [...SCENARIOS_2DIC, ...BASE_SCENARIOS, ...SCENARIOS_14NOV, ...SCENARIOS_21NOV, ...SCENARIOS_29NOV, ...SCENARIOS_30NOV, ...SCENARIOS_30NOV_HORA, ...SCENARIOS_30NOV_RUDDY, ...SCENARIOS_CAMPANAS];
   const { quickIntentFor } = await import("@/lib/crm/whatsapp-agent/quick-intents");
   const { communityLink } = await import("@/lib/crm/whatsapp-agent/community");
   const { leaksInternals, pseudoEscalation, withoutToolText } = await import("@/lib/crm/whatsapp-agent/reply-guards");
