@@ -11,6 +11,8 @@ import {
 import { providerForCurrency } from "@/lib/crm/custom-payment-rules";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { BRAND } from "@/lib/contact";
+import { prisma } from "@/lib/db";
+import { packageLinkMetadata, paymentLinkFallbackMetadata } from "@/lib/payment-link-og";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +32,28 @@ const greetingFor = (firstName: string | null | undefined): string | null => {
 const LINK_PREVIEW_BOT_RE =
   /bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|linkedin|twitter|skype|embedly|vkshare|pinterest/i;
 
-export const metadata: Metadata = {
-  title: `Tu pago | ${BRAND.name}`,
-  robots: { index: false, follow: false },
+/**
+ * La tarjeta que dibuja WhatsApp al mandar el enlace (`lib/payment-link-og.ts`): la del paquete,
+ * nunca el nombre ni la nota de la persona. Monto libre o enlace que ya no existe: la genérica.
+ * Leer el enlace aquí no lo marca «abierto» (eso solo lo hace la página).
+ */
+export const generateMetadata = async ({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> => {
+  const { token } = await params;
+  const link = await prisma.paymentLink
+    .findUnique({
+      where: { token },
+      select: {
+        customAmountMinor: true,
+        product: { select: { id: true, title: true, sessionsLabel: true, description: true } },
+      },
+    })
+    .catch(() => null);
+  if (!link || link.customAmountMinor != null) return paymentLinkFallbackMetadata();
+  return packageLinkMetadata(link.product);
 };
 
 /**

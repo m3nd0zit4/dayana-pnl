@@ -8,19 +8,15 @@ import { getPublicPlans } from "@/lib/plans-from-db";
 import { isPlanVisibleForRegion } from "@/lib/pricing/plan-visibility";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { BRAND } from "@/lib/contact";
+import { allTherapiesMetadata } from "@/lib/payment-link-og";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Elige tu proceso | ${BRAND.name}`,
-  /**
-   * Igual que las otras páginas de `/pagar`: fuera de los buscadores y fuera
-   * del sitemap (`app/sitemap.ts` no la lista). No es un catálogo público al
-   * que se llega navegando — es UN enlace que Dayana manda por WhatsApp
-   * cuando quiere ofrecer todas las terapias de una vez en vez de una sola.
-   */
-  robots: { index: false, follow: false },
-};
+/**
+ * Fuera de los buscadores y del sitemap: es UN enlace que Dayana manda por WhatsApp para ofrecer
+ * todas las terapias. Con su tarjeta propia (`lib/payment-link-og.ts`).
+ */
+export const metadata: Metadata = allTherapiesMetadata();
 
 /**
  * El enlace de TODAS las terapias, a precio de catálogo.

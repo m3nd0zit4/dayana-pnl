@@ -6,20 +6,26 @@ import PagarShell from "@/app/components/pagar/PagarShell";
 import PaymentLinkCheckout from "@/app/components/pagar/PaymentLinkCheckout";
 import { resolveDefaultProductLink } from "@/lib/crm/payment-links";
 import { getServerUserCountry } from "@/lib/geo/user-country";
-import { BRAND } from "@/lib/contact";
+import { prisma } from "@/lib/db";
+import { packageLinkMetadata } from "@/lib/payment-link-og";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Tu pago | ${BRAND.name}`,
-  /**
-   * Igual que el enlace con token: fuera de los buscadores y fuera del
-   * sitemap. No es una página de catálogo — no argumenta, no compara y no
-   * intenta convencer a nadie. Que Google la indexara sería mandar a
-   * desconocidos a una pantalla que da por hecho que la conversación ya
-   * ocurrió.
-   */
-  robots: { index: false, follow: false },
+/**
+ * Fuera de los buscadores (no es una página de catálogo: da por hecho que la conversación ya
+ * ocurrió), pero con la tarjeta del paquete para cuando se manda por WhatsApp
+ * (`lib/payment-link-og.ts`).
+ */
+export const generateMetadata = async ({
+  params,
+}: {
+  params: Promise<{ productId: string }>;
+}): Promise<Metadata> => {
+  const { productId } = await params;
+  const product = await prisma.product
+    .findUnique({ where: { id: productId }, select: { id: true, title: true, sessionsLabel: true, description: true } })
+    .catch(() => null);
+  return packageLinkMetadata(product);
 };
 
 /**
