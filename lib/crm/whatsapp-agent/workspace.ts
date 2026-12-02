@@ -272,6 +272,7 @@ export const listChats = async (input: {
           ? {
               OR: [
                 { participantName: { contains: q, mode: "insensitive" } },
+                { participantHandle: { contains: q.replace(/^@/, ""), mode: "insensitive" } },
                 ...(bookPhones.length ? [{ externalThreadId: { in: bookPhones } }] : []),
                 { externalThreadId: { contains: q.replace(/\D/g, "") || q } },
                 { contact: { firstName: { contains: q, mode: "insensitive" } } },
@@ -293,6 +294,7 @@ export const listChats = async (input: {
       id: true,
       externalThreadId: true,
       participantName: true,
+      participantHandle: true,
       contactId: true,
       lastMessageAt: true,
       unreadCount: true,
@@ -374,6 +376,7 @@ export const listChats = async (input: {
       contact: [c.contact?.firstName, c.contact?.lastName].filter(Boolean).join(" "),
       profile: c.participantName,
       phone: c.externalThreadId,
+      handle: c.participantHandle,
     });
     return {
       id: c.id,
@@ -603,6 +606,7 @@ export const getChat = async (id: string) => {
       channel: true,
       externalThreadId: true,
       participantName: true,
+      participantHandle: true,
       contactId: true,
       lastInboundAt: true,
       aiMode: true,
@@ -704,11 +708,14 @@ export const getChat = async (id: string) => {
     contact: [c.contact?.firstName, c.contact?.lastName].filter(Boolean).join(" "),
     profile: c.participantName,
     phone: c.externalThreadId,
+    handle: c.participantHandle,
   });
 
   return {
     id: c.id,
     phone: c.externalThreadId,
+    /** «@usuario» de WhatsApp (quien escribe sin número visible). */
+    handle: c.participantHandle ?? null,
     name: names.name,
     /** De dónde sale el nombre: la libreta de Dayana, el contacto, el perfil o el número. */
     nameSource: names.nameSource,

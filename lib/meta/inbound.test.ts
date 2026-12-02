@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { normalizeMetaPayload } from "./inbound";
+import { normalizeMetaPayload, whatsAppHandle } from "./inbound";
 
 const wrap = (value: Record<string, unknown>, field = "messages") => ({
   object: "whatsapp_business_account",
@@ -208,5 +208,48 @@ describe("ids alternos de la persona correcta", () => {
       })
     );
     expect(m.kind === "message" && m.altThreadIds).toBeUndefined();
+  });
+});
+
+describe("@usuario de WhatsApp (dueña, 2-dic)", () => {
+  test("se guarda el nombre de usuario del perfil", () => {
+    const [m] = normalizeMetaPayload(
+      wrap({
+        contacts: [{ user_id: "CO.1475612778093223", profile: { username: "saracon_S" } }],
+        messages: [{ id: "u1", from_user_id: "CO.1475612778093223", timestamp: "1", type: "text", text: { body: "Hola" } }],
+      })
+    );
+    expect(m.kind === "message" && m.threadId).toBe("CO.1475612778093223");
+    expect(m.kind === "message" && m.participantHandle).toBe("@saracon_S");
+  });
+
+  test("sin `from` pero con el número en su contacto: el chat es el número (Sara, 2-dic)", () => {
+    const [m] = normalizeMetaPayload(
+      wrap({
+        contacts: [{ wa_id: "573042493025", user_id: "CO.1475612778093223", profile: { username: "saracon_S" } }],
+        messages: [{ id: "u2", from_user_id: "CO.1475612778093223", timestamp: "1", type: "text", text: { body: "Hola" } }],
+      })
+    );
+    expect(m.kind === "message" && m.threadId).toBe("573042493025");
+    expect(m.kind === "message" && m.altThreadIds).toEqual(["CO.1475612778093223"]);
+    expect(m.kind === "message" && m.participantHandle).toBe("@saracon_S");
+  });
+
+  test("sin nombre de usuario no hay @", () => {
+    const [m] = normalizeMetaPayload(
+      wrap({
+        contacts: [{ wa_id: "573001112233", profile: { name: "Ana" } }],
+        messages: [{ id: "u3", from: "573001112233", timestamp: "1", type: "text", text: { body: "Hola" } }],
+      })
+    );
+    expect(m.kind === "message" && m.participantHandle).toBeUndefined();
+  });
+
+  test("whatsAppHandle", () => {
+    expect(whatsAppHandle("saracon_S")).toBe("@saracon_S");
+    expect(whatsAppHandle("@@nelsy.2")).toBe("@nelsy.2");
+    expect(whatsAppHandle("  ")).toBeNull();
+    expect(whatsAppHandle("con espacio")).toBeNull();
+    expect(whatsAppHandle(null)).toBeNull();
   });
 });

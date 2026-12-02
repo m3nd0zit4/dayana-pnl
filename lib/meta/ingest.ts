@@ -304,6 +304,7 @@ export const ingestMessage = async (
           metaAccountId: message.metaAccountId,
           contactId,
           participantName: message.participantName,
+          ...(message.participantHandle ? { participantHandle: message.participantHandle } : {}),
           lastMessageAt: message.sentAt,
           lastInboundAt: message.isEcho || message.system ? null : message.sentAt,
           unreadCount: message.isEcho || message.system ? 0 : 1,
@@ -336,6 +337,7 @@ export const ingestMessage = async (
           ...(message.participantName
             ? { participantName: message.participantName }
             : {}),
+          ...(message.participantHandle ? { participantHandle: message.participantHandle } : {}),
         },
         select: { id: true },
       });

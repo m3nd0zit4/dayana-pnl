@@ -42,6 +42,8 @@ export const chatNames = (input: {
   contact: string | null | undefined;
   profile: string | null | undefined;
   phone: string;
+  /** «@usuario» de WhatsApp: sin número visible, es lo que la identifica (dueña, 2-dic). */
+  handle?: string | null;
 }): ChatNames => {
   const book = cleanName(input.book);
   const contact = cleanName(input.contact);
@@ -52,7 +54,7 @@ export const chatNames = (input: {
       ? [contact, "contacto"]
       : profile
         ? [profile, "perfil"]
-        : [/^\d+$/.test(input.phone) ? `+${input.phone}` : input.phone, "numero"];
+        : [/^\d+$/.test(input.phone) ? `+${input.phone}` : (input.handle?.trim() || input.phone), "numero"];
   const other = (n: string | null) => (n && !same(n, name) ? n : null);
   return { name, nameSource, profileName: other(profile), contactName: other(contact) };
 };

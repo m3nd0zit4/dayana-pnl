@@ -48,6 +48,12 @@ export type NormalizedMessage = {
   sentAt: Date;
   participantName: string | null;
   /**
+   * WhatsApp: el nombre de usuario («@saracon_S», 2026) que trae `contacts[].profile.username`.
+   * Quien escribe sin número visible solo se reconoce por él (dueña, 2-dic: «en caso de que
+   * no tenga el teléfono, que se guarde ese arroba de usuario»).
+   */
+  participantHandle?: string | null;
+  /**
    * Mensaje antiguo que llega en la sincronización del historial de la app
    * (coexistencia). Se guarda para que la IA aprenda y para que el hilo tenga
    * contexto, pero no avisa, no saluda y no dispara la respuesta automática:
@@ -269,6 +275,7 @@ const parseWhatsAppMessage = (
     altThreadIds?: (string | null)[];
     isEcho: boolean;
     participantName: string | null;
+    participantHandle?: string | null;
     isHistory?: boolean;
   }
 ): NormalizedMessage | null => {
@@ -383,6 +390,7 @@ const parseWhatsAppMessage = (
     replyToExternalId: asString(asRecord(message.context)?.id),
     sentAt: secondsToDate(message.timestamp),
     participantName: ctx.participantName,
+    ...(ctx.participantHandle ? { participantHandle: ctx.participantHandle } : {}),
     ...(ctx.isHistory ? { isHistory: true } : {}),
     ...(system ? { system: true } : {}),
     ...(action ? { action } : {}),
@@ -399,6 +407,12 @@ const digits = (value: string | null): string | null =>
  */
 const whatsAppId = (value: string | null): string | null =>
   value && isWhatsAppUserId(value.trim()) ? value.trim() : digits(value);
+
+/** «saracon_S» / «@saracon_S» → «@saracon_S»; vacío o raro → null. */
+export const whatsAppHandle = (username: string | null | undefined): string | null => {
+  const u = username?.trim().replace(/^@+/, "");
+  return u && /^[\p{L}\p{N}._-]{1,60}$/u.test(u) ? `@${u}` : null;
+};
 
 /** Los ids alternos, sin repetir el principal ni vacíos. */
 const altIds = (threadId: string, alts: (string | null)[] | undefined): { altThreadIds?: string[] } => {
@@ -499,40 +513,46 @@ const normalizeWhatsAppValue = (
   const metaAccountId =
     asString(asRecord(value.metadata)?.phone_number_id) ?? "unknown";
 
-  // `contacts` trae el nombre de perfil, pero indexado por wa_id, no por
-  // mensaje. Se resuelve a un mapa antes de recorrer los mensajes.
+  // `contacts` trae el nombre de perfil y el nombre de usuario, indexados por wa_id / user_id,
+  // no por mensaje. Se resuelven a mapas antes de recorrer los mensajes.
   const profileNames = new Map<string, string>();
+  const usernames = new Map<string, string>();
   const contacts = asArray(value.contacts).map(asRecord).filter(Boolean) as Record<string, unknown>[];
   for (const contact of contacts) {
     const name = asString(asRecord(contact.profile)?.name);
+    const handle = whatsAppHandle(asString(asRecord(contact.profile)?.username));
     for (const key of [asString(contact.wa_id), asString(contact.user_id)]) {
       if (key && name) profileNames.set(key, name);
+      if (key && handle) usernames.set(key, handle);
     }
   }
 
   for (const entry of asArray(value.messages)) {
     const message = asRecord(entry);
     if (!message) continue;
-    // Con los nombres de usuario de WhatsApp (2026) un mensaje puede llegar sin
-    // `from` (el teléfono), solo con el id de usuario. Antes esos mensajes se
-    // descartaban en silencio: nunca aparecían en el CRM. Ahora el hilo es el
-    // teléfono si viene, y si no el id de usuario o el del contacto.
-    const from =
-      asString(message.from) ??
-      asString(message.from_user_id) ??
-      asString(contacts[0]?.wa_id) ??
-      asString(contacts[0]?.user_id);
-    if (!from) continue;
     // Los ids alternos solo del contacto que es ESTA persona (por su teléfono o
     // su id de usuario). Un aviso puede traer mensajes de varias personas:
     // tomar el primer contacto mezclaría los chats.
+    const fromPhone = asString(message.from);
     const fromUser = asString(message.from_user_id);
     const own =
       contacts.find((c) => {
         const waId = asString(c.wa_id);
         const userId = asString(c.user_id);
-        return (waId !== null && waId === from) || (userId !== null && (userId === from || userId === fromUser));
-      }) ?? (contacts.length === 1 && !asString(message.from) ? contacts[0] : undefined);
+        return (waId !== null && waId === fromPhone) || (userId !== null && userId === fromUser);
+      }) ?? (contacts.length === 1 && !fromPhone ? contacts[0] : undefined);
+    // Con los nombres de usuario de WhatsApp (2026) un mensaje puede llegar sin
+    // `from` (el teléfono), solo con el id de usuario. Antes esos mensajes se
+    // descartaban en silencio: nunca aparecían en el CRM. El hilo es el teléfono
+    // si viene —en el mensaje o en su contacto (`wa_id`: Sara, 2-dic, llegaba con
+    // número y el chat quedó sin él)—, si no el id de usuario.
+    const from =
+      fromPhone ??
+      asString(own?.wa_id) ??
+      fromUser ??
+      asString(contacts[0]?.wa_id) ??
+      asString(contacts[0]?.user_id);
+    if (!from) continue;
     const parsed = parseWhatsAppMessage(message, {
       metaAccountId,
       threadId: from,
@@ -540,9 +560,10 @@ const normalizeWhatsAppValue = (
       isEcho: false,
       participantName:
         profileNames.get(from) ??
-        profileNames.get(asString(message.from_user_id) ?? "") ??
+        profileNames.get(fromUser ?? "") ??
         asString(asRecord(contacts[0]?.profile)?.name) ??
         null,
+      participantHandle: usernames.get(from) ?? usernames.get(fromUser ?? "") ?? null,
     });
     if (parsed) events.push(parsed);
   }
