@@ -411,8 +411,8 @@ export type RemoteTemplate = {
   status?: string;
   category?: string;
   rejected_reason?: string;
-  /** La cabecera trae `format`: TEXT, IMAGE, VIDEO, DOCUMENT, LOCATION. */
-  components?: { type?: string; text?: string; format?: string }[];
+  /** La cabecera trae `format`: TEXT, IMAGE, VIDEO, DOCUMENT, LOCATION; BUTTONS trae `buttons`. */
+  components?: { type?: string; text?: string; format?: string; buttons?: { type?: string; text?: string }[] }[];
 };
 
 /**
@@ -430,6 +430,45 @@ const fetchRemoteTemplates = async (init: RequestInit = {}): Promise<RemoteTempl
     data?: RemoteTemplate[];
   };
   return data.waba_templates ?? data.data ?? [];
+};
+
+export type TemplateShape = {
+  header: "IMAGE" | "VIDEO" | "DOCUMENT" | null;
+  buttons: { text: string; kind: "reply" | "link" }[];
+};
+
+/** Lo que se ve de una plantilla de 360dialog: qué lleva arriba y sus botones. */
+export const shapeOfRemote = (t: RemoteTemplate): TemplateShape => {
+  const h = headerFormatOf(t);
+  const buttons = (t.components?.find((c) => c.type?.toUpperCase() === "BUTTONS")?.buttons ?? [])
+    .filter((b) => b.text)
+    .map((b) => ({ text: b.text!, kind: (b.type?.toUpperCase() === "QUICK_REPLY" ? "reply" : "link") as "reply" | "link" }));
+  return { header: h === "IMAGE" || h === "VIDEO" || h === "DOCUMENT" ? h : null, buttons };
+};
+
+/**
+ * Cómo se ve cada plantilla (por nombre en Meta): lo pregunta a 360dialog (5 s como mucho); si no
+ * responde, las v2 salen del código y las demás quedan sin forma (el panel lo dice).
+ */
+export const templateShapes = async (): Promise<Map<string, TemplateShape>> => {
+  const out = new Map<string, TemplateShape>();
+  for (const t of V2_TEMPLATES) {
+    out.set(t.key, {
+      header: t.header ?? null,
+      buttons: t.buttons.map((b) => ({ text: b.text, kind: b.type === "QUICK_REPLY" ? "reply" : "link" })),
+    });
+  }
+  try {
+    const remote = await fetchRemoteTemplates({ signal: AbortSignal.timeout(5_000) });
+    for (const t of remote) {
+      if (!t.name || (t.language ?? "es") !== "es") continue;
+      if ((t.status ?? "").toUpperCase() !== "APPROVED" && out.has(t.name)) continue;
+      out.set(t.name, shapeOfRemote(t));
+    }
+  } catch (e) {
+    console.warn("[whatsapp-templates] no se pudo leer la forma de las plantillas", e instanceof Error ? e.message : e);
+  }
+  return out;
 };
 
 /**

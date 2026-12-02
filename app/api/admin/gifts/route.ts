@@ -14,7 +14,7 @@ import {
   GIFT_TEMPLATE_KEY,
 } from "@/lib/crm/gifts/types";
 import { canBroadcastNotifications } from "@/lib/crm/staff-permissions";
-import { approvedTemplateFor, getWhatsAppTemplateStatus, listWhatsAppTemplates, remoteTemplateHeaderFormat } from "@/lib/crm/whatsapp-templates";
+import { approvedTemplateFor, getWhatsAppTemplateStatus, listWhatsAppTemplates, remoteTemplateHeaderFormat, templateShapes } from "@/lib/crm/whatsapp-templates";
 import { headerImageProblem } from "@/lib/crm/whatsapp-outbound-plan";
 import type { CampaignTemplateOption } from "@/lib/crm/gifts/types";
 import { prisma } from "@/lib/db";
@@ -85,10 +85,22 @@ const count = z.number().int().min(0).max(1_000_000);
  * Las plantillas que se pueden elegir para una campaña: aprobadas y de Marketing (las de
  * Utilidad no admiten promociones). Las del Hub aparecen tras «Traer plantillas».
  */
-const campaignTemplates = async (): Promise<CampaignTemplateOption[]> =>
-  (await listWhatsAppTemplates())
+/**
+ * Las plantillas que sirven para una campaña: aprobadas, de Marketing, con su forma (qué llevan
+ * arriba y sus botones) para que el panel las muestre como se verán en WhatsApp. Primero las de
+ * campaña, después las que tienen archivo arriba.
+ */
+const campaignTemplates = async (): Promise<CampaignTemplateOption[]> => {
+  const [rows, shapes] = await Promise.all([listWhatsAppTemplates(), templateShapes()]);
+  const list = rows
     .filter((t) => (t.metaApprovalStatus ?? "").toUpperCase() === "APPROVED" && (t.metaCategory ?? "").toUpperCase() === "MARKETING")
-    .map((t) => ({ key: t.key, title: t.title, body: t.metaBody ?? t.body, category: t.metaCategory }));
+    .map((t) => {
+      const shape = shapes.get(t.metaTemplateName ?? "") ?? { header: null, buttons: [] };
+      return { key: t.key, title: t.title, body: t.body || t.metaBody || "", category: t.metaCategory, ...shape };
+    });
+  const rank = (t: CampaignTemplateOption) => (t.key.startsWith("campana_") ? 0 : t.key.startsWith("wa_") ? 1 : t.header ? 2 : 3);
+  return list.sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title, "es"));
+};
 const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("preview"),

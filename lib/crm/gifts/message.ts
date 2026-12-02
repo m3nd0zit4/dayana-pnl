@@ -22,6 +22,16 @@ export const renderGiftMessage = (message: string, name: string | null): string 
     .trim();
 };
 
+/**
+ * Quita el saludo propio del mensaje cuando va dentro de una plantilla que ya saluda
+ * («Hola {{nombre}}, {{mensaje}}»). Solo si es seguro: saludo + hasta tres palabras (el
+ * nombre) + coma, punto, «!» o un emoji. «Hola Ana 🙏 Hoy es…» → «Hoy es…». Si no, igual.
+ */
+const GREETING =
+  /^\s*¡?(?:hola|buen[oa]s?\s+(?:d[ií]as|tardes|noches))(?:\s+\p{L}[\p{L}'-]*){0,3}\s*(?:[,.!]+|\p{Extended_Pictographic}[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]*)\s*/iu;
+
+export const withoutGreeting = (text: string): string => text.replace(GREETING, "").trim() || text;
+
 const siteUrl = (): string => {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.dayanabeltran.com";
   return raw.replace(/\/+$/, "");

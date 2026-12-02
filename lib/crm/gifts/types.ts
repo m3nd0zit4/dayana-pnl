@@ -140,7 +140,17 @@ export type GiftContent = {
 };
 
 /** Una plantilla aprobada que se puede elegir para una campaña. */
-export type CampaignTemplateOption = { key: string; title: string; body: string; category: string | null };
+export type CampaignTemplateOption = {
+  key: string;
+  title: string;
+  /** Texto con {{nombre}}, {{mensaje}}… (o {{1}} en las creadas en el Hub: {{1}} = el nombre). */
+  body: string;
+  category: string | null;
+  /** Qué lleva arriba: imagen, video, PDF o nada (Meta lo fija al aprobarla). */
+  header: "IMAGE" | "VIDEO" | "DOCUMENT" | null;
+  /** Los botones, en orden: respuesta rápida o enlace. */
+  buttons: { text: string; kind: "reply" | "link" }[];
+};
 
 /** Plantilla de las campañas fuera de la ventana: imagen + {{nombre}} + {{mensaje}} + 3 botones (se crea en 360dialog). */
 export const CAMPAIGN_TEMPLATE_KEY = "campana_imagen";

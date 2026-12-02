@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { giftFileKind, giftPageUrl, giftSmsText, isSafeGiftUrl, renderGiftMessage } from "./message";
+import { giftFileKind, giftPageUrl, giftSmsText, isSafeGiftUrl, renderGiftMessage, withoutGreeting } from "./message";
 
 describe("renderGiftMessage", () => {
   test("con nombre", () => {
@@ -92,5 +92,26 @@ describe("campañas (30-nov)", () => {
   test("la variable de la plantilla va en una línea", async () => {
     const { templateLine } = await import("./channels");
     expect(templateLine("Hola Ana,\n\nla promoción vence pronto.\t¿Agendamos?")).toBe("Hola Ana, la promoción vence pronto. ¿Agendamos?");
+  });
+});
+
+describe("withoutGreeting", () => {
+  test("quita el saludo con nombre y coma", () => {
+    expect(withoutGreeting("Hola Ana, tenemos una promoción.")).toBe("tenemos una promoción.");
+    expect(withoutGreeting("Hola Ana María, ¿cómo estás?")).toBe("¿cómo estás?");
+    expect(withoutGreeting("Buenos días, hoy es el día.")).toBe("hoy es el día.");
+    expect(withoutGreeting("¡Hola Ana! Te cuento algo.")).toBe("Te cuento algo.");
+  });
+  test("saludo seguido de un emoji", () => {
+    expect(withoutGreeting("Hola Ana 🙏 Hoy es el último día de Black Friday: tu proceso.")).toBe(
+      "Hoy es el último día de Black Friday: tu proceso."
+    );
+  });
+  test("sin saludo claro, igual", () => {
+    expect(withoutGreeting("Tenemos una promoción especial.")).toBe("Tenemos una promoción especial.");
+    expect(withoutGreeting("Hola hoy es el último día de la promoción especial")).toBe(
+      "Hola hoy es el último día de la promoción especial"
+    );
+    expect(withoutGreeting("Hola")).toBe("Hola");
   });
 });

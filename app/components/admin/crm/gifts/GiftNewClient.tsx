@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app
 import { Checkbox } from "@/app/components/ui/checkbox";
 import { Input } from "@/app/components/ui/input";
 import { Progress } from "@/app/components/ui/progress";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/components/ui/select";
 import { Textarea } from "@/app/components/ui/textarea";
 import type { GiftDetail } from "@/lib/crm/gifts/send";
 import {
@@ -33,6 +32,9 @@ import {
 import { useCrm } from "../CrmProvider";
 import CrmPageHeader from "../CrmPageHeader";
 import CrmPageShell from "../CrmPageShell";
+import { DictationButton, appendDictation } from "./DictationButton";
+import { WhatsAppPreview, fillPreview } from "./WhatsAppPreview";
+import { withoutGreeting } from "@/lib/crm/gifts/message";
 import { CrmErrorState, CrmField, CrmFormActions, CrmLoadingState } from "../ui";
 import { fmtSize, n, readMessage } from "./gift-ui";
 
@@ -45,11 +47,27 @@ type OptionsResponse = {
   canSend: boolean;
 };
 
-/** En el Select: la plantilla de siempre (`campana_imagen`). */
-const STANDARD_TEMPLATE = "__estandar";
 
-/** El cuerpo de la plantilla para verlo: {{1}} es el nombre. */
-const templatePreview = (body: string): string => body.replace(/\{\{\s*1\s*\}\}/g, "«nombre»");
+const HEADER_BADGE: Record<string, string> = { IMAGE: "Con imagen", VIDEO: "Con video", DOCUMENT: "Con PDF", NONE: "Solo texto" };
+const HEADER_WORD: Record<string, string> = { IMAGE: "una imagen", VIDEO: "un video", DOCUMENT: "un PDF" };
+
+/** «Campaña con imagen (v2)» → «Campaña con imagen»; «black_friday_2» → «Black friday 2». */
+const friendlyTitle = (title: string): string => {
+  const t = title.replace(/\s*\(v2\)\s*$/i, "").replace(/^wa_/, "").replace(/_/g, " ").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+type HeaderKind = "IMAGE" | "VIDEO" | "DOCUMENT" | null;
+
+/** ¿Sirve con el archivo subido? ok: lleva lo mismo arriba (o ni uno ni otro); partial: no lleva nada arriba; no: lleva otro tipo. */
+const templateFit = (t: { header: HeaderKind }, file: HeaderKind): "ok" | "partial" | "no" => {
+  if (!t.header) return file ? "partial" : "ok";
+  if (!file) return "no";
+  return t.header === file ? "ok" : "no";
+};
+
+const fitNote = (header: HeaderKind, file: HeaderKind): string =>
+  header ? (file ? `Lleva ${HEADER_WORD[header]} arriba y tu archivo es ${HEADER_WORD[file]}.` : `Lleva ${HEADER_WORD[header]} arriba: súbelo para usarla.`) : "";
 type PreviewResponse = GiftPreview & { canSend: boolean };
 type Sel = { all: boolean; ids: string[] };
 type SelMap = Record<GiftSource, Sel>;
@@ -337,12 +355,45 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
   const campaignTemplates = opts?.campaignTemplates ?? [];
   const chosenTemplate = templateKey ? (campaignTemplates.find((t) => t.key === templateKey) ?? null) : null;
 
+  /** El formato lleva {{mensaje}}: el texto lo escribe ella. Si no, el texto es el de la plantilla. */
+  const templateUsesMessage = !chosenTemplate || /\{\{\s*mensaje\s*\}\}/.test(chosenTemplate.body);
+  const fileHeader: "IMAGE" | "VIDEO" | "DOCUMENT" | null = image
+    ? image.mimeType === "video/mp4"
+      ? "VIDEO"
+      : image.mimeType === "application/pdf"
+        ? "DOCUMENT"
+        : "IMAGE"
+    : null;
+  const previewMedia = image ? { url: image.url, mimeType: image.mimeType } : null;
+  /** El mensaje como va en {{mensaje}}: sin su propio saludo (el formato ya dice «Hola Ana,»). */
+  // Lo mismo que hace el envío (`withoutGreeting` sobre el texto ya con el nombre).
+  const previewMessage = withoutGreeting(message.replace(/\{nombre\}/g, "Ana"));
+  /** Su propio mensaje mientras prueba un formato de texto fijo: vuelve al elegir uno con {{mensaje}}. */
+  const ownMessage = useRef<string | null>(null);
+
   const chooseTemplate = (key: string | null) => {
     setTemplateKey(key);
     const t = key ? campaignTemplates.find((x) => x.key === key) : null;
-    // El mensaje de la campaña es el texto de la plantilla ({{1}} = el nombre): es lo que lee la asistente.
-    if (t) setMessage(t.body.replace(/\{\{\s*1\s*\}\}/g, "{nombre}"));
+    const fixed = Boolean(t && !/\{\{\s*mensaje\s*\}\}/.test(t.body));
+    if (fixed && t) {
+      // Con texto fijo, el mensaje de la campaña es el de la plantilla ({{1}} = el nombre): es lo que lee la asistente.
+      if (templateUsesMessage) ownMessage.current = message;
+      setMessage(t.body.replace(/\{\{\s*1\s*\}\}/g, "{nombre}"));
+    } else if (!templateUsesMessage && ownMessage.current !== null) {
+      setMessage(ownMessage.current);
+      ownMessage.current = null;
+    }
   };
+
+  // Al subir un archivo, si el formato elegido no lleva ese tipo arriba, se elige el de campaña que sí.
+  useEffect(() => {
+    if (!fileHeader || !campaignTemplates.length) return;
+    if (chosenTemplate && chosenTemplate.header === fileHeader) return;
+    const match = campaignTemplates.find((t) => t.key.startsWith("campana_") && t.header === fileHeader);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sigue al archivo recién subido
+    if (match) chooseTemplate(match.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileHeader, campaignTemplates.length]);
 
   /** Trae de 360dialog las plantillas (las creadas en el Hub aparecen aquí al aprobarse). */
   const syncTemplates = async () => {
@@ -684,106 +735,157 @@ const GiftNewClient = ({ fromId, initialKind = "regalo" }: { fromId: string | nu
         <Card>
           <CardHeader>
             <CardTitle>La campaña</CardTitle>
-            <CardDescription>Corto: la imagen llama la atención y el mensaje termina con una pregunta.</CardDescription>
+            <CardDescription>Corto: el archivo llama la atención y el mensaje termina con una pregunta. A la derecha ves cómo le llega.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <CrmField label="Nombre de la campaña" description="Solo para ti y para la asistente (ej. «Black Friday 2026»).">
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Black Friday 2026" />
-            </CrmField>
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Imagen</p>
-              {image ? (
-                <div className="flex items-center gap-3 rounded-lg border border-border p-2">
-                  {image.url && (!image.mimeType || image.mimeType.startsWith("image/")) ? (
-                    <img src={image.url} alt="Imagen de la campaña" className="size-16 rounded object-cover" />
+          <CardContent>
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="min-w-0 space-y-5">
+                <CrmField label="Nombre de la campaña" description="Solo para ti y para la asistente (ej. «Black Friday 2026»).">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Black Friday 2026" />
+                    <DictationButton onText={(t) => setTitle((cur) => appendDictation(cur, t).slice(0, 120))} />
+                  </div>
+                </CrmField>
+
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">1. Tu imagen, video o PDF</p>
+                  {image ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-border p-2">
+                      {image.url && (!image.mimeType || image.mimeType.startsWith("image/")) ? (
+                        <img src={image.url} alt="Imagen de la campaña" className="size-16 rounded object-cover" />
+                      ) : null}
+                      <span className="min-w-0 flex-1 truncate text-sm">
+                        {image.mimeType === "video/mp4" ? "Video listo" : image.mimeType === "application/pdf" ? "PDF listo" : "Imagen lista"}
+                      </span>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar archivo" title="Quitar archivo" onClick={() => setImage(null)}>
+                        <Trash2 aria-hidden />
+                      </Button>
+                    </div>
                   ) : null}
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    {image.mimeType === "video/mp4" ? "Video listo para enviar" : image.mimeType === "application/pdf" ? "PDF listo para enviar" : "Imagen lista para enviar"}
-                  </span>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar imagen" title="Quitar imagen" onClick={() => setImage(null)}>
-                    <Trash2 aria-hidden />
-                  </Button>
+                  <input
+                    ref={imageInput}
+                    type="file"
+                    accept="image/jpeg,image/png,video/mp4,application/pdf"
+                    className="sr-only"
+                    aria-label="Elegir imagen, video o PDF"
+                    tabIndex={-1}
+                    onChange={(e) => void onPickImage(e.target.files)}
+                  />
+                  {canSend ? (
+                    <Button type="button" variant="outline" size="sm" disabled={imageUploading} onClick={() => imageInput.current?.click()}>
+                      <ImagePlus aria-hidden />
+                      {imageUploading ? "Subiendo…" : image ? "Cambiar archivo" : "Subir imagen, video o PDF"}
+                    </Button>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Solo la dueña puede subir el archivo.</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">Imagen JPG o PNG hasta 5 MB; video MP4 o PDF hasta 4 MB.</p>
                 </div>
-              ) : null}
-              <input
-                ref={imageInput}
-                type="file"
-                accept="image/jpeg,image/png,video/mp4,application/pdf"
-                className="sr-only"
-                aria-label="Elegir imagen, video o PDF"
-                tabIndex={-1}
-                onChange={(e) => void onPickImage(e.target.files)}
-              />
-              {canSend ? (
-                <Button type="button" variant="outline" size="sm" disabled={imageUploading} onClick={() => imageInput.current?.click()}>
-                  <ImagePlus aria-hidden />
-                  {imageUploading ? "Subiendo…" : image ? "Cambiar archivo" : "Subir imagen, video o PDF (imagen hasta 5 MB; video MP4 o PDF hasta 4 MB)"}
-                </Button>
-              ) : (
-                <p className="text-xs text-muted-foreground">Solo la dueña puede subir la imagen.</p>
-              )}
-            </div>
-            <CrmField
-              label="Plantilla de WhatsApp"
-              description="Elige una aprobada de Marketing con cabecera del mismo tipo que tu archivo (imagen, video o PDF), por ejemplo «Campaña con imagen (v2)»: sale a todos con tu archivo, su texto y sus botones."
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Select
-                  value={templateKey ?? STANDARD_TEMPLATE}
-                  onValueChange={(v) => chooseTemplate(typeof v === "string" && v !== STANDARD_TEMPLATE ? v : null)}
+
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="flex-1 text-sm font-medium">2. Elige cómo se ve el mensaje</p>
+                    {canSend ? (
+                      <Button type="button" variant="ghost" size="sm" disabled={syncingTemplates} onClick={() => void syncTemplates()}>
+                        <RefreshCw aria-hidden />
+                        {syncingTemplates ? "Actualizando…" : "Actualizar lista"}
+                      </Button>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Son los formatos que WhatsApp ya aprobó. Toca uno: sirve el que lleva arriba lo mismo que tu archivo.
+                  </p>
+                  {campaignTemplates.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
+                      Todavía no hay formatos aprobados. Toca «Actualizar lista».
+                    </p>
+                  ) : (
+                    <div role="radiogroup" aria-label="Formato del mensaje" className="grid grid-cols-2 gap-2 sm:gap-3">
+                      {campaignTemplates.map((t) => {
+                        const fit = templateFit(t, fileHeader);
+                        const selected = templateKey === t.key;
+                        return (
+                          <button
+                            key={t.key}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => chooseTemplate(t.key)}
+                            className={`flex flex-col gap-2 rounded-xl border p-2 text-left transition ${
+                              selected ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/60"
+                            } ${fit === "no" ? "opacity-60" : ""}`}
+                          >
+                            <div className="flex flex-col items-start gap-1 px-1">
+                              <Badge variant={fit === "ok" ? "default" : "secondary"}>{HEADER_BADGE[t.header ?? "NONE"]}</Badge>
+                              <span className="line-clamp-2 text-sm font-medium">{friendlyTitle(t.title)}</span>
+                            </div>
+                            <WhatsAppPreview
+                              compact
+                              header={t.header}
+                              media={t.header && fit === "ok" ? previewMedia : null}
+                              text={fillPreview(t.body, previewMessage)}
+                              buttons={t.buttons}
+                            />
+                            {fit === "no" ? <span className="px-1 text-xs text-muted-foreground">{fitNote(t.header, fileHeader)}</span> : null}
+                            {fit === "partial" ? (
+                              <span className="px-1 text-xs text-muted-foreground">
+                                Sin archivo arriba: tu archivo solo les llega a quienes te escribieron en las últimas 24 h.
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {templateUsesMessage ? (
+                  <CrmField
+                    label="3. Tu mensaje"
+                    description="Escribe {nombre} donde quieras su nombre; si no lo sabemos con seguridad, se omite. El saludo ya lo pone el formato."
+                  >
+                    <div className="space-y-2">
+                      <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={900} />
+                      <DictationButton onText={(t) => setMessage((cur) => appendDictation(cur, t).slice(0, 900))} />
+                    </div>
+                  </CrmField>
+                ) : (
+                  <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                    Este formato tiene su texto fijo (WhatsApp lo aprobó así). Para escribir tu propio mensaje, elige uno de «Campaña».
+                  </p>
+                )}
+
+                <CrmField
+                  label="Qué ofrece (para la asistente)"
+                  description="Lo único que la asistente puede decir de la oferta. Sin valores ni porcentajes: esos los da Dayana en la llamada."
                 >
-                  <SelectTrigger aria-label="Plantilla de WhatsApp" className="w-full sm:w-80">
-                    <SelectValue>
-                      {(v) =>
-                        v === STANDARD_TEMPLATE
-                          ? "La de siempre (escribes el mensaje)"
-                          : (campaignTemplates.find((t) => t.key === v)?.title ?? String(v))
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={STANDARD_TEMPLATE}>La de siempre (escribes el mensaje)</SelectItem>
-                    {campaignTemplates.map((t) => (
-                      <SelectItem key={t.key} value={t.key}>
-                        {t.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {canSend ? (
-                  <Button type="button" variant="outline" size="sm" disabled={syncingTemplates} onClick={() => void syncTemplates()}>
-                    <RefreshCw aria-hidden />
-                    {syncingTemplates ? "Trayendo…" : "Traer plantillas de WhatsApp"}
-                  </Button>
-                ) : null}
+                  <div className="space-y-2">
+                    <Textarea
+                      value={offer}
+                      onChange={(e) => setOffer(e.target.value)}
+                      rows={3}
+                      maxLength={600}
+                      placeholder="Promoción de Black Friday en las sesiones personalizadas 1 a 1. El valor con el descuento lo da Dayana en la llamada gratis."
+                    />
+                    <DictationButton onText={(t) => setOffer((cur) => appendDictation(cur, t).slice(0, 600))} />
+                  </div>
+                </CrmField>
+                <CrmField label="Vence" description="Hasta ese día la asistente la menciona; después dice que ya venció.">
+                  <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className="w-48" />
+                </CrmField>
               </div>
-            </CrmField>
-            {chosenTemplate ? (
-              <CrmField label="Texto de la plantilla" description="Lo aprobó Meta: no se puede cambiar aquí. «nombre» es el nombre de la persona.">
-                <p className="whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-sm">
-                  {templatePreview(chosenTemplate.body)}
-                </p>
-              </CrmField>
-            ) : (
-              <CrmField label="Mensaje" description="Escribe {nombre} donde quieras su nombre; si no lo sabemos con seguridad, se omite.">
-                <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={900} />
-              </CrmField>
-            )}
-            <CrmField
-              label="Qué ofrece (para la asistente)"
-              description="Lo único que la asistente puede decir de la oferta. Sin valores ni porcentajes: esos los da Dayana en la llamada."
-            >
-              <Textarea
-                value={offer}
-                onChange={(e) => setOffer(e.target.value)}
-                rows={3}
-                maxLength={600}
-                placeholder="Promoción de Black Friday en las sesiones personalizadas 1 a 1. El valor con el descuento lo da Dayana en la llamada gratis."
-              />
-            </CrmField>
-            <CrmField label="Vence" description="Hasta ese día la asistente la menciona; después dice que ya venció.">
-              <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className="w-48" />
-            </CrmField>
+
+              <div className="lg:sticky lg:top-4 lg:self-start">
+                <p className="mb-2 text-sm font-medium">Así le llega a la persona</p>
+                <WhatsAppPreview
+                  header={chosenTemplate?.header ?? fileHeader}
+                  media={previewMedia}
+                  text={chosenTemplate ? fillPreview(chosenTemplate.body, previewMessage) : fillPreview(message, "")}
+                  buttons={chosenTemplate?.buttons ?? []}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">«Ana» es un nombre de ejemplo: a cada persona le llega con el suyo.</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       ) : null}

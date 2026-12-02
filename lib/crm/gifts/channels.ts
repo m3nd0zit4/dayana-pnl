@@ -16,7 +16,8 @@ import { emailButton, escapeHtml, wrapEmailHtml } from "@/lib/notifications/temp
 import { approvedTemplateFor, type WaTemplate } from "../whatsapp-templates";
 import { recipientFromContact, sendWhatsAppToRecipient } from "../whatsapp-outbound";
 import { personFirstName } from "@/lib/person-name";
-import { giftSmsText, renderGiftMessage } from "./message";
+import { giftSmsText, renderGiftMessage, withoutGreeting } from "./message";
+export { withoutGreeting } from "./message";
 import {
   CAMPAIGN_IMAGE_MAX_AGE_MS,
   CAMPAIGN_TEMPLATE_KEY,
@@ -93,7 +94,6 @@ export const templateLine = (text: string): string =>
     .slice(0, 900);
 
 /** «Hola Ana, la promoción…» → «la promoción…» (para la plantilla, que ya saluda). */
-export const withoutGreeting = (text: string): string => text.replace(/^\s*(hola|buen[oa]s? (dias|días|tardes|noches))\b[^,.!?\n]{0,40}[,.!]?\s*/i, "").trim() || text;
 
 /**
  * Campaña (30-nov): imagen + texto. Dentro de las 24 h, la imagen con el texto de pie; fuera,
