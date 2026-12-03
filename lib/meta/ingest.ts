@@ -655,6 +655,14 @@ export const processNormalizedEvent = async (
           });
         }
       }
+      // Foto o PDF: ¿es un comprobante de pago? Se mira aparte de la IA, que en muchos chats no
+      // corre (clienta, favorito, después de la llamada): la tarjeta «Confirmar pago» sale igual
+      // (dueña, 3-dic; PayPal y Mercado Pago no: entran solos por la página).
+      if (event.attachments.some((a) => a.kind === "image" || a.kind === "document")) {
+        const { scanInboundReceipt } = await import("@/lib/crm/whatsapp-agent/receipt-scan");
+        const r = await scanInboundReceipt({ conversationId: result.conversationId, externalMessageId: event.externalMessageId });
+        if (r.status === "saved") console.log(`[comprobante] ${r.reason}: ${r.scan?.summary ?? ""}`);
+      }
       // Saludo, IA y estados en vivo: todo pasa por el ejecutor, que espera a
       // que la persona termine de escribir y contesta la ráfaga entera una sola
       // vez. Nunca lanza hacia fuera.

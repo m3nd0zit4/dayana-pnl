@@ -78,6 +78,7 @@ import { getDateKeyInTz, getTimeLabelInTz } from "@/lib/datetime/zoned-time";
 import { whatsAppIdVariants } from "@/lib/whatsapp-contact";
 import { personFirstName } from "@/lib/person-name";
 import { cleanName } from "./display-name";
+import { isSiteRail } from "./receipt-scan-rules";
 
 /**
  * El ejecutor de la IA de WhatsApp: decide si toca contestar, espera a que la
@@ -838,8 +839,9 @@ export const runWhatsAppAi = async (input: {
     }
 
     // Llegó un comprobante (o dijo que pagó): queda «por confirmar» y Dayana
-    // recibe el aviso, conteste lo que conteste la IA.
-    if (result.receipt) {
+    // recibe el aviso, conteste lo que conteste la IA. PayPal y Mercado Pago no (dueña, 3-dic:
+    // entran solos por la página; `receipt-scan-rules.ts`).
+    if (result.receipt && !isSiteRail(result.receipt.method, result.receipt.summary)) {
       const receiptMessage = conversation.messages.find(
         (m) =>
           m.direction === "INBOUND" &&
