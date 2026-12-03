@@ -27,6 +27,7 @@ describe("comprobantes por WhatsApp (dueña, 3-dic)", () => {
     expect(opensReceiptCard(scan({ method: "Mercado Pago" }))).toBe(false);
     expect(opensReceiptCard(scan({ method: null, summary: "Pago por PayPal de 34 USD" }))).toBe(false);
     expect(isSiteRail("MercadoPago")).toBe(true);
+    expect(opensReceiptCard(scan({ method: "dayanabeltran.com", summary: "Pago confirmado en dayanabeltran.com por 595 USD" }))).toBe(false);
   });
   test("no es comprobante o no está claro: no", () => {
     expect(opensReceiptCard(scan({ isReceipt: false }))).toBe(false);

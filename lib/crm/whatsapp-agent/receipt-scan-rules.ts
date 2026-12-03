@@ -31,7 +31,8 @@ export type ReceiptScan = {
 };
 
 /** PayPal y Mercado Pago son los rieles de la página: esos pagos entran solos al CRM. */
-const SITE_RAIL = /\b(paypal|pay pal|mercado ?pago|mercadopago|mercado libre)\b/;
+// También la confirmación de la propia página (Grett, 3-dic: «Pago confirmado en dayanabeltran.com por 595 USD»).
+const SITE_RAIL = /\b(paypal|pay pal|mercado ?pago|mercadopago|mercado libre|dayanabeltran(\.com)?|pagina de dayana)\b/;
 export const isSiteRail = (method: string | null | undefined, summary?: string | null): boolean =>
   SITE_RAIL.test(foldForSearch(`${method ?? ""} ${summary ?? ""}`));
 
