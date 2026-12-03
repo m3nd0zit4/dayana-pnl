@@ -65,6 +65,7 @@ export const CLOCK_QUOTE_KEY = "whatsapp.clock.quote_at";
 export const CLOCK_BLOCKLIST_KEY = "whatsapp.clock.blocklist_at";
 /** La revisión única de comprobantes atrasados (3-dic): la fila existe = ya se hizo. */
 export const RECEIPT_BACKFILL_KEY = "whatsapp.receipts.backfill.20261203";
+export const RECEIPT_BACKFILL_2_KEY = "whatsapp.receipts.backfill.20261203b";
 export const CLOCK_SYNC_EVERY_MS = 15 * 60_000;
 export const CLOCK_REMINDERS_EVERY_MS = 5 * 60_000;
 export const CLOCK_FOLLOWUP_EVERY_MS = 5 * 60_000;
@@ -261,6 +262,16 @@ export const runClockTick = async (deps: ClockTickDeps = {}): Promise<StepResult
     // Una sola vez (dueña, 3-dic: «verifica cuáles han enviado y la idea es registrarlos»): las
     // fotos y PDF de los últimos 5 días que nadie registró como comprobante (la IA no corría en
     // esos chats) se revisan y quedan por confirmar.
+    // Segunda pasada (3-dic): la primera gastó 22 de sus 40 en chats de equipo/personales y no
+    // llegó a lo más nuevo (Grett, Johana, María). Desde donde quedó, sin esos chats.
+    if (!deps.light && !deps.skipReceiptBackfill && (await claimClockSlot(RECEIPT_BACKFILL_2_KEY, 100 * 365 * 86_400_000, now))) {
+      steps.push(
+        await step("comprobantes atrasados (2)", async () => {
+          const { backfillReceipts } = await import("./receipt-scan");
+          return backfillReceipts({ since: new Date("2026-12-02T17:34:00Z"), max: 30 });
+        })
+      );
+    }
     if (!deps.light && !deps.skipReceiptBackfill && (await claimClockSlot(RECEIPT_BACKFILL_KEY, 100 * 365 * 86_400_000, now))) {
       steps.push(
         await step("comprobantes atrasados", async () => {

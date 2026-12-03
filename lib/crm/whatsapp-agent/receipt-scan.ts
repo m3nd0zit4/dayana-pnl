@@ -123,6 +123,7 @@ export const backfillReceipts = async (input: { since: Date; max?: number }) => 
     JOIN conversations c ON c.id = m.conversation_id
     WHERE c.channel = 'WHATSAPP' AND m.direction = 'INBOUND' AND m.sent_at >= ${input.since}
       AND m.external_message_id IS NOT NULL AND c.blocked_at IS NULL
+      AND (c.category IS NULL OR c.category NOT IN ('personal', 'equipo', 'negocio'))
       AND (m.attachments->0->>'kind') IN ('image', 'document')
       AND NOT EXISTS (SELECT 1 FROM whatsapp_payment_receipts r WHERE r.message_id = m.id)
     ORDER BY m.sent_at ASC
