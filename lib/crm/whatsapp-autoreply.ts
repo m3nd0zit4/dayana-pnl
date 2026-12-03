@@ -229,8 +229,9 @@ export const draftAutoReply = async (input: {
   mustWrite?: boolean;
 }): Promise<ReplyDraft> => {
   const timezone = await getOperationalTimezone();
-  const run = (chatInstructions: string | null) =>
+  const run = (chatInstructions: string | null, mustWrite = false) =>
     think({
+      mustWrite,
       config: input.config,
       transcript: input.transcript,
       name: input.name,
@@ -274,11 +275,15 @@ export const draftAutoReply = async (input: {
         "PROPUESTA PARA DAYANA: Dayana va a leer tu respuesta, corregirla si hace falta y mandarla ella. Escribe SIEMPRE el mejor mensaje para la persona ahora mismo, en su idioma y con el tono de la asistente: no escales, no uses no_reply y no digas que lo vas a consultar con Dayana.",
       ]
         .filter(Boolean)
-        .join("\n")
+        .join("\n"),
+      true
     )
   );
   if (again.action === "reply" && again.message.trim()) {
     return { ...again, reason: empty ? "La IA no le escribiría nada ahora; esto es lo que propone si quieres escribirle." : `La IA te lo pasaría a ti (${draft.reason}); esto es lo que propone.` };
   }
-  return empty ? { ...draft, action: "escalate", message: "", reason: "La IA no supo qué proponer para este mensaje." } : draft;
+  // Ni así escribió (un «gracias» al final): un cierre corto para que Dayana lo revise.
+  return empty
+    ? { ...draft, action: "reply", message: "Con gusto 🙏 Te bendigo.", reason: "La IA no le escribiría nada ahora; si quieres, un cierre corto." }
+    : draft;
 };

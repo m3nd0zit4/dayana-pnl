@@ -893,6 +893,12 @@ export type BrainInput = {
   timezone: string;
   /** `preview` no agenda de verdad (botón «Probar», chat con el asistente). */
   mode: "live" | "preview";
+  /**
+   * Dayana pidió una propuesta («Que la IA proponga»): siempre escribe algo. Sin `no_reply` ni
+   * «le está respondiendo a Dayana» (Naty, 2-dic: a «Gracias» tras la confirmación de Dayana la
+   * IA eligió no_reply las dos veces y salía «La IA no supo qué proponer»).
+   */
+  mustWrite?: boolean;
   now?: Date;
   /** Las últimas fotos o stickers de la persona: la IA las ve (Gemini). */
   images?: { data: Uint8Array; mediaType: string }[];
@@ -1145,7 +1151,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   // Pagos por fuera de la web: los datos y el enlace los pega el código (nunca el modelo).
   const methods = enabledMethods(config);
   // Lo último antes de lo que escribió la persona lo escribió Dayana: le está respondiendo a ella.
-  const toDayana = answeringDayana(input.transcript);
+  const toDayana = !input.mustWrite && answeringDayana(input.transcript);
   // Dice que tiene algo pendiente con Dayana (dueña, 30-nov): la reprogramación solo la tiene
   // quien pagó. Vale si es clienta (o puede serlo y Dayana lo revisa), si ya tuvo su llamada
   // (eso lo atiende Dayana), si tiene una cita, o una nota o instrucción de Dayana.
