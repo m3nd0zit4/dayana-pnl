@@ -77,6 +77,7 @@ import { inferPersonZone, trustedContactTimezone } from "./booking-time";
 import { getDateKeyInTz, getTimeLabelInTz } from "@/lib/datetime/zoned-time";
 import { whatsAppIdVariants } from "@/lib/whatsapp-contact";
 import { personFirstName } from "@/lib/person-name";
+import { cleanName } from "./display-name";
 
 /**
  * El ejecutor de la IA de WhatsApp: decide si toca contestar, espera a que la
@@ -1624,9 +1625,13 @@ const gate = async (
   // es de trabajo (interesada, clienta, comunidad), se le contesta.
   const workChat = conversation.category === "interesada" || conversation.category === "cliente" || conversation.category === "comunidad";
   if (config.audience.skipKnownContacts && !always && !workChat && !conversation.contactId) {
-    const inAddressBook = await prisma.whatsAppKnownContact.count({
+    // Solo un contacto guardado con nombre: una entrada que es solo el número (Naty, 2-dic:
+    // «+51937352565», llegó del live 36 min antes de escribir) no es familia ni amigos.
+    const saved = await prisma.whatsAppKnownContact.findMany({
       where: { phone: conversation.externalThreadId, removedAt: null },
+      select: { name: true },
     });
+    const inAddressBook = saved.filter((k) => cleanName(k.name)).length;
     if (inAddressBook > 0) {
       const hadBusiness = await prisma.conversationMessage.count({
         where: { conversationId, isAutoReply: true },

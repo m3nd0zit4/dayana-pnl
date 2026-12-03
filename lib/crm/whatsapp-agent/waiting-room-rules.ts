@@ -1,6 +1,7 @@
 import { saysTalked } from "./call-outcome-rules";
 import { isFreeCallAppointment } from "./event-title";
 import { personFirstName } from "@/lib/person-name";
+import { foldForSearch } from "../search-normalize";
 
 /**
  * La sala de espera de la llamada gratis (pedido de la dueña), en reglas
@@ -109,4 +110,22 @@ export const waitingMessage = (kind: "busy" | "not_started", name: string | null
   return kind === "busy"
     ? `${hi} 🙏 Dayana está terminando una reunión. Por favor espérala unos 5 minutos y te llama por aquí.`
     : `${hi}, ya le aviso a Dayana. En un momento te llama por aquí 🙏`;
+};
+
+/**
+ * Escribe que está ahí para su llamada (Laura/Natalia, 2-dic: «Hola» a las 8:36 p. m., su llamada
+ * era a las 8:30): un saludo o «ya estoy / aquí estoy / estoy esperando / ¿a qué hora me llama?»,
+ * corto. Con eso el aviso sale aunque Dayana le haya escrito otra hora del mismo día.
+ */
+const HERE =
+  /^(hola+|holi|buenas( (noches|tardes|dias))?|buen(os|as) (dias|tardes|noches)|ya (estoy|estoy lista|estoy listo|llegue)|(aqui|aca) estoy|estoy (lista|listo|aqui|aca|esperando|pendiente|conectada|conectado)|lista|listo|esperando|sigo esperando|ya|dayana|doctora|dra|(a que hora|cuando) me (llama|llaman|va a llamar)|me (llama|llaman|va a llamar)( dayana)?)\b[^?]{0,40}\??$/;
+/** Que no puede, que la cambien o que cancela: eso no es «estoy aquí». */
+const NOT_HERE = /\b(no (puedo|voy|alcanzo|podre|podria)|otro dia|otra hora|manana|cambiar|cambio|reagend\w*|cancel\w*|despues|mas tarde|luego)\b/;
+export const saysHere = (text: string | null | undefined): boolean => {
+  const t = foldForSearch((text ?? "").replace(/^🎤\s*/u, ""))
+    .replace(/[!.,¿¡]/g, " ")
+    .replace(/\p{Extended_Pictographic}/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t.length > 0 && t.length <= 60 && HERE.test(t) && !NOT_HERE.test(t);
 };

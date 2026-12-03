@@ -10,7 +10,7 @@ import { isIgnoredNumber } from "../whatsapp-ignored-numbers";
 import { isWhatsAppAutoReplyEnabled } from "../whatsapp-autoreply";
 import type { WhatsAppAiConfig } from "../whatsapp-ai-config";
 import { readCalendar } from "./calendar";
-import { DEFAULT_WAITING, decideWaiting, waitingMessage, type WaitingDecision } from "./waiting-room-rules";
+import { DEFAULT_WAITING, decideWaiting, saysHere, waitingMessage, type WaitingDecision } from "./waiting-room-rules";
 import { appointmentGreetingName } from "./chat-name";
 import { proactiveGate } from "./send-policy";
 
@@ -111,6 +111,8 @@ const noticeFor = async (input: {
   if (await dayanaPaymentInfoAt(input.conversationId, booking?.createdAt ?? appt.createdAt)) {
     return { sent: false, decision: { kind: "none", reason: "Dayana ya le mandó cómo pagar" }, holdAi: false };
   }
+  const lastDayanaAt = await lastDayanaMessage(input.conversationId);
+  const lastInbound = await lastInboundText(input.conversationId);
   const decision = decideWaiting({
     now: input.now,
     appointment: {
@@ -122,9 +124,9 @@ const noticeFor = async (input: {
       rescheduleSentAt: appt.rescheduleSentAt,
       checkSentAt: appt.outcomeCheckAt,
     },
-    lastInbound: await lastInboundText(input.conversationId),
+    lastInbound,
     busy: (await busyAround(input.config, input.now, appt.id)).filter((b) => b.start.getTime() !== appt.startsAt.getTime()),
-    lastDayanaAt: await lastDayanaMessage(input.conversationId),
+    lastDayanaAt,
     notices: { count: appt.waitNoticeCount, lastAt: appt.waitNoticeAt },
   });
   if (decision.kind === "none") return { sent: false, decision, holdAi: Boolean(decision.holdAi) };
@@ -138,7 +140,14 @@ const noticeFor = async (input: {
     since: booking?.createdAt ?? appt.createdAt,
     whenLabel: new Intl.DateTimeFormat("es-CO", { timeZone: await getOperationalTimezone(), weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(appt.startsAt),
   });
-  if (!still.on) return { sent: false, decision: { kind: "none", reason: still.why }, holdAi: false };
+  // «Otra hora» porque Dayana le escribió otra hora (Laura/Natalia, 2-dic: Dayana le puso «8:45 P.M.»
+  // a su llamada de las 8:30; a las 8:36 escribió «Hola» y la IA le mandó horas de mañana): si ella
+  // escribe que está ahí, el aviso sale igual («ya le aviso a Dayana»). Solo cuando escribe ella.
+  const dayanaMovedIt =
+    /otra_hora/.test(still.why) && Boolean(lastDayanaAt && lastDayanaAt > (booking?.createdAt ?? appt.createdAt));
+  if (!still.on && !(!input.onlyBusy && dayanaMovedIt && saysHere(lastInbound))) {
+    return { sent: false, decision: { kind: "none", reason: still.why }, holdAi: false };
+  }
   // El reloj (nadie escribió): pasa por la puerta única; con Dayana escribiendo no sale.
   if (input.onlyBusy) {
     const gate = await proactiveGate({ conversationId: input.conversationId, kind: "waiting_room", personTz: await getOperationalTimezone(), now: input.now });

@@ -503,9 +503,10 @@ export type WhatsAppAiConfig = z.infer<typeof whatsAppAiConfigSchema>;
 
 export const defaultWhatsAppAiConfig = (): WhatsAppAiConfig => ({
   identity: "assistant",
-  // Con el número compartido, lo seguro es no hablarle a quien ya conoce a
-  // Dayana: su familia no debería recibir una lista de precios.
-  audience: { skipKnownContacts: true, skipCustomers: false },
+  // Apagado (dueña, 2-dic: «Naty no es un contacto conocido; el modelo no tiene que clasificar eso
+  // a menos que se lo pida»): la libreta del celular trae números de lives sin nombre. Los números
+  // de familia y amigos los marca Dayana como personales; este interruptor queda en Ajustes → IA.
+  audience: { skipKnownContacts: false, skipCustomers: false },
   schedule: {
     mode: "always",
     days: [1, 2, 3, 4, 5],

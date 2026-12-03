@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { decideWaiting, waitingMessage } from "./waiting-room-rules";
+import { decideWaiting, saysHere, waitingMessage } from "./waiting-room-rules";
 
 const start = new Date("2026-10-20T15:00:00Z");
 const min = (m: number) => new Date(start.getTime() + m * 60_000);
@@ -69,4 +69,18 @@ describe("la sala de espera no pisa el seguimiento de la llamada (auditoría 21-
     const d = decideWaiting({ ...base, now: min(2), busy: [{ start: min(-60), end: min(10) }], lastInbound: "sii ya hablé con ella" });
     expect(d.kind).toBe("none");
   });
+});
+
+describe("saysHere: escribe que está ahí para su llamada (Laura, 2-dic)", () => {
+  test.each(["Hola", "hola!", "Buenas noches", "Ya estoy", "Aquí estoy 🙏", "Estoy esperando", "¿A qué hora me llama?", "🎤 Hola, ya estoy lista"])(
+    "sí: %s",
+    (t) => expect(saysHere(t)).toBe(true)
+  );
+  test.each([
+    "Ya no puedo, mejor mañana",
+    "Hola, ¿podemos cambiar la hora?",
+    "Dayana no puedo hoy",
+    "Hola quisiera saber cuánto cuestan las sesiones y cómo es el proceso con Dayana",
+    "",
+  ])("no: %s", (t) => expect(saysHere(t)).toBe(false));
 });

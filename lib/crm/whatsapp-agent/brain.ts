@@ -57,6 +57,7 @@ import { saysSelfHarm } from "./pause-rules";
 import { asksForCall, seriousReply } from "./serious-reply";
 import { familyPaidReply, paidForFamily } from "./family-paid";
 import { noMoneyReply, saysNoMoney } from "./no-money";
+import { waitingMessage } from "./waiting-room-rules";
 import { insults, RUDE_REPLY, rudeReplied } from "./rude-reply";
 import { answeringDayana, givesEmergencyAdvice, withoutRepeatedGreeting, promisesHandoff, typedPaymentData, urlKeys, asksAboutSchedule, withoutInventedUrls, withoutPlaceholders, writesOwnHours, fixZoneClaims, asksForSlots, asksWhenInstead } from "./reply-guards";
 import { foldForSearch } from "../search-normalize";
@@ -237,6 +238,9 @@ export type BrainResult = {
   /** `cachedTokens`: de la entrada, lo que Gemini ya tenía en su caché (cobra el 10 %). */
   usage: { inputTokens?: number; outputTokens?: number; cachedTokens?: number };
 };
+
+/** Minutos después de la hora de la llamada gratis en que todavía «es ahora» (Dayana puede llamar tarde). */
+const CALL_NOW_MIN = 40;
 
 export type TranscriptLine = {
   direction: "INBOUND" | "OUTBOUND";
@@ -1059,6 +1063,15 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   const personTz = () => state.country?.timezone ?? input.freeCall?.personTimezone ?? null;
   // Ya tiene la llamada gratis: si pide otra hora, se mueve (no se escala).
   const upcomingCall = autoBook && input.conversationId ? await upcomingFreeCall(input.conversationId, config, now).catch(() => null) : null;
+  // Su llamada gratis es AHORA (empezó hace 40 min o menos): «upcoming» solo ve las que no han
+  // empezado (Laura/Natalia, 2-dic: escribió «Hola» a las 8:36 por su llamada de las 8:30 y la IA,
+  // sin ver ninguna, le mandó horas de mañana).
+  const callNow =
+    salesOn && input.conversationId && !upcomingCall
+      ? await upcomingFreeCall(input.conversationId, config, new Date(now.getTime() - CALL_NOW_MIN * 60_000))
+          .then((c) => (c && c.startsAt.getTime() <= now.getTime() ? c : null))
+          .catch(() => null)
+      : null;
   // Para decirle que su llamada sigue en pie (también en copiloto): la que tiene, sea quien sea que la agendó.
   const upcomingForLead =
     upcomingCall ?? (salesOn && input.conversationId ? await upcomingFreeCall(input.conversationId, config, now).catch(() => null) : null);
@@ -2142,6 +2155,9 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
         : chatPayInfo
           ? `DAYANA YA LE MANDÓ CÓMO PAGAR${chatPayInfo.sentAt ? ` (${new Intl.DateTimeFormat("es-CO", { timeZone: timezone, weekday: "long", day: "numeric", month: "long" }).format(chatPayInfo.sentAt)})` : ""}: ya hablaron de la sesión y los valores. Si quiere pagar o empezar, dile que puede hacer el pago con los datos que le envió Dayana y que te mande el comprobante por aquí para que Dayana lo verifique; pregúntale si tiene alguna dificultad para pagar. No le mandes otras cuentas salvo que las pida.`
           : null,
+      callNow
+        ? `SU LLAMADA GRATIS ES AHORA: ${dualZoneLabel(callNow.startsAt.toISOString(), personTz() ?? timezone, timezone)}. Dayana la llama por WhatsApp a este número en estos minutos. Si saluda o pregunta por la llamada, dile que Dayana la llama en un momento. No le ofrezcas otras horas ni la muevas, salvo que ella diga que no puede o pida cambiarla.`
+        : null,
       upcomingCall
         ? upcomingCall.source === "calendar"
           ? `SU LLAMADA GRATIS YA ESTÁ AGENDADA (la puso Dayana en su calendario): ${dualZoneLabel(upcomingCall.startsAt.toISOString(), personTz() ?? timezone, timezone)}. Si pide cambiarla o cancelarla, dile que le pasas su pedido a Dayana y escala con category=reschedule (tú no la mueves).`
@@ -2560,7 +2576,26 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
       reason: `Dice que pagó por alguien de su familia o que esa persona ya empezó contigo: «${lastInbound.join(" ").slice(0, 160)}». La IA le dijo que te avisa.`,
     };
   }
-  const noMoney = noMoneyEarly && !rudeNow && !riskNow && !familyPaid && !state.receipt;
+  // Su llamada es ahora y el modelo le ofreció otras horas sin que ella dijera que no puede:
+  // sale «ya le aviso a Dayana, en un momento te llama» y Dayana recibe el aviso (Laura, 2-dic).
+  const callNowHold =
+    Boolean(callNow) &&
+    Boolean(state.slotOffer || state.pendingSlots) &&
+    !state.booking &&
+    !saysCantMakeIt(lastInbound, callNow ? { hm: getTimeHmInTz(callNow.startsAt, personTz() ?? timezone) } : undefined) &&
+    !/(cambiar|cambio|otro d[ií]a|otra hora|reagend|mañana|no puedo|cancel)/i.test(lastInbound.join(" "));
+  if (callNowHold && callNow) {
+    log("call_now_hold", { auto: true }, { ok: true, note: "Su llamada gratis es ahora: no se le mandan otras horas." });
+    state.slotOffer = null;
+    state.pendingSlots = null;
+    state.links = [];
+    state.silentEscalation = {
+      category: "other",
+      severity: "normal",
+      reason: `Está esperando su llamada gratis de ${dualZoneLabel(callNow.startsAt.toISOString(), timezone, timezone)}: escribió «${lastInbound.join(" ").slice(0, 120)}». La IA le dijo que la llamas en un momento.`,
+    };
+  }
+  const noMoney = noMoneyEarly && !rudeNow && !riskNow && !familyPaid && !callNowHold && !state.receipt;
   if (noMoney) {
     log("no_money_reply", { auto: true }, { ok: true, replaced: modelOutcome.kind === "reply" ? modelOutcome.message : `escalate:${modelOutcome.category}`, note: "Lo puso el código: dijo que no tiene dinero; se le ofreció la comunidad." });
     state.slotOffer = null;
@@ -2630,6 +2665,8 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
   }
   const outcome: BrainOutcome = rudeNow
     ? { kind: "reply", message: state.noReply ? "" : RUDE_REPLY }
+    : callNowHold
+    ? { kind: "reply", message: waitingMessage("not_started", sureFirstName(nameInfo)) }
     : familyPaid
     ? { kind: "reply", message: familyPaidReply(sureFirstName(nameInfo)) }
     : noMoney
@@ -3112,7 +3149,7 @@ export const think = async (input: BrainInput): Promise<BrainResult> => {
           ...answered,
           // Ya saludó en las últimas 12 h: sin otro «Hola… te bendigo» al empezar (Malka, 28-oct).
           message: withoutRepeatedGreeting(
-            serious || rudeNow || familyPaid || noMoney ? answered.message : withAgenda(withWorkshop(named(replyText(answered.message))!)),
+            serious || rudeNow || familyPaid || noMoney || callNowHold ? answered.message : withAgenda(withWorkshop(named(replyText(answered.message))!)),
             input.transcript,
             now.getTime()
           ),
