@@ -15,6 +15,8 @@ type Props = {
   block?: boolean;
   className?: string;
   onActivate?: () => void;
+  /** `ghost`: botón secundario (borde, sin relleno de acento). */
+  variant?: "primary" | "ghost";
 };
 
 /** El botón de la única acción de la campaña. */
@@ -27,8 +29,12 @@ const CampaignCta = ({
   block = false,
   className = "",
   onActivate,
+  variant = "primary",
 }: Props) => {
-  const cls = `cmp-btn ${size === "lg" ? "cmp-btn--lg" : ""} ${block ? "cmp-btn--block" : ""} ${className}`;
+  const cls =
+    variant === "ghost"
+      ? `inline-flex items-center justify-center gap-2 rounded-full border border-[var(--cmp-pill-line)] bg-[var(--cmp-pill-bg)] px-5 py-3 font-[font2] text-sm text-[var(--cmp-card-fg)] transition-transform duration-200 hover:-translate-y-0.5 ${block ? "w-full" : ""} ${className}`
+      : `cmp-btn ${size === "lg" ? "cmp-btn--lg" : ""} ${block ? "cmp-btn--block" : ""} ${className}`;
   const onClick = () => {
     if (track) reportWhatsAppClick(track);
     onActivate?.();

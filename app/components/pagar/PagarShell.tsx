@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import PublicProductCard from "@/app/components/productos/PublicProductCard";
-import RevealScope from "@/app/components/common/RevealScope";
+import PaymentSeasonFrame, { type PaymentLook } from "@/app/components/pagar/PaymentSeasonFrame";
 import { BRAND } from "@/lib/contact";
 import type { Plan } from "@/lib/plans";
 
@@ -24,6 +24,10 @@ import type { Plan } from "@/lib/plans";
  * comparativa, sin las otras opciones y sin argumentos de venta. Quien llega
  * aquí ya decidió; todo lo que se añada es una oportunidad de reconsiderarlo.
  * Por eso tampoco lleva el chrome de marketing (ver `app/providers.tsx`).
+ *
+ * Viste la temporada (`PaymentSeasonFrame`): portada con la foto de Dayana y la
+ * tarjeta clara (de regalo en Navidad). Sólo presentación: precio, rieles y
+ * textos son los mismos.
  */
 
 type Props = {
@@ -51,6 +55,8 @@ type Props = {
    * se da, cada tarjeta calcula el suyo a partir del plan y la región.
    */
   priceLabel?: string;
+  /** El «look» de temporada (`getCampaignLook`), el mismo del taller. */
+  look: PaymentLook;
 };
 
 const PagarShell = ({
@@ -60,53 +66,45 @@ const PagarShell = ({
   note = null,
   action,
   priceLabel,
+  look,
 }: Props) => (
-  <main className="flex min-h-[100svh] items-center justify-center bg-hero-paper px-5 py-12 text-ink">
-    {/* Una entrada y nada más. Quien abre un enlace de pago ya decidió:
-        animar esta pantalla sólo retrasa el botón. */}
-    <RevealScope className="w-full max-w-md" selector=".reveal" y={24} step={0}>
-      <div className="reveal">
-        <p className="font-[font2] text-[10px] uppercase tracking-[0.3em] text-terracotta">
-          {BRAND.name}
-        </p>
-
-        <h1 className="mt-4 font-[font2] text-3xl uppercase leading-[0.95]">
-          {greetingName ? `Hola, ${greetingName}` : "Tu pago"}
-        </h1>
-
-
-        {note && (
-          <p className="[overflow-wrap:anywhere] mt-3 font-[font1] text-base leading-snug text-black/60">
-            {note}
-          </p>
-        )}
-
-        {plans.length > 1 && (
-          <p className="mt-3 font-[font1] text-base leading-snug text-black/60">
-            Elige una opción y págala aquí mismo.
-          </p>
-        )}
-
-        <div className="mt-8 flex flex-col gap-6">
-          {plans.map((plan) => (
-            <PublicProductCard
-              key={plan.id}
-              plan={plan}
-              isColombia={isColombia}
-              size="sm"
-              priceLabel={priceLabel}
-              action={action(plan)}
-            />
-          ))}
-        </div>
-
-        <p className="mt-6 text-center font-[font1] text-xs leading-relaxed text-black/45">
-          Pago seguro. Al terminar recibes la confirmación por correo y
-          coordinamos tu agenda.
-        </p>
-      </div>
-    </RevealScope>
-  </main>
+  <PaymentSeasonFrame
+    {...look}
+    eyebrow={BRAND.name}
+    title={greetingName ? `Hola, ${greetingName}` : "Tu pago"}
+    intro={
+      note || plans.length > 1 ? (
+        <>
+          {note && <p>{note}</p>}
+          {plans.length > 1 && (
+            <p className={note ? "mt-3" : undefined}>Elige una opción y págala aquí mismo.</p>
+          )}
+        </>
+      ) : undefined
+    }
+    boxed={plans.length === 1}
+    below={
+      <p className="font-[font1] text-xs leading-relaxed text-[var(--cmp-muted)]">
+        Pago seguro. Al terminar recibes la confirmación por correo y
+        coordinamos tu agenda.
+      </p>
+    }
+  >
+    {/* Una sola opción: va dentro de la tarjeta de regalo. Varias: cada una
+        es ya una tarjeta, una debajo de otra. */}
+    <div className="flex flex-col gap-6">
+      {plans.map((plan) => (
+        <PublicProductCard
+          key={plan.id}
+          plan={plan}
+          isColombia={isColombia}
+          size="sm"
+          priceLabel={priceLabel}
+          action={action(plan)}
+        />
+      ))}
+    </div>
+  </PaymentSeasonFrame>
 );
 
 export default PagarShell;

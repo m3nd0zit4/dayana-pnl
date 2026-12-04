@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import PagarShell from "@/app/components/pagar/PagarShell";
+import PaymentSeasonFrame from "@/app/components/pagar/PaymentSeasonFrame";
+import { pickVista } from "@/app/components/webinar/event-view";
 import PaymentLinkCheckout from "@/app/components/pagar/PaymentLinkCheckout";
 import {
   markPaymentLinkOpened,
@@ -13,6 +15,7 @@ import { getServerUserCountry } from "@/lib/geo/user-country";
 import { BRAND } from "@/lib/contact";
 import { prisma } from "@/lib/db";
 import { packageLinkMetadata, paymentLinkFallbackMetadata } from "@/lib/payment-link-og";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 
 export const dynamic = "force-dynamic";
 
@@ -67,8 +70,11 @@ export const generateMetadata = async ({
  */
 const PagarPage = async ({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  /** `?vista=navidad|normal`: vista previa de un diseño sin tocar nada. */
+  searchParams: Promise<{ vista?: string | string[] }>;
 }) => {
   const { token } = await params;
   const userCountry = await getServerUserCountry().catch(() => null);
@@ -87,24 +93,24 @@ const PagarPage = async ({
 
   const { plans, contact, note, custom } = link;
 
+  // El «look» de temporada (Navidad o normal), el mismo del taller. Nunca lanza.
+  const { vista } = await searchParams;
+  const look = await getCampaignLook({ forceDesign: pickVista(vista) });
+
   // Un enlace de monto libre se paga una sola vez. Quien vuelve a abrirlo ya
   // pagado ve que está resuelto, no un 404 que parezca que falló.
   if (custom?.paid) {
     return (
-      <main className="flex min-h-[100svh] items-center justify-center bg-hero-paper px-5 py-12 text-ink">
-        <div className="w-full max-w-md">
-          <p className="font-[font2] text-[10px] uppercase tracking-[0.3em] text-terracotta">
-            {BRAND.name}
-          </p>
-          <h1 className="mt-4 font-[font2] text-3xl uppercase leading-[0.95]">
-            Este pago ya está recibido
-          </h1>
-          <p className="mt-3 font-[font1] text-base leading-snug text-black/60">
-            No tienes que hacer nada más. Si tienes alguna duda, escríbele a
-            Dayana por WhatsApp.
-          </p>
-        </div>
-      </main>
+      <PaymentSeasonFrame
+        {...look}
+        eyebrow={BRAND.name}
+        title="Este pago ya está recibido"
+      >
+        <p className="font-[font1] text-base leading-snug opacity-75">
+          No tienes que hacer nada más. Si tienes alguna duda, escríbele a
+          Dayana por WhatsApp.
+        </p>
+      </PaymentSeasonFrame>
     );
   }
 
@@ -116,6 +122,7 @@ const PagarPage = async ({
       greetingName={greetingFor(contact?.firstName)}
       note={note}
       priceLabel={custom?.amountLabel}
+      look={look}
       action={(plan) => (
         <PaymentLinkCheckout
           plan={plan}

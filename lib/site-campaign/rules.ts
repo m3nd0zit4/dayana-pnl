@@ -180,17 +180,20 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
     imageWide: "/campanas/normal-wide.webp",
     imageAlt: "Dayana Beltrán sonriendo en su estudio",
   },
+  // El inicio, también en Navidad, es para agendar la sesión gratis (dueña,
+  // 4-dic: «la página normal navideña… debería decir lo del agendamiento»).
+  // El evento gratuito tiene su propia página; el anuncio al bajar lleva a él.
   navidad: {
-    action: "evento",
+    action: "llamada",
     eyebrow: "Especial de Navidad",
     headline: "Cierra tu año en paz y empieza el próximo con claridad",
     subheadline:
-      "Un encuentro en vivo y gratuito con Dayana para soltar lo que pesa de este año y decidir cómo quieres vivir el que viene.",
-    ctaLabel: "Reservar mi lugar gratis",
+      "Agenda una sesión gratis de 15 minutos con Dayana: le cuentas qué te pesa de este año y sales con claridad sobre tu siguiente paso.",
+    ctaLabel: "Agendar mi sesión gratis",
     points: [
-      "En vivo con Dayana, sin costo",
-      "Herramientas para soltar lo que pesa",
-      "Tu intención clara para el nuevo año",
+      "15 minutos, en vivo y solo para ti",
+      "Suelta lo que te pesa de este año",
+      "Tu siguiente paso claro para el nuevo año",
     ],
     image: "/campanas/navidad-hero.webp",
     imageWide: "/campanas/navidad-wide.webp",
@@ -391,6 +394,12 @@ export type ResolvedCampaign = {
   announcement: (Announcement & { href: string; external: boolean }) | null;
   callMinutes: number;
   style: CampaignStyle;
+  /** El evento gratuito abierto, aunque el botón principal sea la llamada (/enlaces lo destaca). */
+  openEvent: CampaignEvent | null;
+  /** Cuenta regresiva del evento abierto (real, con hora, futura). */
+  openEventCountdownTo: string | null;
+  /** WhatsApp directo con el mensaje de la llamada. */
+  callHref: string;
 };
 
 export const resolveDesign = (
@@ -443,10 +452,40 @@ export const resolveCampaign = (
         : content,
     countdownTo,
     event: useEvent ? event : null,
-    announcement: ann.enabled ? { ...ann, ...(useEvent || !wantsEvent ? {} : callAnnouncementCopy(config)), href, external } : null,
+    announcement: ann.enabled ? announcementFor(design, ann, event, useEvent, wantsEvent, href, external, config) : null,
     callMinutes: config.call.minutes,
     style: config.style[design],
+    openEvent: event,
+    openEventCountdownTo: futureStart(event, now),
+    callHref,
   };
+};
+
+const futureStart = (event: CampaignEvent | null, now: Date): string | null => {
+  if (!event?.startsAtIso || !event.startsAtHasTime) return null;
+  const start = new Date(event.startsAtIso);
+  return start.getTime() > now.getTime() ? start.toISOString() : null;
+};
+
+/**
+ * El anuncio al bajar. En Navidad, si hay un evento gratuito abierto, lleva al
+ * evento aunque el botón principal sea la llamada (como la referencia: el
+ * sitio madre muestra el popup y el popup lleva a la página del evento). Sin
+ * evento, el texto del evento mentiría: el de la llamada.
+ */
+const announcementFor = (
+  design: "normal" | "navidad",
+  ann: Announcement,
+  event: CampaignEvent | null,
+  useEvent: boolean,
+  wantsEvent: boolean,
+  href: string,
+  external: boolean,
+  config: CampaignConfig
+) => {
+  if (design === "navidad" && event) return { ...ann, href: event.publicPath, external: false };
+  if (design === "navidad" || (wantsEvent && !useEvent)) return { ...ann, ...callAnnouncementCopy(config), href, external };
+  return { ...ann, href, external };
 };
 
 /** Textos de la llamada para cuando un diseño de evento se queda sin evento. */
@@ -474,7 +513,7 @@ export { announcementAllowedOn } from "./announcement-path";
 export const CAMPAIGN_AGENT_RULES = [
   "Una sola acción por diseño: `llamada` (sesión gratis 1:1 de 15 minutos, la agenda la asistente por WhatsApp) o `evento` (el evento gratuito abierto). No agregues otros botones.",
   "La cuenta regresiva sale sola cuando la acción es `evento` y el evento está publicado con fecha y hora. Nunca escribas una fecha o una urgencia falsa en el texto.",
-  "Para un evento nuevo: créalo con `create_free_event`, complétalo con `update_free_webinar` y publícalo (isActive true); luego pon `action: \"evento\"` en el diseño que corresponda.",
+  "Para un evento nuevo: créalo con `create_free_event`, complétalo con `update_free_webinar` y publícalo (isActive true); en Navidad aparece solo en /enlaces (tarjeta destacada + botón de WhatsApp) y en el anuncio al bajar; el botón del inicio sigue siendo agendar la sesión gratis (decisión de la dueña). Sólo si la dueña lo pide, `action: \"evento\"` pone el evento también en el inicio.",
   "Sin precios ni enlaces dentro del texto. Sin palabras de PNL: Dayana es coach.",
   "Imágenes: sólo rutas del sitio (`/campanas/…`), listadas en `site_campaign_get.images`.",
   "Lo estético se cambia al instante con `style.<diseño>` (paleta, letra de títulos, portada, forma del botón, movimiento, nieve, guirnalda y orden/visibilidad de secciones), eligiendo SOLO entre las opciones de `site_campaign_get.styleOptions`. Nunca colores sueltos.",

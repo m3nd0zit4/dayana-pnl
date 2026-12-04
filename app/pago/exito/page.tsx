@@ -26,6 +26,9 @@ import { payerCountryOf } from "@/lib/crm/payer-country";
 import CheckoutAbandonCleanup from "../../components/pago/CheckoutAbandonCleanup";
 import PurchaseConversionTracking from "../../components/pago/PurchaseConversionTracking";
 import { purchaseEventId } from "@/lib/meta/capi";
+import PaymentSeasonFrame from "../../components/pagar/PaymentSeasonFrame";
+import { pickVista } from "../../components/webinar/event-view";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +53,8 @@ type SearchParams = {
   /** Alta de suscripción de PayPal — `suscripcion=1` + la referencia. */
   suscripcion?: string;
   plan?: string;
+  /** Vista previa de un diseño (`navidad` | `normal`) sin tocar nada. */
+  vista?: string | string[];
 };
 
 type Resolved = {
@@ -369,8 +374,21 @@ const Page = async ({ searchParams }: PageProps) => {
           ? params.plan
           : undefined;
 
+  // El «look» de temporada (Navidad o normal), el mismo del taller. Nunca lanza.
+  const look = await getCampaignLook({ forceDesign: pickVista(params.vista) });
+
   return (
-    <main data-nav-color="dark" className="relative min-h-screen bg-linen text-[#141118] overflow-hidden">
+    <PaymentSeasonFrame
+      {...look}
+      withNav
+      eyebrow={eyebrow}
+      title={heading}
+      below={
+        <p className="font-[font1] text-[11px] tracking-wide text-[var(--cmp-muted)]">
+          o escríbenos al {WHATSAPP_NUMBER}
+        </p>
+      }
+    >
       {failedEnrollmentId ? (
         <CheckoutAbandonCleanup enrollmentId={failedEnrollmentId} />
       ) : null}
@@ -383,210 +401,177 @@ const Page = async ({ searchParams }: PageProps) => {
           eventId={purchaseEventIdValue}
         />
       ) : null}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none opacity-80"
-        style={{
-          background: [
-            "radial-gradient(60% 40% at 15% 10%, color-mix(in oklab, var(--color-blush) 30%, transparent), transparent 60%)",
-            "radial-gradient(50% 45% at 85% 90%, rgba(20,17,24,0.06), transparent 65%)",
-          ].join(","),
-        }}
-      />
 
-      <section className="relative px-4 lg:px-8 pt-36 lg:pt-44 pb-24 max-w-2xl mx-auto">
-        <div className="font-[font2] uppercase text-xs tracking-[0.4em] text-black/55 mb-5">
-          {eyebrow}
-        </div>
-        <h1 className="font-[font2] uppercase text-4xl lg:text-6xl leading-[0.95] mb-8">
-          {heading}
-        </h1>
-
-        {isSuccess && (
-          <div className="rounded-2xl border border-black/10 bg-white p-6 mb-10 shadow-[0_10px_30px_rgba(20,17,24,0.06)]">
-            <div className="flex items-center gap-4">
-              <div className="relative w-12 h-12 shrink-0">
-                <div className="absolute inset-0 rounded-full bg-[#141118]/[0.07]" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-6 h-6 text-linen"
-                    aria-hidden="true"
-                  >
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
+      {isSuccess && (
+        <div className="mb-8 rounded-[var(--radius-2xl)] border border-[var(--cmp-line)] bg-[var(--color-paper)] p-5 sm:p-6">
+          <div className="flex items-center gap-4">
+            <div
+              aria-hidden="true"
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--cmp-accent)] text-[var(--color-paper)]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-6 w-6"
+              >
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              {planTitle && (
+                <div className="font-[font2] text-xs uppercase tracking-[0.3em] opacity-70">
+                  {planTitle}
+                  {planSessions ? ` · ${planSessions}` : ""}
                 </div>
-              </div>
-              <div className="min-w-0">
-                {planTitle && (
-                  <div className="font-[font2] uppercase text-xs tracking-[0.3em] text-black/55">
-                    {planTitle}
-                    {planSessions ? ` · ${planSessions}` : ""}
-                  </div>
-                )}
-                {amountLabel && (
-                  <div className="font-[font1] text-3xl mt-1 leading-none">
-                    {amountLabel}{" "}
-                    <span className="font-[font2] uppercase text-xs tracking-[0.3em] text-black/50">
-                      {paymentCurrency ?? "USD"}
-                    </span>
-                  </div>
-                )}
-              </div>
+              )}
+              {amountLabel && (
+                <div className="mt-1 font-[font1] text-3xl leading-none">
+                  {amountLabel}{" "}
+                  <span className="font-[font2] text-xs uppercase tracking-[0.3em] opacity-65">
+                    {paymentCurrency ?? "USD"}
+                  </span>
+                </div>
+              )}
             </div>
-            {result.refLabel && (
-              <div className="font-[font1] text-[11px] text-black/45 mt-4 break-all">
-                Ref: {result.refLabel}
-              </div>
-            )}
           </div>
-        )}
-
-        {isProcessing && (
-          <p className="font-[font1] text-black/70 text-base lg:text-lg leading-relaxed mb-10">
-            Tu medio de pago puede tardar unos minutos en confirmarse. Te
-            escribiremos por WhatsApp apenas quede listo. No necesitas volver a
-            pagar.
-          </p>
-        )}
-
-        {isFailed && (
-          <p className="font-[font1] text-black/70 text-base lg:text-lg leading-relaxed mb-10">
-            El pago no se completó. Puedes intentarlo de nuevo desde la sección
-            de servicios o escribirnos por WhatsApp para ayudarte.
-          </p>
-        )}
-
-        {result.status === "unknown" && (
-          <p className="font-[font1] text-black/70 text-base lg:text-lg leading-relaxed mb-10">
-            No pudimos recuperar el detalle de tu pago. Si completaste la
-            operación, escríbenos por WhatsApp y lo verificamos contigo.
-          </p>
-        )}
-
-        {isSuccess && postPaymentMode === "none" && (
-          <p className="font-[font1] text-black/75 text-base lg:text-lg leading-relaxed mb-6">
-            Tu pago quedó vinculado a tu contacto. Agenda tu primera sesión por
-            WhatsApp cuando quieras.
-          </p>
-        )}
-
-        {isSuccess && postPaymentMode === "legacy" && (
-          <p className="font-[font1] text-black/75 text-base lg:text-lg leading-relaxed mb-6">
-            Para vincular este pago en nuestro sistema, confirma tu teléfono a
-            continuación.
-          </p>
-        )}
-
-        {isSuccess && postPaymentMode === "email-only" && (
-          <p className="font-[font1] text-black/75 text-base lg:text-lg leading-relaxed mb-6">
-            Tu pago quedó vinculado. Si quieres, puedes dejar tu correo para
-            recibir confirmaciones.
-          </p>
-        )}
-
-        {isSuccess && postPaymentMode !== "none" && (
-          <PostPaymentLeadForm
-            enrollmentId={enrollmentId}
-            planId={planId}
-            mode={postPaymentMode}
-            {...(payerCountry ? { defaultCountry: payerCountry } : {})}
-          />
-        )}
-
-        {isSuccess && coursePortal && (
-          <div className="rounded-2xl border border-blush/45 bg-blush/[0.14] p-6 mb-10">
-            <div className="font-[font2] uppercase text-xs tracking-[0.3em] text-terracotta-deep mb-3">
-              Portal de miembros
+          {result.refLabel && (
+            <div className="mt-4 break-all font-[font1] text-[11px] opacity-60">
+              Ref: {result.refLabel}
             </div>
-            {coursePortal === "invite" ? (
-              <>
-                <p className="font-[font1] text-black/75 text-sm lg:text-base leading-relaxed mb-5">
-                  {portalKind === "WORKSHOP"
-                    ? "Te enviamos un correo para crear tu cuenta del portal de miembros: con ella podrás volver a entrar a la página completa de tu taller cuando quieras."
-                    : "Te enviamos un correo para crear tu cuenta del portal de miembros: ahí encontrarás el enlace de las clases en vivo, las grabaciones y los módulos del curso."}
-                </p>
-                <Link
-                  href="/miembros/crear-cuenta"
-                  className="inline-block rounded-full bg-[#141118] text-linen font-[font2] uppercase text-xs tracking-[0.25em] px-8 py-3.5 hover:bg-black transition-colors"
-                >
-                  Crear mi cuenta
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="font-[font1] text-black/75 text-sm lg:text-base leading-relaxed mb-5">
-                  {portalKind === "WORKSHOP"
-                    ? "Ya tienes cuenta del portal. Entra para ver la página completa de tu taller."
-                    : "Tu mensualidad quedó al día. Entra al portal para ver las próximas clases, grabaciones y módulos."}
-                </p>
-                <Link
-                  href="/miembros"
-                  className="inline-block rounded-full bg-[#141118] text-linen font-[font2] uppercase text-xs tracking-[0.25em] px-8 py-3.5 hover:bg-black transition-colors"
-                >
-                  Entrar al portal
-                </Link>
-              </>
-            )}
-          </div>
-        )}
-
-        {/*
-          Con portal, entrar es lo que la clienta quiere hacer ahora, así que
-          es la acción principal y WhatsApp baja a secundaria. En terapias es al
-          revés: lo siguiente es agendar.
-        */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          {abrePortal ? (
-            <Link
-              href={coursePortal === "invite" ? "/miembros/crear-cuenta" : "/miembros"}
-              className="w-full cursor-pointer sm:flex-1 rounded-full bg-[#141118] text-linen font-[font2] uppercase text-xs tracking-[0.25em] py-3.5 hover:bg-black transition-colors text-center"
-            >
-              {coursePortal === "invite"
-                ? "Crear mi cuenta"
-                : portalKind === "WORKSHOP"
-                  ? "Ver mi taller"
-                  : "Entrar a mis clases"}
-            </Link>
-          ) : (
-            <a
-              href={buildWhatsAppUrl(whatsappMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full cursor-pointer sm:flex-1 rounded-full bg-[#141118] text-linen font-[font2] uppercase text-xs tracking-[0.25em] py-3.5 hover:bg-black transition-colors text-center"
-            >
-              {isSuccess ? "Agendar por WhatsApp" : "Escribir por WhatsApp"}
-            </a>
-          )}
-          {abrePortal ? (
-            <a
-              href={buildWhatsAppUrl(whatsappMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full cursor-pointer sm:flex-1 rounded-full border border-black/20 text-black/70 font-[font2] uppercase text-xs tracking-[0.25em] py-3.5 hover:bg-black/[0.04] hover:text-black transition-colors text-center"
-            >
-              Escribir por WhatsApp
-            </a>
-          ) : (
-            <Link
-              href="/"
-              className="w-full cursor-pointer sm:flex-1 rounded-full border border-black/20 text-black/70 font-[font2] uppercase text-xs tracking-[0.25em] py-3.5 hover:bg-black/[0.04] hover:text-black transition-colors text-center"
-            >
-              Volver al inicio
-            </Link>
           )}
         </div>
+      )}
 
-        <div className="mt-8 font-[font1] text-[11px] text-black/45 tracking-wide">
-          o escríbenos al {WHATSAPP_NUMBER}
+      {isProcessing && (
+        <p className="mb-8 font-[font1] text-base leading-relaxed opacity-80 lg:text-lg">
+          Tu medio de pago puede tardar unos minutos en confirmarse. Te
+          escribiremos por WhatsApp apenas quede listo. No necesitas volver a
+          pagar.
+        </p>
+      )}
+
+      {isFailed && (
+        <p className="mb-8 font-[font1] text-base leading-relaxed opacity-80 lg:text-lg">
+          El pago no se completó. Puedes intentarlo de nuevo desde la sección
+          de servicios o escribirnos por WhatsApp para ayudarte.
+        </p>
+      )}
+
+      {result.status === "unknown" && (
+        <p className="mb-8 font-[font1] text-base leading-relaxed opacity-80 lg:text-lg">
+          No pudimos recuperar el detalle de tu pago. Si completaste la
+          operación, escríbenos por WhatsApp y lo verificamos contigo.
+        </p>
+      )}
+
+      {isSuccess && postPaymentMode === "none" && (
+        <p className="mb-6 font-[font1] text-base leading-relaxed opacity-85 lg:text-lg">
+          Tu pago quedó vinculado a tu contacto. Agenda tu primera sesión por
+          WhatsApp cuando quieras.
+        </p>
+      )}
+
+      {isSuccess && postPaymentMode === "legacy" && (
+        <p className="mb-6 font-[font1] text-base leading-relaxed opacity-85 lg:text-lg">
+          Para vincular este pago en nuestro sistema, confirma tu teléfono a
+          continuación.
+        </p>
+      )}
+
+      {isSuccess && postPaymentMode === "email-only" && (
+        <p className="mb-6 font-[font1] text-base leading-relaxed opacity-85 lg:text-lg">
+          Tu pago quedó vinculado. Si quieres, puedes dejar tu correo para
+          recibir confirmaciones.
+        </p>
+      )}
+
+      {isSuccess && postPaymentMode !== "none" && (
+        <PostPaymentLeadForm
+          enrollmentId={enrollmentId}
+          planId={planId}
+          mode={postPaymentMode}
+          {...(payerCountry ? { defaultCountry: payerCountry } : {})}
+        />
+      )}
+
+      {isSuccess && coursePortal && (
+        <div className="mb-8 rounded-[var(--radius-2xl)] border border-blush/45 bg-blush/[0.14] p-5 sm:p-6">
+          <div className="mb-3 font-[font2] text-xs uppercase tracking-[0.3em] text-[var(--cmp-accent)]">
+            Portal de miembros
+          </div>
+          {coursePortal === "invite" ? (
+            <>
+              <p className="mb-5 font-[font1] text-sm leading-relaxed opacity-85 lg:text-base">
+                {portalKind === "WORKSHOP"
+                  ? "Te enviamos un correo para crear tu cuenta del portal de miembros: con ella podrás volver a entrar a la página completa de tu taller cuando quieras."
+                  : "Te enviamos un correo para crear tu cuenta del portal de miembros: ahí encontrarás el enlace de las clases en vivo, las grabaciones y los módulos del curso."}
+              </p>
+              <Link href="/miembros/crear-cuenta" className="cmp-btn">
+                Crear mi cuenta
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="mb-5 font-[font1] text-sm leading-relaxed opacity-85 lg:text-base">
+                {portalKind === "WORKSHOP"
+                  ? "Ya tienes cuenta del portal. Entra para ver la página completa de tu taller."
+                  : "Tu mensualidad quedó al día. Entra al portal para ver las próximas clases, grabaciones y módulos."}
+              </p>
+              <Link href="/miembros" className="cmp-btn">
+                Entrar al portal
+              </Link>
+            </>
+          )}
         </div>
-      </section>
-    </main>
+      )}
+
+      {/*
+        Con portal, entrar es lo que la clienta quiere hacer ahora, así que
+        es la acción principal y WhatsApp baja a secundaria. En terapias es al
+        revés: lo siguiente es agendar.
+      */}
+      <div className="flex flex-col gap-3">
+        {abrePortal ? (
+          <Link
+            href={coursePortal === "invite" ? "/miembros/crear-cuenta" : "/miembros"}
+            className="cmp-btn w-full"
+          >
+            {coursePortal === "invite"
+              ? "Crear mi cuenta"
+              : portalKind === "WORKSHOP"
+                ? "Ver mi taller"
+                : "Entrar a mis clases"}
+          </Link>
+        ) : (
+          <a
+            href={buildWhatsAppUrl(whatsappMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cmp-btn w-full"
+          >
+            {isSuccess ? "Agendar por WhatsApp" : "Escribir por WhatsApp"}
+          </a>
+        )}
+        {abrePortal ? (
+          <a
+            href={buildWhatsAppUrl(whatsappMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cmp-btn-soft w-full"
+          >
+            Escribir por WhatsApp
+          </a>
+        ) : (
+          <Link href="/" className="cmp-btn-soft w-full">
+            Volver al inicio
+          </Link>
+        )}
+      </div>
+    </PaymentSeasonFrame>
   );
 };
 

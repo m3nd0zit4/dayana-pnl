@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 
 import PaymentLinkCheckout from "@/app/components/pagar/PaymentLinkCheckout";
 import PublicProductCard from "@/app/components/productos/PublicProductCard";
-import RevealScope from "@/app/components/common/RevealScope";
+import PaymentSeasonFrame from "@/app/components/pagar/PaymentSeasonFrame";
+import { pickVista } from "@/app/components/webinar/event-view";
 import { getPublicPlans } from "@/lib/plans-from-db";
 import { isPlanVisibleForRegion } from "@/lib/pricing/plan-visibility";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { BRAND } from "@/lib/contact";
 import { allTherapiesMetadata } from "@/lib/payment-link-og";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +38,12 @@ export const metadata: Metadata = allTherapiesMetadata();
  * aplicadas aquí producto a producto: una terapia retirada o sin precio en la
  * moneda de quien mira no aparece, en vez de aparecer con un botón roto.
  */
-const PagarTerapiasPage = async () => {
+const PagarTerapiasPage = async ({
+  searchParams,
+}: {
+  /** `?vista=navidad|normal`: vista previa de un diseño sin tocar nada. */
+  searchParams: Promise<{ vista?: string | string[] }>;
+}) => {
   const userCountry = await getServerUserCountry().catch(() => null);
   const isColombia = userCountry === "CO";
 
@@ -55,46 +62,40 @@ const PagarTerapiasPage = async () => {
 
   if (visiblePlans.length === 0) notFound();
 
+  // El «look» de temporada (Navidad o normal), el mismo del taller. Nunca lanza.
+  const { vista } = await searchParams;
+  const look = await getCampaignLook({ forceDesign: pickVista(vista) });
+
+  // Misma entrada única que `PagarShell`: quien abre este enlace ya habló con
+  // Dayana, sólo falta elegir el paquete. Varias tarjetas: van sueltas.
   return (
-    <main className="flex min-h-[100svh] items-center justify-center bg-hero-paper px-5 py-12 text-ink">
-      {/* Misma entrada única que `PagarShell`: quien abre este enlace ya
-          habló con Dayana, sólo falta elegir el paquete. */}
-      <RevealScope className="w-full max-w-md" selector=".reveal" y={24} step={0}>
-        <div className="reveal">
-          <p className="font-[font2] text-[10px] uppercase tracking-[0.3em] text-terracotta">
-            {BRAND.name}
-          </p>
-
-          <h1 className="mt-4 font-[font2] text-3xl uppercase leading-[0.95]">
-            Elige tu proceso
-          </h1>
-
-          <p className="mt-3 font-[font1] text-base leading-snug text-black/60">
-            Cada opción, al precio del catálogo. Elige la tuya y paga aquí
-            mismo.
-          </p>
-
-          <div className="mt-8 flex flex-col gap-6">
-            {visiblePlans.map((plan) => (
-              <PublicProductCard
-                key={plan.id}
-                plan={plan}
-                isColombia={isColombia}
-                size="sm"
-                action={
-                  <PaymentLinkCheckout plan={plan} userCountry={userCountry} />
-                }
-              />
-            ))}
-          </div>
-
-          <p className="mt-6 text-center font-[font1] text-xs leading-relaxed text-black/45">
-            Pago seguro. Al terminar recibes la confirmación por correo y
-            coordinamos tu agenda.
-          </p>
-        </div>
-      </RevealScope>
-    </main>
+    <PaymentSeasonFrame
+      {...look}
+      eyebrow={BRAND.name}
+      title="Elige tu proceso"
+      intro={<p>Cada opción, al precio del catálogo. Elige la tuya y paga aquí mismo.</p>}
+      boxed={false}
+      below={
+        <p className="font-[font1] text-xs leading-relaxed text-[var(--cmp-muted)]">
+          Pago seguro. Al terminar recibes la confirmación por correo y
+          coordinamos tu agenda.
+        </p>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        {visiblePlans.map((plan) => (
+          <PublicProductCard
+            key={plan.id}
+            plan={plan}
+            isColombia={isColombia}
+            size="sm"
+            action={
+              <PaymentLinkCheckout plan={plan} userCountry={userCountry} />
+            }
+          />
+        ))}
+      </div>
+    </PaymentSeasonFrame>
   );
 };
 

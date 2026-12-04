@@ -1,3 +1,4 @@
+import { MessageCircle } from "lucide-react";
 import type { ResolvedCampaign } from "@/lib/site-campaign/rules";
 import CampaignCta from "./CampaignCta";
 import CampaignWhen from "./CampaignWhen";
@@ -9,10 +10,32 @@ type Props = {
 };
 
 /**
- * La tarjeta destacada de /enlaces cuando hay campaña: la misma acción que el
- * inicio, primera y más grande que todo lo demás.
+ * La tarjeta destacada de /enlaces cuando hay campaña, primera y más grande que
+ * todo lo demás. Siempre con una foto de Dayana.
+ *
+ * En Navidad, si hay un evento gratuito abierto, la tarjeta es el evento
+ * («Reservar mi lugar gratis» + cuenta regresiva) y debajo un segundo botón
+ * que abre WhatsApp directo (dueña, 4-dic: «así la persona puede contactarse
+ * al WhatsApp si desea… dos en la tarjeta principal»). Si no, la misma acción
+ * que el inicio.
  */
 const EnlacesFeatured = ({ campaign, userCountry }: Props) => {
+  const ev = campaign.design === "navidad" ? campaign.openEvent : null;
+  const shown: ResolvedCampaign = ev
+    ? {
+        ...campaign,
+        action: "evento",
+        href: ev.publicPath,
+        external: false,
+        event: ev,
+        countdownTo: campaign.openEventCountdownTo,
+        content: { ...campaign.content, headline: ev.headline, ctaLabel: "Reservar mi lugar gratis" },
+      }
+    : campaign;
+  return <Card campaign={shown} userCountry={userCountry} whatsappHref={ev ? campaign.callHref : null} />;
+};
+
+const Card = ({ campaign, userCountry, whatsappHref }: Props & { whatsappHref: string | null }) => {
   const { content } = campaign;
   return (
     <section
@@ -52,6 +75,12 @@ const EnlacesFeatured = ({ campaign, userCountry }: Props) => {
         >
           {content.ctaLabel}
         </CampaignCta>
+        {whatsappHref && (
+          <CampaignCta href={whatsappHref} external track="enlaces-campana" variant="ghost" block className="mt-3">
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            Escribir a Dayana por WhatsApp
+          </CampaignCta>
+        )}
         <CampaignWhen
           campaign={campaign}
           userCountry={userCountry}

@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Suspense, useRef } from "react";
 import {
   PROXIMO_WORKSHOP_SLUG,
@@ -15,47 +16,36 @@ import type { Plan } from "../../../lib/plans";
 import { isPlanVisibleForRegion } from "../../../lib/pricing/plan-visibility";
 import PortalCheckoutCta from "../payments/PortalCheckoutCta";
 import LocalInstantText from "@/app/components/datetime/LocalInstantText";
+import { Garland, Sparkles } from "@/app/components/campana/Festive";
+import SnowField from "@/app/components/campana/SnowField";
+import Footer from "@/app/components/home/Footer";
+import { heroIsDark, navColorFor } from "@/app/components/webinar/event-view";
+import { DARK_PALETTES, sectionToneClass, type CampaignDesign, type CampaignStyle } from "@/lib/site-campaign/rules";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Colores sólo de la paleta de temporada (`--cmp-*`, campana.css).
 const statusBadgeClass = (status: WorkshopCard["status"]) => {
   if (status === "completed") {
-    return "border-black/20 bg-black text-white";
+    return "border-transparent bg-[var(--cmp-fg)] text-[var(--color-ivory)]";
   }
   if (status === "open") {
-    return "border-emerald-700/30 bg-emerald-700 text-white";
+    return "border-transparent bg-[var(--cmp-accent)] text-[var(--cmp-cta-fg)]";
   }
-  return "border-black/15 bg-white text-black/80";
+  return "border-[var(--cmp-line)] text-[var(--cmp-muted)]";
 };
 
 const statusDotClass = (status: WorkshopCard["status"]) => {
-  if (status === "completed") return "bg-emerald-600";
-  if (status === "open") return "bg-emerald-500";
-  return "bg-amber-500";
+  if (status === "open") return "bg-[var(--cmp-accent)]";
+  return "bg-[var(--cmp-muted)]";
 };
 
 const UpcomingWorkshopCard = () => (
   <article
-    className="wk-card group relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-3xl border border-white/45 bg-white/15 p-8 shadow-[0_20px_50px_color-mix(in_oklab,var(--color-black)_6%,transparent),inset_0_1px_0_rgba(255,255,255,0.5)] backdrop-blur-xl"
+    className="wk-card relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-[var(--radius-3xl)] border border-dashed border-[var(--cmp-line)] bg-[var(--cmp-surface)] p-8"
     aria-label="Próximo taller — próximamente"
   >
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 bg-gradient-to-br from-linen/55 via-white/25 to-blush/45"
-    />
-    <div
-      aria-hidden
-      className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-sand/40 blur-3xl"
-    />
-    <div
-      aria-hidden
-      className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-blush/45 blur-3xl"
-    />
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 bg-white/20 backdrop-blur-md"
-    />
-    <span className="relative font-[font2] text-3xl uppercase tracking-[0.28em] text-black/60 lg:text-4xl">
+    <span className="relative font-[font2] text-3xl uppercase tracking-[0.28em] text-[var(--cmp-muted)] lg:text-4xl">
       Próximamente
     </span>
   </article>
@@ -92,16 +82,16 @@ const WorkshopCardItem = ({
   const visiblePlan = plan && isPlanVisibleForRegion(plan, isColombia) ? plan : null;
 
   return (
-    <article className="wk-card group relative flex h-full flex-col rounded-3xl border border-black/15 bg-white p-6 lg:p-8 shadow-[0_20px_50px_color-mix(in_oklab,var(--color-black)_5%,transparent)] transition-transform duration-300 hover:-translate-y-1">
+    <article className="wk-card cmp-story group relative flex h-full flex-col rounded-[var(--radius-3xl)] p-6 text-[var(--cmp-fg)] lg:p-8">
       {/* Whole card links to the edition page — the pay button (below, given
           its own stacking context) still intercepts its own clicks. */}
       <Link
         href={`/taller-virtual/${workshop.slug}`}
-        className="absolute inset-0 z-0 rounded-3xl"
+        className="absolute inset-0 z-0 rounded-[var(--radius-3xl)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--cmp-accent)]"
         aria-label={`Ver taller: ${workshop.title}`}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-full border border-black/15 px-3 py-1 font-[font2] text-[10px] uppercase tracking-[0.22em] text-black/70">
+        <span className="inline-flex items-center rounded-full border border-[var(--cmp-line)] px-3 py-1 font-[font2] text-[10px] uppercase tracking-[0.22em] text-[var(--cmp-muted)]">
           {workshop.editionLabel}
         </span>
         <span
@@ -111,15 +101,15 @@ const WorkshopCardItem = ({
         </span>
       </div>
 
-      <h2 className="font-[font2] mt-5 text-3xl lg:text-4xl uppercase leading-[0.92]">
+      <h2 className="mt-5 text-balance font-[font2] text-3xl leading-[1.05] tracking-[-0.02em] lg:text-4xl">
         {workshop.title}
       </h2>
-      <p className="font-[font1] mt-3 flex-1 text-sm lg:text-base leading-snug text-black/72">
+      <p className="mt-3 flex-1 font-[font1] text-base leading-relaxed text-[var(--cmp-muted)]">
         {workshop.cardSummary}
       </p>
 
-      <div className="mt-6 rounded-2xl border border-black/10 bg-[#faf7f2] px-4 py-3">
-        <div className="flex items-center gap-2 font-[font2] text-[10px] uppercase tracking-[0.2em] text-black/55">
+      <div className="mt-6 rounded-[var(--radius-2xl)] border border-[var(--cmp-line)] bg-[color-mix(in_oklab,var(--cmp-fg)_4%,transparent)] px-4 py-3">
+        <div className="flex items-center gap-2 font-[font2] text-[10px] uppercase tracking-[0.2em] text-[var(--cmp-muted)]">
           <span
             className={`inline-block h-2 w-2 rounded-full ${statusDotClass(workshop.status)}`}
             aria-hidden
@@ -138,7 +128,7 @@ const WorkshopCardItem = ({
             workshop.dateLabel
           )}
         </div>
-        <div className="font-[font1] text-sm text-black/60">
+        <div className="font-[font1] text-sm text-[var(--cmp-muted)]">
           {workshop.startsAtIso ? (
             <LocalInstantText
               startsAtIso={workshop.startsAtIso}
@@ -157,7 +147,7 @@ const WorkshopCardItem = ({
           {hasAccess ? (
             <Link
               href={`/taller-virtual/${workshop.slug}`}
-              className="inline-flex w-full items-center justify-center rounded-full bg-black px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.2em] text-white transition-colors hover:bg-black/85"
+              className="cmp-btn cmp-btn--block"
             >
               Ver taller
             </Link>
@@ -174,7 +164,7 @@ const WorkshopCardItem = ({
           ) : (
             <Link
               href={`/taller-virtual/${workshop.slug}`}
-              className="mt-2 inline-flex w-full items-center justify-center rounded-full border border-black/15 px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.2em] text-black/75 transition-colors hover:border-black/30"
+              className="cmp-btn cmp-btn--block mt-2"
             >
               Ver taller
             </Link>
@@ -194,6 +184,10 @@ type WorkshopsListingProps = {
   /** Por slug: true si el visitante ya puede entrar (owner o ya inscrito) — la
    *  tarjeta muestra "Ver taller" en vez del botón de pago. */
   accessBySlug?: Record<string, boolean>;
+  /** Diseño y estilo de la temporada (`getCampaignLook`): el mismo look que
+   *  la página de cada taller y la del evento gratuito. */
+  design: CampaignDesign;
+  style: CampaignStyle;
 };
 
 const WorkshopsListing = ({
@@ -202,10 +196,16 @@ const WorkshopsListing = ({
   userCountry,
   googleEnabled = false,
   accessBySlug,
+  design,
+  style,
 }: WorkshopsListingProps) => {
   const workshops = workshopsProp ?? WORKSHOPS;
   const rootRef = useRef<HTMLElement>(null);
   const hasOpen = workshops.some((w) => w.status === "open");
+  const dark = DARK_PALETTES.has(style.palette);
+  const heroDark = heroIsDark(style.palette);
+  const toneCards = sectionToneClass(style.palette, "seccion", 0);
+  const toneCierre = sectionToneClass(style.palette, "cierre", 0);
 
   useGSAP(
     () => {
@@ -235,57 +235,89 @@ const WorkshopsListing = ({
   );
 
   return (
-    <section ref={rootRef} data-nav-color="black" className="min-h-screen bg-[#faf7f2] text-black">
-      <div className="mx-auto max-w-[1400px] px-3 pb-24 pt-24 lg:px-8 lg:pt-28">
-        <div className="wk-list-reveal">
-          <span className="inline-flex items-center rounded-full border border-black/15 px-4 py-1.5 font-[font2] text-[10px] uppercase tracking-[0.25em]">
-            Talleres virtuales
-          </span>
-        </div>
-
-        <h1 className="wk-list-reveal mt-6 font-[font2] text-[14vw] uppercase leading-[0.86] md:text-[10vw] lg:text-[7.5vw]">
-          Talleres
-        </h1>
-        <p className="wk-list-reveal mt-6 max-w-3xl font-[font1] text-lg leading-snug text-black/78 lg:text-2xl">
-          {hasOpen
-            ? "Jornadas intensivas de transformación con Dayana Beltrán. Hay inscripciones abiertas: entra al taller activo para ver el programa completo."
-            : "Jornadas intensivas de transformación con Dayana Beltrán. Cuando abramos una nueva edición, la verás aquí."}
-        </p>
-
-        <div className="wk-list-reveal mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
-          {workshops.map((workshop) => (
-            <WorkshopCardItem
-              key={workshop.slug}
-              workshop={workshop}
-              plan={
-                workshop.productId ? plans?.[workshop.productId] ?? null : null
-              }
-              userCountry={userCountry}
-              googleEnabled={googleEnabled}
-              hasAccess={accessBySlug?.[workshop.slug] ?? false}
-            />
-          ))}
-        </div>
-
-        <article className="wk-list-reveal mt-14 rounded-3xl border border-black/10 bg-black p-7 text-white lg:p-10">
-          <div className="font-[font2] text-[10px] uppercase tracking-[0.3em] text-white/60">
-            ¿Quieres el siguiente taller?
-          </div>
-          <p className="mt-4 max-w-2xl font-[font1] text-base leading-snug text-white/82 lg:text-xl">
-            Cuando abramos una nueva edición, la verás aquí. Mientras tanto,
-            puedes explorar terapias y cursos en vivo.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/terapias/empezar"
-              className="inline-flex items-center justify-center rounded-full bg-linen px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.2em] text-black transition-colors hover:bg-white sm:flex-1"
+    <div
+      style={{ "--cmp-tone-last": "var(--cmp-tone-1)" } as React.CSSProperties}
+      className={`cmp cmp-landing ${dark ? "cmp-toned" : ""} cmp--${design} cmp-pal--${style.palette} cmp-shape--${style.buttonShape} cmp-font--${style.headingFont} cmp-motion--${style.motion} bg-[var(--cmp-bg)] text-[var(--cmp-fg)]`}
+    >
+      {style.snow !== "no" && style.motion !== "ninguna" && <SnowField amount={style.snow} />}
+      <main ref={rootRef}>
+        {/* Portada corta con el color de la temporada. */}
+        <section
+          data-nav-color={heroDark ? "white" : "black"}
+          aria-labelledby="wk-list-title"
+          className="relative isolate overflow-hidden bg-[var(--cmp-hero-bg)] text-[var(--cmp-hero-fg)]"
+        >
+          {style.garland && <Garland />}
+          {style.motion === "viva" && <Sparkles />}
+          <div className="relative z-[3] mx-auto max-w-7xl px-5 pb-16 pt-28 sm:px-8 lg:px-12 lg:pb-20 lg:pt-32">
+            <div className="wk-list-reveal">
+              <span className="inline-flex items-center gap-3 font-[font2] text-xs uppercase tracking-[0.16em] text-[var(--cmp-pill-fg)]">
+                <span aria-hidden="true" className="h-0.5 w-6 bg-[var(--cmp-accent)]" />
+                Talleres virtuales
+              </span>
+            </div>
+            <h1
+              id="wk-list-title"
+              className="wk-list-reveal mt-5 font-[font2] text-[3.2rem] leading-[0.95] tracking-[-0.02em] sm:text-7xl lg:text-8xl"
             >
+              Talleres
+            </h1>
+            <p className="wk-list-reveal mt-6 max-w-3xl font-[font1] text-lg leading-relaxed text-[var(--cmp-hero-muted)] lg:text-xl">
+              {hasOpen
+                ? "Jornadas intensivas de transformación con Dayana Beltrán. Hay inscripciones abiertas: entra al taller activo para ver el programa completo."
+                : "Jornadas intensivas de transformación con Dayana Beltrán. Cuando abramos una nueva edición, la verás aquí."}
+            </p>
+          </div>
+        </section>
+
+        <section
+          data-nav-color={navColorFor(toneCards, dark)}
+          aria-label="Ediciones del taller"
+          className={`relative px-5 py-16 sm:px-8 md:py-24 lg:px-12 ${toneCards}`}
+        >
+          {style.garland && <Garland />}
+          <div className="wk-list-reveal mx-auto grid max-w-7xl grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
+            {workshops.map((workshop) => (
+              <WorkshopCardItem
+                key={workshop.slug}
+                workshop={workshop}
+                plan={
+                  workshop.productId ? plans?.[workshop.productId] ?? null : null
+                }
+                userCountry={userCountry}
+                googleEnabled={googleEnabled}
+                hasAccess={accessBySlug?.[workshop.slug] ?? false}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section
+          data-nav-color="white"
+          aria-labelledby="wk-list-next"
+          className={`relative overflow-hidden bg-[var(--cmp-band-bg)] px-5 py-20 text-[var(--cmp-band-fg)] sm:px-8 md:py-24 lg:px-12 ${toneCierre}`}
+        >
+          {style.garland && <Garland />}
+          {style.motion === "viva" && <Sparkles />}
+          <div className="wk-list-reveal relative z-[2] mx-auto flex max-w-3xl flex-col items-center text-center">
+            <p className="font-[font2] text-xs uppercase tracking-[0.2em] text-[var(--cmp-band-muted)]">
+              ¿Quieres el siguiente taller?
+            </p>
+            <h2 id="wk-list-next" className="mt-4 text-balance font-[font2] text-3xl leading-[1.08] tracking-[-0.02em] md:text-4xl">
+              Cuando abramos una nueva edición, la verás aquí.
+            </h2>
+            <p className="mt-4 max-w-2xl font-[font1] text-base leading-relaxed text-[var(--cmp-band-muted)] lg:text-lg">
+              Mientras tanto, puedes explorar terapias y cursos en vivo.
+            </p>
+            <Link href="/terapias/empezar" className="cmp-btn cmp-btn--lg mt-8">
               Ver servicios
+              <ArrowRight aria-hidden="true" className="h-5 w-5" />
             </Link>
           </div>
-        </article>
-      </div>
-    </section>
+        </section>
+      </main>
+      <Footer />
+    </div>
   );
 };
 

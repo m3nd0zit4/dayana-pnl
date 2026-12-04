@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowRight, CalendarPlus, Check, Download, MessageCircle } from "lucide-react";
+import { ArrowRight, CalendarPlus, Check, Download, MessageCircle, Sparkles as SparkleIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import CampaignCta from "@/app/components/campana/CampaignCta";
 import { Garland, Sparkles } from "@/app/components/campana/Festive";
 import SnowField from "@/app/components/campana/SnowField";
 import Footer from "@/app/components/home/Footer";
+import LocalScheduleChips from "@/app/components/datetime/LocalScheduleChips";
 import { EVENT_NAME_STORAGE_KEY } from "@/app/components/leads/LeadCaptureForm";
 import EventCountdown, { useEventPhase } from "@/app/components/webinar/EventCountdown";
-import WebinarLocalSchedule from "@/app/components/webinar/WebinarLocalSchedule";
 import { downloadIcs, googleCalendarUrl } from "@/app/components/webinar/event-calendar";
 import { heroIsDark, navColorFor, type FreeEventView } from "@/app/components/webinar/event-view";
 import { buildWhatsAppUrl } from "@/lib/contact";
@@ -69,8 +69,9 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
   const toneNota = sectionToneClass(style.palette, "seccion", idx++);
   const toneCierre = sectionToneClass(style.palette, "cierre", 0);
 
-  const ghostBtn =
-    "inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-[var(--cmp-btn-radius,999px)] border border-current/30 px-6 py-3 font-[font2] text-base outline-none transition-colors hover:bg-current/[0.06] focus-visible:ring-2 focus-visible:ring-[var(--cmp-accent)]";
+  // Secundarios: sólidos y claros, con texto oscuro (sin fondo translúcido).
+  const ghostBtn = "cmp-btn-soft";
+  const chip = "cmp-chip";
 
   const calendarButtons = (center = false) => (
     <div className={`flex flex-wrap gap-3 ${center ? "justify-center" : ""}`}>
@@ -102,27 +103,37 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
     >
       {style.snow !== "no" && style.motion !== "ninguna" && <SnowField amount={style.snow} />}
       <main>
-        {/* ── 1. Listo: tu lugar está reservado ─────────────────────────── */}
+        {/* ── 1. Listo: tu lugar está reservado (+ la oferta premium, lo
+            primero que se ve). En el computador la foto ancha va detrás y el
+            velo sólo cubre la columna del texto; en el celular la foto va
+            como bloque propio arriba, con la cara a la vista. ─────────── */}
         <section
           id="gr-hero"
           data-nav-color={heroDark ? "white" : "black"}
           aria-labelledby="gr-title"
           className="relative isolate overflow-hidden bg-[var(--cmp-hero-bg)] text-[var(--cmp-hero-fg)]"
         >
-          <div aria-hidden="true" className="absolute inset-0 -z-10">
-            <picture>
-              <source media="(min-width: 1024px)" srcSet={imageWide} />
-              { }
-              <img src={image} alt="" className="h-full w-full object-cover object-[50%_20%] opacity-25 lg:object-[82%_30%] lg:opacity-55" />
-            </picture>
-            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--cmp-hero-bg)_60%,transparent),var(--cmp-hero-bg)_88%)] lg:bg-[linear-gradient(to_right,var(--cmp-hero-bg)_0%,color-mix(in_oklab,var(--cmp-hero-bg)_92%,transparent)_45%,transparent_78%)]" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 hidden lg:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageWide} alt="" className="h-full w-full object-cover object-[78%_26%]" />
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--cmp-hero-bg)_0%,var(--cmp-hero-bg)_36%,color-mix(in_oklab,var(--cmp-hero-bg)_70%,transparent)_48%,transparent_62%)]" />
           </div>
           {style.garland && <Garland />}
           {style.motion === "viva" && <Sparkles />}
-          <span className="sr-only">{imageAlt}</span>
 
-          <div className="relative z-[3] mx-auto max-w-7xl px-5 pb-20 pt-28 sm:px-8 lg:px-12 lg:pb-28 lg:pt-36">
-            <div className="flex max-w-[42rem] flex-col items-start">
+          <div className="relative pt-16 lg:hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image}
+              alt={imageAlt}
+              className="aspect-[16/11] max-h-[34svh] w-full object-cover object-[50%_14%]"
+            />
+            <div aria-hidden="true" className="cmp-photo-fade absolute inset-0" />
+          </div>
+          <span className="sr-only hidden lg:inline">{imageAlt}</span>
+
+          <div className="relative z-[3] mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:px-12 lg:pb-24 lg:pt-32">
+            <div className="-mt-10 flex max-w-[40rem] flex-col items-start lg:mt-0">
               <span
                 className="cmp-enter inline-flex items-center gap-2 rounded-full border border-[var(--cmp-pill-line)] bg-[var(--cmp-pill-bg)] px-3.5 py-1.5 font-[font2] text-sm text-[var(--cmp-pill-fg)]"
                 style={{ "--d": "60ms" } as React.CSSProperties}
@@ -132,35 +143,91 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
               </span>
               <h1
                 id="gr-title"
-                className="cmp-enter mt-5 text-balance font-[font2] text-[2.2rem] leading-[1.04] tracking-[-0.02em] sm:text-5xl lg:text-[3.4rem]"
+                className="cmp-enter mt-4 text-balance font-[font2] text-[2.1rem] leading-[1.04] tracking-[-0.02em] sm:text-5xl lg:mt-5 lg:text-[3.3rem]"
                 style={{ "--d": "140ms" } as React.CSSProperties}
               >
                 ¡Listo{name ? `, ${name}` : ""}! Tu lugar está reservado
               </h1>
               <p
-                className="cmp-enter mt-5 max-w-[46ch] font-[font1] text-base leading-relaxed text-[var(--cmp-hero-muted)] md:text-lg"
+                className="cmp-enter mt-4 max-w-[46ch] font-[font1] text-base leading-relaxed text-[var(--cmp-hero-muted)] md:text-lg"
                 style={{ "--d": "200ms" } as React.CSSProperties}
               >
-                Te esperamos en «{event.headline}». Te enviamos un correo de confirmación y, antes de empezar, el enlace para
-                entrar por correo y por WhatsApp.
+                Te esperamos en «{event.headline}». El enlace para entrar te llega por correo y por WhatsApp.
               </p>
+
+              {premium && (
+                <article
+                  aria-labelledby="gr-offer-title"
+                  className="cmp-enter cmp-offer cmp-on-light mt-6 w-full max-w-[36rem] p-5 sm:p-6"
+                  style={{ "--d": "240ms" } as React.CSSProperties}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 font-[font2] text-[0.7rem] uppercase tracking-[0.16em] text-[var(--cmp-offer-accent)]">
+                      <SparkleIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                      Súmale más a tu lugar
+                    </p>
+                    {premium.ribbon && <span className="cmp-offer-badge">{premium.ribbon}</span>}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
+                    <h2 id="gr-offer-title" className="font-[font2] text-xl leading-tight sm:text-2xl">
+                      {premium.title}
+                    </h2>
+                    <p className="flex items-baseline gap-2.5">
+                      {premium.compareAtLabel && (
+                        <s className="font-[font1] text-sm opacity-60">
+                          <span className="sr-only">Antes </span>
+                          {premium.compareAtLabel}
+                        </s>
+                      )}
+                      <span className="font-[font2] text-3xl tracking-[-0.02em] text-[var(--cmp-offer-accent)]">{premium.priceLabel}</span>
+                    </p>
+                  </div>
+                  <ul className="mt-3 grid gap-1.5 font-[font1] text-sm sm:text-[0.95rem]">
+                    {premium.extras.slice(0, 3).map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cmp-offer-accent)]" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <CampaignCta href={premium.checkoutPath} external={false} size="md" className="min-h-12! px-6! text-base!">
+                      {premium.ctaLabel}
+                      <ArrowRight aria-hidden="true" className="h-5 w-5" />
+                    </CampaignCta>
+                    <button
+                      type="button"
+                      onClick={() => scrollToId("gr-cupos")}
+                      className="font-[font2] text-sm underline underline-offset-4 opacity-75 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--cmp-offer-accent)]"
+                    >
+                      Ver qué incluye
+                    </button>
+                  </div>
+                </article>
+              )}
+
+              {/* El paso que falta: confirmar por WhatsApp. */}
+              <div
+                className="cmp-enter mt-6 flex w-full max-w-[36rem] flex-wrap items-center gap-x-4 gap-y-3"
+                style={{ "--d": "300ms" } as React.CSSProperties}
+              >
+                {waButton}
+                <span className="font-[font1] text-sm text-[var(--cmp-hero-muted)]">
+                  Te falta un paso: confírmalo con un toque.
+                </span>
+              </div>
+
               {event.startsAtIso && (
-                <div className="cmp-enter mt-6 flex flex-wrap gap-2.5" style={{ "--d": "240ms" } as React.CSSProperties}>
-                  <WebinarLocalSchedule startsAtIso={event.startsAtIso} hasTime={event.startsAtHasTime} userCountry={userCountry} />
+                <div className="cmp-enter mt-6 flex flex-wrap gap-2.5" style={{ "--d": "340ms" } as React.CSSProperties}>
+                  <LocalScheduleChips
+                    startsAtIso={event.startsAtIso}
+                    hasTime={event.startsAtHasTime}
+                    userCountry={userCountry}
+                    chipClassName={chip}
+                  />
                 </div>
               )}
-              {showCountdown && startIso && (
-                <EventCountdown to={startIso} variant="compact" className="cmp-enter mt-8" />
-              )}
-              <button
-                type="button"
-                onClick={() => scrollToId("gr-whatsapp")}
-                className="cmp-enter mt-8 inline-flex items-center gap-2 font-[font2] text-sm text-[var(--cmp-pill-fg)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--cmp-accent)]"
-                style={{ "--d": "320ms" } as React.CSSProperties}
-              >
-                Te falta un paso: confírmalo por WhatsApp
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </button>
+              {showCountdown && startIso && <EventCountdown to={startIso} variant="compact" className="cmp-enter mt-6" />}
             </div>
           </div>
         </section>
@@ -211,7 +278,7 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
               <div className="mx-auto max-w-2xl text-center">
                 <p className="cmp-reveal font-[font2] text-xs uppercase tracking-[0.2em] text-[var(--cmp-accent)]">Tu cupo</p>
                 <h2 id="gr-cupos-title" className="cmp-reveal mt-3 text-balance font-[font2] text-3xl leading-[1.08] tracking-[-0.02em] md:text-5xl">
-                  Ya tienes tu lugar. Si quieres, súmale más.
+                  Gratis o Premium: tú eliges
                 </h2>
               </div>
               <div className="mt-12 grid items-stretch gap-6 md:grid-cols-2">
@@ -237,17 +304,9 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
                 </article>
 
                 {/* Premium: destacado. */}
-                <article className="cmp-reveal relative flex flex-col overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--color-ivory)] p-7 text-[var(--color-pine-deep)] shadow-[0_30px_80px_-30px_var(--cmp-cta-glow)] ring-2 ring-[var(--cmp-accent)] md:p-9">
-                  {premium.ribbon && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-[-3.2rem] top-[1.6rem] w-[13rem] rotate-45 bg-[var(--cmp-cta-bg)] py-1.5 text-center font-[font2] text-[0.68rem] uppercase tracking-[0.12em] text-[var(--cmp-cta-fg)]"
-                    >
-                      {premium.ribbon}
-                    </span>
-                  )}
-                  {premium.ribbon && <span className="sr-only">{premium.ribbon}</span>}
-                  <h3 className="pr-16 font-[font2] text-2xl leading-tight">{premium.title}</h3>
+                <article className="cmp-reveal cmp-offer cmp-on-light flex flex-col p-7 md:p-9">
+                  {premium.ribbon && <span className="cmp-offer-badge mb-4 self-start">{premium.ribbon}</span>}
+                  <h3 className="font-[font2] text-2xl leading-tight">{premium.title}</h3>
                   <p className="mt-2 font-[font1] text-base leading-relaxed opacity-80">{premium.pitch}</p>
                   <p className="mt-5 flex flex-wrap items-baseline gap-x-3">
                     {premium.compareAtLabel && (
@@ -256,13 +315,13 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
                         {premium.compareAtLabel}
                       </s>
                     )}
-                    <span className="font-[font2] text-4xl tracking-[-0.02em] text-[var(--color-garnet)]">{premium.priceLabel}</span>
+                    <span className="font-[font2] text-4xl tracking-[-0.02em] text-[var(--cmp-offer-accent)]">{premium.priceLabel}</span>
                   </p>
                   <p className="mt-6 font-[font2] text-sm">Todo lo del gratis, y además:</p>
                   <ul className="mt-3 space-y-3 font-[font1] text-base">
                     {premium.extras.map((item) => (
                       <li key={item} className="flex items-start gap-3">
-                        <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-garnet)]" />
+                        <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--cmp-offer-accent)]" />
                         {item}
                       </li>
                     ))}

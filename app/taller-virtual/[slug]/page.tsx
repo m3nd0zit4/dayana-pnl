@@ -5,6 +5,7 @@ import WorkshopLanding from "@/app/components/home/WorkshopLanding";
 import WorkshopSalesPage from "@/app/components/workshops/WorkshopSalesPage";
 import Footer from "@/app/components/home/Footer";
 import JsonLd from "@/app/components/seo/JsonLd";
+import { pickVista } from "@/app/components/webinar/event-view";
 import {
   getWorkshopDetailBySlugAnyStatus,
   getWorkshopDetailForPreview,
@@ -25,6 +26,7 @@ import { buildBreadcrumbSchema } from "@/lib/seo/schema";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { getPlanFromDb } from "@/lib/plans-from-db";
 import { isPlanVisibleForRegion } from "@/lib/pricing/plan-visibility";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 import { isGoogleAuthEnabled } from "@/auth";
 import type { Plan } from "@/lib/plans";
 
@@ -32,6 +34,8 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  /** `?vista=navidad|normal`: vista previa de un diseño sin tocar nada. */
+  searchParams: Promise<{ vista?: string | string[] }>;
 };
 
 export async function generateMetadata({
@@ -60,7 +64,7 @@ export async function generateMetadata({
   };
 }
 
-const WorkshopDetailPage = async ({ params }: PageProps) => {
+const WorkshopDetailPage = async ({ params, searchParams }: PageProps) => {
   const { slug } = await params;
 
   // OWNER always sees the real post-payment landing here, regardless of
@@ -160,20 +164,24 @@ const WorkshopDetailPage = async ({ params }: PageProps) => {
               : "unavailable"
             : "closed";
 
+      // El mismo «look» de temporada que el evento gratuito (Navidad o
+      // normal). La página trae su propio <main> y el pie dentro, para que
+      // el pie tome el tono de la campaña.
+      const { vista } = await searchParams;
+      const look = await getCampaignLook({ forceDesign: pickVista(vista) });
+
       return (
         <>
           {breadcrumb}
-          <main>
-            <WorkshopSalesPage
-              workshop={workshop}
-              plan={plan}
-              userCountry={userCountry}
-              googleEnabled={isGoogleAuthEnabled()}
-              capacity={meta?.capacity ?? null}
-              state={state}
-            />
-          </main>
-          <Footer />
+          <WorkshopSalesPage
+            workshop={workshop}
+            plan={plan}
+            userCountry={userCountry}
+            googleEnabled={isGoogleAuthEnabled()}
+            capacity={meta?.capacity ?? null}
+            state={state}
+            {...look}
+          />
         </>
       );
     }

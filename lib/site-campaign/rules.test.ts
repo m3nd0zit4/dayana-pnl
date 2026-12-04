@@ -57,8 +57,26 @@ describe("temporada", () => {
 });
 
 describe("resolución", () => {
-  test("Navidad con evento abierto: botón al evento y cuenta regresiva real", () => {
+  test("Navidad por defecto: el inicio agenda la llamada y el anuncio lleva al evento", () => {
     const r = resolveCampaign(defaultCampaignConfig(), DEC_15, event(), wa)!;
+    expect(r.design).toBe("navidad");
+    expect(r.action).toBe("llamada");
+    expect(r.href.startsWith("https://wa.me/")).toBe(true);
+    expect(r.countdownTo).toBeNull();
+    expect(r.announcement?.href).toBe("/eventos-gratuitos/cierra-tu-ano");
+    expect(r.announcement?.external).toBe(false);
+  });
+
+  test("Navidad sin evento: el anuncio también es la llamada", () => {
+    const r = resolveCampaign(defaultCampaignConfig(), DEC_15, null, wa)!;
+    expect(r.announcement?.href.startsWith("https://wa.me/")).toBe(true);
+    expect(r.announcement?.title).toBe(defaultCampaignConfig().announcement.normal.title);
+  });
+
+  test("Navidad con acción evento y evento abierto: botón al evento y cuenta regresiva real", () => {
+    const c = defaultCampaignConfig();
+    c.navidad.action = "evento";
+    const r = resolveCampaign(c, DEC_15, event(), wa)!;
     expect(r.design).toBe("navidad");
     expect(r.action).toBe("evento");
     expect(r.href).toBe("/eventos-gratuitos/cierra-tu-ano");
@@ -69,6 +87,7 @@ describe("resolución", () => {
 
   test("sin evento abierto un diseño de evento cae a la llamada, con sus textos", () => {
     const c = defaultCampaignConfig();
+    c.navidad.action = "evento";
     const r = resolveCampaign(c, DEC_15, null, wa)!;
     expect(r.action).toBe("llamada");
     expect(r.actionFellBack).toBe(true);

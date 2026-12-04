@@ -492,11 +492,482 @@
   }
 }
 
+/* ── Páginas de un evento gratuito (`.cmp-landing`: registro y «gracias») ──
+   Botones LIMPIOS: el principal sólido (oro sobre lo oscuro, granate sobre
+   el marfil en Navidad; terracota en el normal) y el secundario sólido claro
+   con texto oscuro. Nada de fondos translúcidos que dejen ver el verde de
+   detrás: eso era el «degradado verde» de los botones blancos. */
+.cmp-landing .cmp-sec--light,
+.cmp-landing .cmp-on-light {
+  --cmp-cta-glow: color-mix(in oklab, var(--color-ink) 45%, transparent);
+}
+.cmp-landing.cmp-toned .cmp-sec--light,
+.cmp-landing.cmp-toned .cmp-on-light {
+  --cmp-cta-bg: var(--color-garnet);
+  --cmp-cta-fg: var(--color-ivory);
+}
+.cmp-landing .cmp-btn {
+  box-shadow: 0 14px 30px -18px color-mix(in oklab, var(--color-ink) 70%, transparent);
+}
+.cmp-landing .cmp-btn:hover {
+  box-shadow: 0 18px 36px -18px color-mix(in oklab, var(--color-ink) 75%, transparent);
+}
+.cmp-btn-soft {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+  border-radius: var(--cmp-btn-radius, 999px);
+  padding: 0.85rem 1.5rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: font2, sans-serif;
+  font-size: 1rem;
+  line-height: 1.2;
+  box-shadow: 0 10px 26px -20px color-mix(in oklab, var(--color-ink) 80%, transparent);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.cmp-toned .cmp-btn-soft {
+  background: var(--color-ivory);
+  color: var(--color-pine-deep);
+  border-color: color-mix(in oklab, var(--color-pine-deep) 14%, transparent);
+}
+.cmp-btn-soft:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--cmp-accent) 65%, transparent);
+  box-shadow: 0 16px 32px -20px color-mix(in oklab, var(--color-ink) 85%, transparent);
+}
+.cmp-btn-soft:focus-visible {
+  outline: 3px solid var(--cmp-accent);
+  outline-offset: 3px;
+}
+.cmp-btn-soft svg {
+  color: var(--cmp-accent);
+}
+
+/* Fecha y hora como etiquetas (no botones): borde fino, sin fondo blanco. */
+.cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--cmp-line);
+  border-radius: 999px;
+  padding: 0.5rem 0.875rem;
+  background: color-mix(in oklab, currentColor 5%, transparent);
+  color: inherit;
+  font-family: font1, sans-serif;
+  font-size: 0.875rem;
+}
+.cmp-chip svg {
+  color: var(--cmp-accent);
+}
+.cmp-chip span {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* La foto de Dayana en el celular: bloque propio, con la cara a la vista. */
+.cmp-photo-fade {
+  background: linear-gradient(to top, var(--cmp-hero-bg) 0%, transparent 38%);
+}
+
+/* La tarjeta de inscripción envuelta como un regalo: papel con rayas finas,
+   la cinta en cruz sobre la tapa, el lazo arriba y la etiqueta «Para ti».
+   El formulario va en el panel claro: la cinta nunca pasa por los campos. */
+.cmp-gift {
+  --gift-paper: color-mix(in oklab, var(--color-blush) 70%, var(--color-linen));
+  --gift-stripe: color-mix(in oklab, var(--color-terracotta-deep) 12%, transparent);
+  --gift-ribbon: var(--color-terracotta-deep);
+  --gift-ribbon-shade: color-mix(in oklab, var(--color-terracotta-deep) 72%, var(--color-ink));
+  --gift-ribbon-hi: color-mix(in oklab, var(--color-terracotta-deep) 62%, var(--color-paper));
+  --gift-panel: var(--color-paper);
+  --gift-ink: var(--color-ink);
+  --gift-cta: var(--color-terracotta-deep);
+  --gift-cta-fg: var(--color-paper);
+  --gift-tag: var(--color-paper);
+  --gift-tag-fg: var(--color-terracotta-deep);
+  --gift-lid: 4.75rem;
+  --bow-w: 11rem;
+  position: relative;
+  isolation: isolate;
+}
+.cmp-toned .cmp-gift {
+  --gift-paper: var(--color-garnet);
+  --gift-stripe: color-mix(in oklab, var(--color-gold) 16%, transparent);
+  --gift-ribbon: var(--color-gold);
+  --gift-ribbon-shade: color-mix(in oklab, var(--color-gold) 68%, var(--color-ink));
+  --gift-ribbon-hi: color-mix(in oklab, var(--color-gold) 55%, var(--color-ivory));
+  --gift-panel: var(--color-ivory);
+  --gift-ink: var(--color-pine-deep);
+  --gift-cta: var(--color-garnet);
+  --gift-cta-fg: var(--color-ivory);
+  --gift-tag: var(--color-ivory);
+  --gift-tag-fg: var(--color-garnet);
+}
+.cmp-gift__paper {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-3xl);
+  padding: var(--gift-lid) 0.7rem 1rem;
+  background-color: var(--gift-paper);
+  background-image: repeating-linear-gradient(135deg, transparent 0 13px, var(--gift-stripe) 13px 15px);
+  box-shadow:
+    0 40px 80px -40px color-mix(in oklab, var(--color-ink) 75%, transparent),
+    0 18px 40px -26px color-mix(in oklab, var(--color-ink) 60%, transparent);
+}
+.cmp-gift__ribbon-v,
+.cmp-gift__ribbon-h {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.cmp-gift__ribbon-v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2rem;
+  margin-left: -1rem;
+  background: linear-gradient(
+    90deg,
+    var(--gift-ribbon-shade) 0%,
+    var(--gift-ribbon) 18%,
+    var(--gift-ribbon-hi) 50%,
+    var(--gift-ribbon) 82%,
+    var(--gift-ribbon-shade) 100%
+  );
+}
+.cmp-gift__ribbon-h {
+  left: 0;
+  right: 0;
+  top: calc(var(--gift-lid) / 2 - 0.95rem);
+  height: 1.9rem;
+  background: linear-gradient(
+    180deg,
+    var(--gift-ribbon-shade) 0%,
+    var(--gift-ribbon) 18%,
+    var(--gift-ribbon-hi) 50%,
+    var(--gift-ribbon) 82%,
+    var(--gift-ribbon-shade) 100%
+  );
+  box-shadow: 0 2px 6px -2px color-mix(in oklab, var(--color-ink) 50%, transparent);
+}
+.cmp-gift__panel {
+  position: relative;
+  z-index: 1;
+  border-radius: calc(var(--radius-3xl) - 0.4rem);
+  background: var(--gift-panel);
+  color: var(--gift-ink);
+  box-shadow: 0 -6px 16px -12px color-mix(in oklab, var(--color-ink) 60%, transparent);
+}
+.cmp-gift__panel button[type="submit"] {
+  background: var(--gift-cta);
+  color: var(--gift-cta-fg);
+  box-shadow: 0 14px 28px -18px color-mix(in oklab, var(--color-ink) 70%, transparent);
+}
+.cmp-gift__panel button[type="submit"]:hover {
+  background: color-mix(in oklab, var(--gift-cta) 88%, var(--color-ink));
+}
+.cmp-gift__bow {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  /* El nudo (35 % del ancho del lazo, desde arriba) cae en el cruce de la cinta. */
+  top: calc(var(--gift-lid) / 2 - var(--bow-w) * 0.35);
+  width: var(--bow-w);
+  height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 6px 8px color-mix(in oklab, var(--color-ink) 45%, transparent));
+  pointer-events: none;
+}
+.cmp-gift__bow .r {
+  fill: var(--gift-ribbon);
+}
+.cmp-gift__bow .s {
+  fill: var(--gift-ribbon-shade);
+}
+.cmp-gift__bow .h {
+  fill: var(--gift-ribbon-hi);
+}
+.cmp-gift__string {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--gift-lid) / 2 - 0.1rem);
+  width: calc(var(--bow-w) / 2 + 0.2rem);
+  height: 1.3rem;
+  overflow: visible;
+  pointer-events: none;
+}
+.cmp-gift__string path {
+  fill: none;
+  stroke: var(--gift-ribbon-hi);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.cmp-gift__tag {
+  position: absolute;
+  z-index: 4;
+  left: calc(50% + var(--bow-w) / 2 - 0.2rem);
+  top: calc(var(--gift-lid) / 2 + 0.1rem);
+  transform: rotate(9deg);
+  transform-origin: 0 50%;
+  filter: drop-shadow(0 6px 8px color-mix(in oklab, var(--color-ink) 45%, transparent));
+}
+.cmp-gift__tag > span {
+  position: relative;
+  display: block;
+  clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
+  padding: 0.45rem 0.85rem 0.45rem 1.45rem;
+  background: var(--gift-tag);
+  color: var(--gift-tag-fg);
+  font-family: font2, sans-serif;
+  font-size: 0.68rem;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cmp-gift__tag > span::before {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.2rem;
+  border-radius: 999px;
+  background: var(--gift-ribbon-shade);
+}
+/* En el celular la etiqueta va en dos líneas para caber junto al lazo. */
+.cmp-gift__tag-sep {
+  display: none;
+}
+.cmp-gift__tag-b {
+  display: block;
+}
+@media (min-width: 640px) {
+  .cmp-gift__tag-sep,
+  .cmp-gift__tag-b {
+    display: inline;
+  }
+  .cmp-gift {
+    --gift-lid: 6rem;
+    --bow-w: 15rem;
+  }
+  .cmp-gift__tag > span {
+    font-size: 0.8rem;
+  }
+}
+
+/* Las «claves» del evento: bolas de Navidad grandes colgando sobre cada
+   tarjeta. La bola va POR ENCIMA de la tarjeta (z-index) y la tarjeta sube
+   sin taparla; al pasar el cursor la bola se mece. */
+.cmp-key {
+  position: relative;
+  padding-top: 7rem;
+}
+.cmp-key--plain {
+  padding-top: 2.25rem;
+}
+.cmp-key__ornament {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: -2rem;
+  width: 7rem;
+  margin-left: -3.5rem;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+.cmp-key__badge {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-left: -2.25rem;
+  border-radius: 999px;
+  border: 4px solid var(--cmp-bg);
+  background: var(--cmp-accent);
+  color: var(--cmp-cta-fg);
+  font-family: font2, sans-serif;
+  font-size: 1.6rem;
+  box-shadow: 0 12px 24px -14px color-mix(in oklab, var(--color-ink) 70%, transparent);
+}
+.cmp-sec--alt .cmp-key__badge {
+  border-color: var(--cmp-alt-bg);
+}
+.cmp-key__card {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cmp-line);
+  border-radius: var(--radius-3xl);
+  background: var(--cmp-surface);
+  padding: 4.25rem 1.75rem 2rem;
+  text-align: center;
+  box-shadow: 0 22px 46px -34px color-mix(in oklab, var(--color-ink) 70%, transparent);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease, border-color 0.45s ease;
+}
+.cmp-key--plain .cmp-key__card {
+  padding-top: 3.25rem;
+}
+.cmp-key__card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, var(--cmp-accent), transparent);
+  opacity: 0.85;
+}
+.cmp-key__num {
+  position: absolute;
+  right: 1rem;
+  bottom: -1.4rem;
+  font-family: font2, sans-serif;
+  font-size: 7.5rem;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--cmp-accent);
+  opacity: 0.09;
+  pointer-events: none;
+}
+.cmp-key:hover .cmp-key__card {
+  border-color: color-mix(in oklab, var(--cmp-accent) 55%, transparent);
+  box-shadow: 0 30px 60px -34px color-mix(in oklab, var(--color-ink) 80%, transparent);
+}
+.cmp-key__ornament .o-string {
+  stroke: color-mix(in oklab, var(--cmp-fg) 45%, transparent);
+  stroke-width: 1.5;
+  fill: none;
+}
+.cmp-key__ornament .o-cap {
+  fill: var(--color-gold);
+}
+.cmp-key__ornament .o-cap-shade {
+  fill: color-mix(in oklab, var(--color-gold) 65%, var(--color-ink));
+}
+.cmp-key__ornament .o-ring {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 2;
+}
+.cmp-key__ornament .o-band {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-gold) 80%, var(--color-ivory));
+  stroke-width: 2.2;
+  opacity: 0.75;
+}
+.cmp-key__ornament .o-shine {
+  fill: var(--color-ivory);
+}
+.cmp-key__ornament .o-num {
+  font-family: font2, sans-serif;
+  font-size: 26px;
+}
+.cmp-key__ornament.is-garnet .o-ball {
+  fill: var(--color-garnet);
+}
+.cmp-key__ornament.is-pine .o-ball {
+  fill: var(--color-pine);
+}
+.cmp-key__ornament.is-gold .o-ball {
+  fill: var(--color-gold);
+}
+.cmp-key__ornament.is-gold .o-band {
+  stroke: var(--color-garnet);
+  opacity: 0.55;
+}
+.cmp-key__ornament .o-num {
+  fill: var(--color-ivory);
+}
+.cmp-key__ornament.is-gold .o-num {
+  fill: var(--color-pine-deep);
+}
+
+/* Quién te acompaña: antes / después. */
+.cmp-ba-label {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  background: var(--color-ivory);
+  color: var(--color-pine-deep);
+  font-family: font2, sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cmp-ba-label--after {
+  background: var(--cmp-cta-bg);
+  color: var(--cmp-cta-fg);
+}
+
+/* La oferta premium arriba en «gracias»: tarjeta clara con cinta. */
+.cmp-offer {
+  --cmp-offer-accent: var(--color-garnet);
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-3xl);
+  background: var(--color-ivory);
+  color: var(--color-pine-deep);
+  box-shadow:
+    0 0 0 2px var(--cmp-accent),
+    0 30px 70px -36px color-mix(in oklab, var(--color-ink) 85%, transparent);
+}
+.cmp-landing:not(.cmp-toned) .cmp-offer {
+  --cmp-offer-accent: var(--color-terracotta-deep);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cmp-key:hover .cmp-key__card {
+    transform: translateY(-6px);
+  }
+  .cmp-key__ornament {
+    animation: cmp-sway 5.5s ease-in-out infinite;
+    animation-delay: var(--sway-delay, 0s);
+  }
+  .cmp-key:hover .cmp-key__ornament {
+    animation-duration: 1.6s;
+  }
+}
+@keyframes cmp-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
 /* `style.motion = ninguna`: todo quieto (la nieve tampoco se dibuja). */
 .cmp-motion--ninguna .cmp-enter,
 .cmp-motion--ninguna .cmp-reveal,
 .cmp-motion--ninguna .cmp-btn,
 .cmp-motion--ninguna .cmp-bulb,
-.cmp-motion--ninguna .cmp-sparkle {
+.cmp-motion--ninguna .cmp-sparkle,
+.cmp-motion--ninguna .cmp-key__ornament {
   animation: none !important;
+}
+.cmp-offer-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  background: var(--cmp-offer-accent);
+  color: var(--color-ivory);
+  font-family: font2, sans-serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }

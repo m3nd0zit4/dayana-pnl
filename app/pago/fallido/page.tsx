@@ -6,6 +6,9 @@ import {
   buildWhatsAppUrl,
 } from "../../../lib/contact";
 import { mapMercadoPagoStatus, parsePayPalError } from "@/lib/payments/errors";
+import PaymentSeasonFrame from "@/app/components/pagar/PaymentSeasonFrame";
+import { pickVista } from "@/app/components/webinar/event-view";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 
 export const metadata: Metadata = {
   title: `El pago no se completó — ${BRAND.name}`,
@@ -35,6 +38,8 @@ type PageProps = {
     provider?: string;
     /** `status_detail` de Mercado Pago, que llega con otro nombre. */
     status_detail?: string;
+    /** Vista previa de un diseño (`navidad` | `normal`) sin tocar nada. */
+    vista?: string | string[];
   }>;
 };
 
@@ -61,70 +66,53 @@ const Page = async ({ searchParams }: PageProps) => {
       ? "El pago no llegó a completarse. No se hizo ningún cargo."
       : failure.buyerMessage;
 
+  // El «look» de temporada (Navidad o normal), el mismo del taller. Nunca lanza.
+  const look = await getCampaignLook({ forceDesign: pickVista(params.vista) });
+
   return (
-    <main
-      data-nav-color="dark"
-      className="relative min-h-screen overflow-hidden bg-linen text-[#141118]"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-80"
-        style={{
-          background: [
-            "radial-gradient(60% 40% at 15% 10%, color-mix(in oklab, var(--color-linen) 10%, transparent), transparent 60%)",
-            "radial-gradient(50% 45% at 85% 90%, color-mix(in oklab, var(--color-blush) 12%, transparent), transparent 65%)",
-          ].join(","),
-        }}
-      />
-
-      <section className="relative mx-auto max-w-2xl px-4 pt-36 pb-24 lg:px-8 lg:pt-44">
-        <div className="font-[font2] mb-5 text-xs uppercase tracking-[0.4em] text-black/55">
-          El pago no se completó
-        </div>
-        <h1 className="font-[font2] mb-8 text-4xl uppercase leading-[0.95] lg:text-6xl">
-          No se pudo cobrar
-        </h1>
-
-        <p className="font-[font1] mb-6 text-base leading-relaxed text-black/70 lg:text-lg">
-          {explanation}
-        </p>
-
-        {/*
-          Decirlo explícitamente evita la llamada más frecuente: «¿me cobraron?».
-          Un pago rechazado no mueve dinero, pero algunos bancos dejan una
-          retención visible unas horas y eso asusta.
-        */}
-        <p className="font-[font1] mb-10 text-sm leading-relaxed text-black/55">
-          No se realizó ningún cargo. Si tu banco te muestra una retención,
-          desaparece sola en unas horas.
-        </p>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {failure.retryable ? (
-            <Link
-              href="/#servicios"
-              className="font-[font2] w-full rounded-full bg-[#141118] py-3.5 text-center text-xs uppercase tracking-[0.25em] text-linen transition-colors hover:bg-black sm:flex-1"
-            >
-              Intentar de nuevo
-            </Link>
-          ) : null}
-          <a
-            href={buildWhatsAppUrl(
-              "Hola Dayana, intenté pagar en línea y el pago fue rechazado. ¿Puedes ayudarme?"
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-[font2] w-full rounded-full border border-black/20 py-3.5 text-center text-xs uppercase tracking-[0.25em] text-black/70 transition-colors hover:bg-black/[0.04] hover:text-black sm:flex-1"
-          >
-            Escribir por WhatsApp
-          </a>
-        </div>
-
-        <div className="font-[font1] mt-8 text-[11px] tracking-wide text-black/45">
+    <PaymentSeasonFrame
+      {...look}
+      withNav
+      eyebrow="El pago no se completó"
+      title="No se pudo cobrar"
+      below={
+        <p className="font-[font1] text-[11px] tracking-wide text-[var(--cmp-muted)]">
           o escríbenos al {WHATSAPP_NUMBER}
-        </div>
-      </section>
-    </main>
+        </p>
+      }
+    >
+      <p className="mb-5 font-[font1] text-base leading-relaxed opacity-80 lg:text-lg">
+        {explanation}
+      </p>
+
+      {/*
+        Decirlo explícitamente evita la llamada más frecuente: «¿me cobraron?».
+        Un pago rechazado no mueve dinero, pero algunos bancos dejan una
+        retención visible unas horas y eso asusta.
+      */}
+      <p className="mb-8 font-[font1] text-sm leading-relaxed opacity-70">
+        No se realizó ningún cargo. Si tu banco te muestra una retención,
+        desaparece sola en unas horas.
+      </p>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {failure.retryable ? (
+          <Link href="/#servicios" className="cmp-btn w-full sm:flex-1">
+            Intentar de nuevo
+          </Link>
+        ) : null}
+        <a
+          href={buildWhatsAppUrl(
+            "Hola Dayana, intenté pagar en línea y el pago fue rechazado. ¿Puedes ayudarme?"
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${failure.retryable ? "cmp-btn-soft" : "cmp-btn"} w-full sm:flex-1`}
+        >
+          Escribir por WhatsApp
+        </a>
+      </div>
+    </PaymentSeasonFrame>
   );
 };
 

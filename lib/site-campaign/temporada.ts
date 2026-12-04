@@ -27,9 +27,19 @@ export const applySitio = (pathname: string) => {
   else document.documentElement.removeAttribute("data-sitio");
 };
 
-export const TEMPORADA_SCRIPT = `(function(){try{var d=null;var c=JSON.parse(localStorage.getItem(${JSON.stringify(
+/**
+ * `?vista=navidad|normal` (la vista previa de la dueña) manda sobre todo lo
+ * demás en esa carga: sin ella, una página en «vista normal» seguía con la
+ * nieve y las luces de la temporada.
+ */
+export const vistaFromSearch = (search: string): Temporada | null => {
+  const v = new URLSearchParams(search).get("vista");
+  return v === "navidad" || v === "normal" ? v : null;
+};
+
+export const TEMPORADA_SCRIPT = `(function(){try{var d=null;var v=new URLSearchParams(location.search).get("vista");var c=JSON.parse(localStorage.getItem(${JSON.stringify(
   TEMPORADA_STORAGE_KEY
-)})||"null");if(c&&Date.now()-c.t<${TEMPORADA_TTL_MS}){d=c.d}else{var p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var g=function(t){for(var i=0;i<p.length;i++){if(p[i].type===t)return p[i].value}return"01"};var m=g("month")+"-"+g("day");d=(m>="12-01"||m<="01-06")?"navidad":"normal"}var h=document.documentElement;h.setAttribute("data-temporada",d==="navidad"?"navidad":"normal");if(!${SIN_TEMPORADA_RE}.test(location.pathname))h.setAttribute("data-sitio","")}catch(e){}})();`;
+)})||"null");if(v==="navidad"||v==="normal"){d=v}else if(c&&Date.now()-c.t<${TEMPORADA_TTL_MS}){d=c.d}else{var p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var g=function(t){for(var i=0;i<p.length;i++){if(p[i].type===t)return p[i].value}return"01"};var m=g("month")+"-"+g("day");d=(m>="12-01"||m<="01-06")?"navidad":"normal"}var h=document.documentElement;h.setAttribute("data-temporada",d==="navidad"?"navidad":"normal");if(!${SIN_TEMPORADA_RE}.test(location.pathname))h.setAttribute("data-sitio","")}catch(e){}})();`;
 
 /** Lo que devuelve el servidor (`design`, null = campaña apagada) → temporada. */
 export const temporadaFrom = (design: string | null | undefined): Temporada =>

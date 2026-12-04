@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import WorkshopsListing from "../components/home/WorkshopsListing";
-import Footer from "../components/home/Footer";
 import JsonLd from "../components/seo/JsonLd";
+import { pickVista } from "@/app/components/webinar/event-view";
 import { isGoogleAuthEnabled } from "@/auth";
 import { getWorkshopsFromDb, getWorkshopEventTiming } from "@/lib/workshops-db";
 import { getPlanFromDb } from "@/lib/plans-from-db";
@@ -10,6 +10,7 @@ import { isPlanVisibleForRegion } from "@/lib/pricing/plan-visibility";
 import { resolveWorkshopAccess } from "@/lib/crm/workshop-access";
 import type { Plan } from "@/lib/plans";
 import { buildBreadcrumbSchema, buildWorkshopEventSchema } from "@/lib/seo/schema";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 
 const title = "Talleres Virtuales | Dayana Beltrán PNL";
 const description =
@@ -25,10 +26,17 @@ export const metadata: Metadata = {
 // Reads geo headers per request (payment provider by country).
 export const dynamic = "force-dynamic";
 
-const WorkshopsPage = async () => {
-  const [workshops, userCountry] = await Promise.all([
+type PageProps = {
+  /** `?vista=navidad|normal`: vista previa de un diseño sin tocar nada. */
+  searchParams: Promise<{ vista?: string | string[] }>;
+};
+
+const WorkshopsPage = async ({ searchParams }: PageProps) => {
+  const { vista } = await searchParams;
+  const [workshops, userCountry, look] = await Promise.all([
     getWorkshopsFromDb(),
     getServerUserCountry(),
+    getCampaignLook({ forceDesign: pickVista(vista) }),
   ]);
 
   // Event schema for the currently open edition, if any — sourced from real
@@ -90,16 +98,16 @@ const WorkshopsPage = async () => {
         ])}
       />
       {eventSchema && <JsonLd data={eventSchema} />}
-      <main>
-        <WorkshopsListing
-          workshops={workshops}
-          plans={plans}
-          userCountry={userCountry}
-          googleEnabled={isGoogleAuthEnabled()}
-          accessBySlug={accessBySlug}
-        />
-      </main>
-      <Footer />
+      {/* El listado trae su <main> y el pie dentro (tono de la temporada). */}
+      <WorkshopsListing
+        workshops={workshops}
+        plans={plans}
+        userCountry={userCountry}
+        googleEnabled={isGoogleAuthEnabled()}
+        accessBySlug={accessBySlug}
+        design={look.design}
+        style={look.style}
+      />
     </>
   );
 };

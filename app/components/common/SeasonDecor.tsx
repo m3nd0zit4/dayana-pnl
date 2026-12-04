@@ -28,7 +28,15 @@ export default function SeasonDecor() {
     return () => obs.disconnect();
   }, []);
 
-  const ownSnow = pathname === "/" || pathname.startsWith("/enlaces");
+  // Estas páginas pintan su propia nieve y guirnalda según su diseño.
+  const ownSnow =
+    pathname === "/" ||
+    pathname.startsWith("/enlaces") ||
+    pathname.startsWith("/eventos-gratuitos") ||
+    pathname.startsWith("/taller-virtual") ||
+    // Las páginas de pago (PaymentSeasonFrame): su nieve sigue `style.snow`.
+    pathname.startsWith("/pagar/") ||
+    pathname.startsWith("/pago/");
   if (!navidad || ownSnow || !isSitioPath(pathname)) return null;
   return (
     <>

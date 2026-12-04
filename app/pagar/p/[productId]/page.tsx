@@ -4,10 +4,12 @@ import { currentSlugForPrevious } from "@/lib/crm/workshop-editions";
 
 import PagarShell from "@/app/components/pagar/PagarShell";
 import PaymentLinkCheckout from "@/app/components/pagar/PaymentLinkCheckout";
+import { pickVista } from "@/app/components/webinar/event-view";
 import { resolveDefaultProductLink } from "@/lib/crm/payment-links";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { prisma } from "@/lib/db";
 import { packageLinkMetadata } from "@/lib/payment-link-og";
+import { getCampaignLook } from "@/lib/site-campaign/store";
 
 export const dynamic = "force-dynamic";
 
@@ -42,8 +44,11 @@ export const generateMetadata = async ({
  */
 const PagarProductoPage = async ({
   params,
+  searchParams,
 }: {
   params: Promise<{ productId: string }>;
+  /** `?vista=navidad|normal`: vista previa de un diseño sin tocar nada. */
+  searchParams: Promise<{ vista?: string | string[] }>;
 }) => {
   const { productId } = await params;
   const userCountry = await getServerUserCountry().catch(() => null);
@@ -64,10 +69,15 @@ const PagarProductoPage = async ({
   }
   if (!resolved) notFound();
 
+  // El «look» de temporada (Navidad o normal), el mismo del taller. Nunca lanza.
+  const { vista } = await searchParams;
+  const look = await getCampaignLook({ forceDesign: pickVista(vista) });
+
   return (
     <PagarShell
       plans={[resolved.plan]}
       isColombia={isColombia}
+      look={look}
       action={() => (
         <PaymentLinkCheckout plan={resolved.plan} userCountry={userCountry} />
       )}

@@ -1,5 +1,10 @@
-import { TESTIMONIOS, youtubeThumb, youtubeWatchUrl } from "@/lib/content/testimonios";
+"use client";
+
+import { useState } from "react";
+import { TESTIMONIOS, youtubeEmbedUrl, youtubeThumb } from "@/lib/content/testimonios";
 import { Garland } from "./Festive";
+
+// Se reproduce aquí mismo (dueña, 4-dic: «me redirige a YouTube… toca corregir eso»).
 
 /**
  * Historias reales, compactas. La sección de la home de siempre ocupa ~6
@@ -16,6 +21,8 @@ type Props = {
 
 export default function CampaignStories({ toneClass = "", garland = false, navColor = "black" }: Props) {
   const items = TESTIMONIOS.slice(0, 3);
+  // Un solo video montado a la vez: pulsar otro cambia el que suena.
+  const [playing, setPlaying] = useState<number | null>(null);
   return (
     <section
       data-nav-color={navColor}
@@ -33,39 +40,48 @@ export default function CampaignStories({ toneClass = "", garland = false, navCo
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
           {items.map((t) => (
             <li key={t.id} className="cmp-reveal cmp-story overflow-hidden rounded-[var(--radius-3xl)]">
-              <a
-                href={youtubeWatchUrl(t.youtubeId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cmp-accent)]"
-                aria-label={`Ver la historia de ${t.name} en YouTube`}
-              >
-                <div className="relative aspect-video overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={youtubeThumb(t.youtubeId)}
-                    alt=""
-                    loading="lazy"
-                    width={480}
-                    height={270}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+              <div className="relative aspect-video overflow-hidden bg-[var(--cmp-bg)]">
+                {playing === t.id ? (
+                  <iframe
+                    src={youtubeEmbedUrl(t.youtubeId)}
+                    title={`Historia de ${t.name}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    className="absolute inset-0 h-full w-full border-0"
                   />
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 m-auto grid h-14 w-14 place-items-center rounded-full bg-[var(--cmp-bg)]/90 text-[var(--cmp-accent)]"
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPlaying(t.id)}
+                    className="group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cmp-accent)]"
+                    aria-label={`Ver la historia de ${t.name}`}
                   >
-                    <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6" fill="currentColor">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  </span>
-                </div>
-                <div className="p-6">
-                  <p className="font-[font1] text-base leading-relaxed text-[var(--cmp-fg)]">“{t.excerpt}”</p>
-                  <p className="mt-4 font-[font2] text-sm text-[var(--cmp-muted)]">
-                    {t.name} · {t.cameFrom}
-                  </p>
-                </div>
-              </a>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={youtubeThumb(t.youtubeId)}
+                      alt=""
+                      loading="lazy"
+                      width={480}
+                      height={270}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+                    />
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 m-auto grid h-14 w-14 place-items-center rounded-full bg-[var(--cmp-bg)]/90 text-[var(--cmp-accent)] transition-transform duration-200 group-hover:scale-110"
+                    >
+                      <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6" fill="currentColor">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </span>
+                  </button>
+                )}
+              </div>
+              <div className="p-6">
+                <p className="font-[font1] text-base leading-relaxed text-[var(--cmp-fg)]">“{t.excerpt}”</p>
+                <p className="mt-4 font-[font2] text-sm text-[var(--cmp-muted)]">
+                  {t.name} · {t.cameFrom}
+                </p>
+              </div>
             </li>
           ))}
         </ul>

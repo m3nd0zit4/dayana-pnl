@@ -191,10 +191,16 @@ try {
   if (ev?.slug) {
     const evPage = await page(`/eventos-gratuitos/${ev.slug}`);
     check("la página del evento responde 200", evPage.status === 200, `HTTP ${evPage.status}`);
+    // El inicio navideño agenda la llamada; el evento va en /enlaces y en el anuncio.
     const homeEv = await page("/?vista=navidad");
-    check("el botón del inicio apunta al evento", homeEv.html.includes(`/eventos-gratuitos/${ev.slug}`));
-    const now = (await call(full, "site_campaign_get", {})).data?.now as { countdownTo?: unknown; action?: string } | undefined;
-    check("site_campaign_get dice acción evento con cuenta regresiva", now?.action === "evento" && Boolean(now?.countdownTo));
+    check("el inicio navideño agenda la llamada (wa.me)", homeEv.html.includes("wa.me/"));
+    const enl = await page("/enlaces?vista=navidad");
+    check("/enlaces destaca el evento", enl.html.includes(`/eventos-gratuitos/${ev.slug}`));
+    check("…con el botón de WhatsApp directo", enl.html.includes("Escribir a Dayana por WhatsApp"));
+    const now = (await call(full, "site_campaign_get", {})).data?.now as
+      | { action?: string; announcement?: { href?: string } | null }
+      | undefined;
+    check("site_campaign_get: acción llamada y anuncio al evento", now?.action === "llamada" && Boolean(now?.announcement?.href?.endsWith(`/eventos-gratuitos/${ev.slug}`)), JSON.stringify(now?.announcement ?? null).slice(0, 120));
 
     // ── cupo premium del evento (página de confirmación) ──────────────────
     check("tools/list incluye free_event_premium_set", names.includes("free_event_premium_set"));

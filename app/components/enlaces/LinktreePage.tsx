@@ -342,7 +342,9 @@ const LinktreePage = ({
 }: Props) => {
   const navidad = campaign?.design === "navidad";
   // Con el evento como acción destacada, su botón de siempre sobraría.
-  const showWebinar = webinarActive && campaign?.action !== "evento";
+  // La tarjeta destacada ya lleva el evento (acción evento, o Navidad con evento abierto).
+  const featuredEvent = campaign?.action === "evento" || (campaign?.design === "navidad" && campaign.openEvent !== null);
+  const showWebinar = webinarActive && !featuredEvent;
   const quiet = campaign !== null;
   // Fondo de la página: el cálido de siempre o el pino de Navidad.
   const base = navidad ? "var(--color-pine-deep)" : "#59493a";

@@ -94,3 +94,12 @@ export const youtubeThumb = (youtubeId: string): string =>
 
 export const youtubeWatchUrl = (youtubeId: string): string =>
   `https://www.youtube.com/watch?v=${youtubeId}`;
+
+/** Para reproducir el testimonio en la misma página (sin salir a YouTube). */
+export const youtubeEmbedUrl = (youtubeId: string): string =>
+  `https://www.youtube-nocookie.com/embed/${youtubeId}?${new URLSearchParams({
+    autoplay: "1",
+    playsinline: "1",
+    rel: "0",
+    modestbranding: "1",
+  }).toString()}`;

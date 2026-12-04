@@ -26,7 +26,7 @@ export default defineTool({
             href: now.href.startsWith("/") ? `${base}${now.href}` : now.href,
             countdownTo: now.countdownTo,
             announcement: now.announcement
-              ? { title: now.announcement.title, where: now.announcement.where, scrollPercent: now.announcement.scrollPercent }
+              ? { title: now.announcement.title, where: now.announcement.where, scrollPercent: now.announcement.scrollPercent, href: now.announcement.href }
               : null,
           }
         : { design: "apagado", reason: "Apagado: se ve el inicio de siempre." },
