@@ -16,8 +16,30 @@ const Navbar = () => {
   // Re-suscribe en cada cambio de ruta: el Navbar persiste entre navegaciones
   // y las secciones observadas son nodos nuevos en cada página.
   useEffect(() => {
+    // Sin una sección marcada bajo el header, el color se queda en el de la
+    // página anterior (o «white» de fábrica) y el logo desaparece sobre un
+    // fondo claro (/cursos en Navidad). Se mira el fondo real bajo el header.
+    const fromBackground = () => {
+      const top = document.querySelectorAll<HTMLElement>("[data-nav-color]");
+      for (const s of top) {
+        const r = s.getBoundingClientRect();
+        if (r.top <= 40 && r.bottom > 40) return;
+      }
+      let el = document.elementFromPoint(window.innerWidth / 2, 60) as HTMLElement | null;
+      while (el) {
+        const bg = getComputedStyle(el).backgroundColor;
+        const m = bg.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+        if (m && (m[4] === undefined || Number(m[4]) > 0.5)) {
+          const lum = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
+          setNavColor(lum > 150 ? "black" : "white");
+          return;
+        }
+        el = el.parentElement;
+      }
+    };
+    const t = window.setTimeout(fromBackground, 120);
     const sections = document.querySelectorAll<HTMLElement>("[data-nav-color]");
-    if (sections.length === 0) return;
+    if (sections.length === 0) return () => window.clearTimeout(t);
 
     // Solo importa la sección que cruza la franja superior (donde vive el
     // header). Con threshold por ratio, las secciones más altas que el
@@ -34,7 +56,10 @@ const Navbar = () => {
     );
 
     sections.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(t);
+      observer.disconnect();
+    };
   }, [pathname, setNavColor]);
 
   const handleMouseEnter = () => {

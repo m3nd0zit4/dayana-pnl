@@ -8,6 +8,7 @@ import SnowField from "@/app/components/campana/SnowField";
 import Footer from "@/app/components/home/Footer";
 import LeadCaptureForm from "@/app/components/leads/LeadCaptureForm";
 import EventCountdown, { useEventPhase } from "@/app/components/webinar/EventCountdown";
+import { useReveal } from "@/app/components/campana/Reveal";
 import LocalScheduleChips from "@/app/components/datetime/LocalScheduleChips";
 import { heroIsDark, navColorFor, type FreeEventView } from "@/app/components/webinar/event-view";
 import { WEBINAR_INTEREST_LABEL } from "@/lib/crm/webinar-interest";
@@ -25,18 +26,7 @@ type Props = {
   imageAlt: string;
   /** `?vista=` de la vista previa: se conserva al ir a «gracias». */
   vista?: "navidad" | "normal";
-  /**
-   * «Quién te acompaña» con dos fotos (antes / después): la página (servidor)
-   * pasa `/campanas/dayana-antes.webp` y `/campanas/dayana-despues.webp` sólo
-   * si existen en `public/campanas`; si falta cualquiera de las dos se ve la
-   * foto de siempre.
-   */
-  aboutBefore?: string | null;
-  aboutAfter?: string | null;
 };
-
-/** La foto de siempre de «Quién te acompaña». */
-const ABOUT_PHOTO = "/dayana-photos/opt/IMG_4007-600.webp";
 
 const CARD_ID = "ev-registro";
 const FORM_ID = "ev-form";
@@ -154,8 +144,6 @@ const FreeEventLanding = ({
   imageWide,
   imageAlt,
   vista,
-  aboutBefore = null,
-  aboutAfter = null,
 }: Props) => {
   const dark = DARK_PALETTES.has(style.palette);
   const heroDark = heroIsDark(style.palette);
@@ -165,14 +153,12 @@ const FreeEventLanding = ({
   const showCountdown = startIso !== null && phase !== "after";
   const learnTitle = webinar.learnSectionTitle?.trim() || "Lo que te vas a llevar";
   const redirectTo = `${webinar.publicPath}/gracias${vista ? `?vista=${vista}` : ""}`;
-  const beforeAfter = aboutBefore && aboutAfter ? { before: aboutBefore, after: aboutAfter } : null;
   const keys = webinar.learnItems;
 
   // Ritmo de fondos: claro → oscuro → claro → … → cierre (rojo en las oscuras).
   let idx = 0;
   const nextTone = () => sectionToneClass(style.palette, "seccion", idx++);
   const toneRegistro = nextTone();
-  const toneQuien = nextTone();
   const toneHistorias = nextTone();
   const toneFaq = webinar.faq.length > 0 ? nextTone() : "";
   const toneCierre = sectionToneClass(style.palette, "cierre", 0);
@@ -191,9 +177,11 @@ const FreeEventLanding = ({
   }, []);
 
   const chip = "cmp-chip";
+  const revealRef = useReveal<HTMLDivElement>(style.motion !== "ninguna");
 
   return (
     <div
+      ref={revealRef}
       style={{ "--cmp-tone-last": "var(--cmp-tone-4)" } as React.CSSProperties}
       className={`cmp cmp-landing ${dark ? "cmp-toned" : ""} cmp--${design} cmp-pal--${style.palette} cmp-shape--${style.buttonShape} cmp-font--${style.headingFont} cmp-motion--${style.motion} bg-[var(--cmp-bg)] text-[var(--cmp-fg)]`}
     >
@@ -203,9 +191,9 @@ const FreeEventLanding = ({
         <div
           id="ev-strip"
           data-nav-color={heroDark ? "white" : "black"}
-          className="relative z-[3] bg-[var(--cmp-hero-bg)] pt-16 text-[var(--cmp-hero-fg)] lg:pt-20"
+          className="relative z-[3] bg-[var(--cmp-hero-bg)] pt-11 text-[var(--cmp-hero-fg)] lg:pt-14"
         >
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1 border-y border-[var(--cmp-line)] px-5 py-2.5 text-center font-[font1] text-xs uppercase tracking-[0.14em] sm:text-[0.8rem]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-4 gap-y-1 border-y border-[var(--cmp-line)] px-5 py-2 text-center font-[font1] text-xs uppercase tracking-[0.14em] sm:text-[0.8rem]">
             <span className="text-[var(--cmp-hero-muted)]">
               {webinar.eventLabel} en vivo con Dayana Beltrán · <strong className="font-[font2] text-[var(--cmp-hero-fg)]">{webinar.priceLabel}</strong>
             </span>
@@ -216,8 +204,9 @@ const FreeEventLanding = ({
         </div>
 
         {/* ── (b) Portada: en el computador la foto ancha detrás (velo sólo
-            detrás del texto); en el celular la foto va como bloque propio,
-            con la cara a la vista, y el texto debajo. ─────────────────── */}
+            detrás del texto); en el celular la foto va como banda baja (30 %
+            de la pantalla, la cara a la vista) y el texto debajo, para que
+            título, datos, cuenta y botón quepan en la primera pantalla. ─────────────────── */}
         <section
           id="ev-hero"
           data-nav-color={heroDark ? "white" : "black"}
@@ -240,14 +229,14 @@ const FreeEventLanding = ({
               src={image}
               alt={imageAlt}
               fetchPriority="high"
-              className="aspect-[4/5] max-h-[62svh] w-full object-cover object-[50%_14%] sm:aspect-[16/11]"
+              className="h-[clamp(12rem,30svh,17rem)] w-full object-cover object-[50%_16%] sm:h-[44svh]"
             />
             <div aria-hidden="true" className="cmp-photo-fade absolute inset-0" />
           </div>
           <span className="sr-only hidden lg:inline">{imageAlt}</span>
 
-          <div className="relative z-[3] mx-auto flex max-w-7xl flex-col justify-center px-5 pb-36 sm:px-8 lg:min-h-[min(88svh,52rem)] lg:px-12 lg:pb-44 lg:pt-16">
-            <div className="-mt-14 flex max-w-[40rem] flex-col items-start lg:mt-0">
+          <div className="relative z-[3] mx-auto flex max-w-7xl flex-col justify-center px-5 pb-36 sm:px-8 lg:min-h-[min(80svh,48rem)] lg:px-12 lg:pb-44 lg:pt-8">
+            <div className="-mt-10 flex max-w-[40rem] flex-col items-start lg:mt-0">
               <span
                 className="cmp-enter inline-flex items-center gap-3 font-[font2] text-xs uppercase tracking-[0.16em] text-[var(--cmp-pill-fg)]"
                 style={d(60)}
@@ -257,20 +246,20 @@ const FreeEventLanding = ({
               </span>
               <h1
                 id="ev-title"
-                className="cmp-enter mt-4 text-balance font-[font2] text-[2.2rem] leading-[1.03] tracking-[-0.02em] sm:text-5xl lg:mt-5 lg:text-[3.6rem]"
+                className="cmp-enter mt-3 text-balance font-[font2] text-[2.2rem] leading-[1.03] tracking-[-0.02em] sm:mt-4 sm:text-5xl lg:mt-5 lg:text-[3.6rem]"
                 style={d(140)}
               >
                 {webinar.headline}
               </h1>
               {webinar.subheadline && (
                 <p
-                  className="cmp-enter mt-5 max-w-[46ch] font-[font1] text-base leading-relaxed text-[var(--cmp-hero-muted)] md:text-lg"
+                  className="cmp-enter mt-3 max-w-[46ch] font-[font1] text-[0.95rem] leading-relaxed text-[var(--cmp-hero-muted)] sm:mt-5 sm:text-base md:text-lg"
                   style={d(220)}
                 >
                   {webinar.subheadline}
                 </p>
               )}
-              <div className="cmp-enter mt-6 flex flex-wrap gap-2.5" style={d(280)}>
+              <div className="cmp-enter mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-2.5" style={d(280)}>
                 {webinar.startsAtIso ? (
                   <LocalScheduleChips
                     startsAtIso={webinar.startsAtIso}
@@ -290,10 +279,14 @@ const FreeEventLanding = ({
                   </span>
                 ) : null}
               </div>
+              {/* En el celular la cuenta ya está en la franja de arriba: aquí
+                  sólo desde sm, para que el botón y la tarjeta quepan. */}
               {showCountdown && startIso && (
-                <EventCountdown to={startIso} variant="compact" className="cmp-enter mt-7" />
+                <div className="hidden sm:block">
+                  <EventCountdown to={startIso} variant="compact" className="cmp-enter mt-7" />
+                </div>
               )}
-              <div className="cmp-enter mt-8 flex flex-wrap items-center gap-x-5 gap-y-3" style={d(340)}>
+              <div className="cmp-enter mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-8" style={d(340)}>
                 <button type="button" onClick={goToForm} className="cmp-btn cmp-btn--lg">
                   {webinar.ctaLabel}
                   <ArrowRight aria-hidden="true" className="h-5 w-5" />
@@ -403,66 +396,6 @@ const FreeEventLanding = ({
               </div>
             </div>
           )}
-        </section>
-
-        {/* ── (f) Quién es Dayana: antes / después (o la foto de siempre) ── */}
-        <section
-          id="ev-quien"
-          data-nav-color={navColorFor(toneQuien, dark)}
-          aria-labelledby="ev-about"
-          className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${toneQuien}`}
-        >
-          {style.garland && <Garland />}
-          <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-12 md:gap-14">
-            <div className={`cmp-reveal ${beforeAfter ? "md:col-span-6" : "md:col-span-5"}`}>
-              {beforeAfter ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  {[
-                    { src: beforeAfter.before, label: "Antes", alt: "Dayana Beltrán, antes", after: false },
-                    { src: beforeAfter.after, label: "Después", alt: "Dayana Beltrán, después", after: true },
-                  ].map((ph) => (
-                    <figure
-                      key={ph.label}
-                      className={`relative aspect-[3/4] overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--cmp-surface)] ${ph.after ? "translate-y-6" : ""}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={ph.src} alt={ph.alt} loading="lazy" className="h-full w-full object-cover object-top" />
-                      <figcaption className={`cmp-ba-label ${ph.after ? "cmp-ba-label--after" : ""}`}>{ph.label}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-              ) : (
-                <div className="mx-auto aspect-[3/4] w-full max-w-[22rem] overflow-hidden rounded-[var(--radius-4xl)] bg-[var(--cmp-surface)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={ABOUT_PHOTO}
-                    alt="Dayana Beltrán"
-                    width={600}
-                    height={800}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-top"
-                  />
-                </div>
-              )}
-            </div>
-            <div className={`cmp-reveal ${beforeAfter ? "md:col-span-6" : "md:col-span-7"}`}>
-              <p className="font-[font2] text-xs uppercase tracking-[0.2em] text-[var(--cmp-accent)]">Quién te acompaña</p>
-              <h2 id="ev-about" className="mt-3 font-[font2] text-4xl leading-[1.05] tracking-[-0.02em] md:text-5xl">
-                Dayana Beltrán, coach
-              </h2>
-              <div className="mt-6 max-w-[58ch] space-y-4 font-[font1] text-lg leading-relaxed text-[var(--cmp-muted)]">
-                <p>
-                  <strong className="font-[font2] font-normal text-[var(--cmp-fg)]">Antes</strong> de guiar a otras personas,
-                  Dayana pasó por su propio proceso de sanación.
-                </p>
-                <p>
-                  <strong className="font-[font2] font-normal text-[var(--cmp-fg)]">Hoy</strong> acompaña a personas que viven con
-                  ansiedad o con heridas de abandono y de rechazo a encontrar la raíz de lo que sienten y a soltarla.
-                </p>
-                <p>En este encuentro en vivo te guía paso a paso y responde tus preguntas en directo.</p>
-              </div>
-            </div>
-          </div>
         </section>
 
         {/* ── (e) Historias reales ─────────────────────────────────────── */}

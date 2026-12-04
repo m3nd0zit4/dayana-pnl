@@ -1,12 +1,18 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { EVENT_LIVE_MINUTES, eventPhase } from "./EventPhase";
 
 /**
- * Reloj compartido: un solo `setInterval` para todas las cuentas regresivas de
- * la página. En el servidor y durante la hidratación vale `null`, así que el
- * HTML del servidor y el primer render del navegador coinciden (marcadores
- * «–») y los números aparecen después de montar.
+ * Cuenta regresiva de la campaña (inicio y /enlaces) y reloj compartido con la
+ * de la página del evento (`webinar/EventCountdown`). Fases en `EventPhase.ts`:
+ * antes de la hora cuenta; al llegar a 0 (sin recargar: el tic de cada segundo
+ * cruza la hora) dice «En vivo ahora» con un punto que late durante
+ * `liveMinutes`; después no pinta nada.
+ *
+ * Un solo `setInterval` para todas las cuentas de la página. En el servidor y
+ * durante la hidratación vale `null`, así que el HTML del servidor y el primer
+ * render del navegador coinciden (marcadores «–»).
  */
 let nowMs: number | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -31,12 +37,27 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const useNow = () =>
+/** La hora actual (ms) del reloj compartido, `null` en el servidor y al hidratar. */
+export const useCountdownNow = () =>
   useSyncExternalStore(
     subscribe,
     () => nowMs,
     () => null
   );
+
+/** Pastilla «En vivo ahora» con el punto que late (quieto sin movimiento). */
+export const LiveNowPill = ({ className = "" }: { className?: string }) => (
+  <span
+    role="status"
+    className={`inline-flex items-center gap-2 rounded-full border border-current/25 bg-current/[0.08] px-3.5 py-1.5 font-[font2] text-sm ${className}`}
+  >
+    <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
+      <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--cmp-accent)] opacity-70 motion-safe:animate-ping" />
+      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--cmp-accent)]" />
+    </span>
+    En vivo ahora
+  </span>
+);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -57,23 +78,33 @@ type Props = {
   className?: string;
   /** `inline`: fila compacta (tarjeta de /enlaces). */
   compact?: boolean;
+  /** Minutos de «En vivo ahora» desde la hora de inicio. */
+  liveMinutes?: number;
 };
 
-const Countdown = ({ to, label = "Empieza en", className = "", compact = false }: Props) => {
-  const now = useNow();
+const Countdown = ({
+  to,
+  label = "Empieza en",
+  className = "",
+  compact = false,
+  liveMinutes = EVENT_LIVE_MINUTES,
+}: Props) => {
+  const now = useCountdownNow();
   const target = Date.parse(to);
   if (Number.isNaN(target)) return null;
 
-  const left = now === null ? null : target - now;
-  if (left !== null && left <= 0) {
+  const phase = eventPhase(target, now, liveMinutes);
+  if (phase === "after") return null;
+  if (phase === "live") {
+    // Envoltorio para conservar el margen/alineación que trae `className`.
     return (
-      <p className={`font-[font2] text-base ${className}`} role="status">
-        Está empezando ahora
-      </p>
+      <div className={className}>
+        <LiveNowPill />
+      </div>
     );
   }
 
-  const parts = left === null ? null : split(left);
+  const parts = now === null ? null : split(target - now);
   const cells: { key: keyof ReturnType<typeof split>; unit: string }[] = [
     { key: "days", unit: "días" },
     { key: "hours", unit: "horas" },

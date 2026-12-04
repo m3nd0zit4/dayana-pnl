@@ -911,8 +911,10 @@ html[data-temporada="navidad"] {
   --chrome-account-fg: var(--color-pine-deep);
   --chrome-dot: var(--color-gold);
 }
-/* Inicio de campaña = una sola acción: sin «Ingresar / Crear cuenta» arriba. */
-html:has(.cmp-home, .cmp-landing) .account-cta {
+/* Sin «Ingresar / Crear cuenta» arriba en ninguna página pública (dueña, 4-dic:
+   «en las otras páginas quita el botón de ingresar y crear cuenta»). Se entra
+   desde el menú («Ingresar a mi cuenta»); con sesión iniciada sigue el avatar. */
+html[data-sitio] .account-cta {
   display: none;
 }
 
@@ -933,6 +935,7 @@ html[data-temporada="navidad"][data-sitio] {
   --color-ink: var(--color-pine-deep);
   --color-black: var(--color-pine-deep);
   --cmp-snow: var(--color-ivory);
+  --cmp-snow-edge: color-mix(in oklab, var(--color-ink) 50%, transparent);
 }
 /* La nieve de las páginas claras: copos marfil con un borde vino suave para
    que se vean sobre fondos claros sin parecer polvo. */

@@ -67,7 +67,11 @@ export const designContentSchema = z.object({
   headline: copy(110),
   subheadline: copy(260),
   ctaLabel: copy(40),
-  /** 3 frases cortas: qué se lleva la persona. */
+  /**
+   * «¿Te identificas?»: hasta 3 frases cortas, en segunda persona, de lo que
+   * siente quien llega (ansiedad, heridas de abandono o de rechazo). Los pasos
+   * de la sesión gratis los pone el código según la acción.
+   */
   points: z.array(copy(120)).min(1).max(3),
   image: imagePathSchema,
   imageWide: imagePathSchema,
@@ -110,8 +114,12 @@ export const HERO_LAYOUTS = ["foto-derecha", "foto-izquierda", "centrado"] as co
 export const BUTTON_SHAPES = ["pildora", "redondeado", "recto"] as const;
 export const MOTIONS = ["ninguna", "suave", "viva"] as const;
 export const SNOW_LEVELS = ["no", "poca", "mucha"] as const;
-/** Secciones bajo la portada, en el orden en que salen. */
-export const SECTIONS = ["puntos", "historias", "quien", "cierre"] as const;
+/**
+ * Secciones bajo la portada, en el orden en que salen. `preguntas` = preguntas
+ * frecuentes de la sesión gratis (o del evento); reemplazó a «Quién es Dayana»
+ * (`quien`) el 4-dic: Dayana prepara su propia presentación.
+ */
+export const SECTIONS = ["puntos", "historias", "preguntas", "cierre"] as const;
 
 export const styleSchema = z.object({
   palette: z.enum(PALETTES),
@@ -172,9 +180,9 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
       "Agenda una sesión gratis de 15 minutos con Dayana: le cuentas qué te tiene detenida y sales con claridad sobre tu siguiente paso.",
     ctaLabel: "Agendar mi sesión gratis",
     points: [
-      "15 minutos, en vivo y solo para ti",
-      "Claridad sobre lo que te está frenando",
-      "Tu siguiente paso, sin compromiso",
+      "Vives en alerta: la ansiedad no te suelta aunque no esté pasando nada.",
+      "Cambian las personas, pero la historia de abandono o de rechazo se repite.",
+      "Complaces, cargas con todo y aun así sientes que no eres suficiente.",
     ],
     image: "/campanas/normal-hero.webp",
     imageWide: "/campanas/normal-wide.webp",
@@ -191,9 +199,9 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
       "Agenda una sesión gratis de 15 minutos con Dayana: le cuentas qué te pesa de este año y sales con claridad sobre tu siguiente paso.",
     ctaLabel: "Agendar mi sesión gratis",
     points: [
-      "15 minutos, en vivo y solo para ti",
-      "Suelta lo que te pesa de este año",
-      "Tu siguiente paso claro para el nuevo año",
+      "Llega diciembre y sigues cargando lo que este año no soltaste.",
+      "Cambian las personas, pero la historia de abandono o de rechazo se repite.",
+      "Vives en alerta: la ansiedad no te suelta aunque no esté pasando nada.",
     ],
     image: "/campanas/navidad-hero.webp",
     imageWide: "/campanas/navidad-wide.webp",
@@ -208,7 +216,7 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
       motion: "suave",
       snow: "no",
       garland: false,
-      sections: ["puntos", "historias", "quien", "cierre"],
+      sections: ["puntos", "historias", "preguntas", "cierre"],
     },
     navidad: {
       palette: "pino-oro",
@@ -218,7 +226,7 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
       motion: "viva",
       snow: "mucha",
       garland: true,
-      sections: ["puntos", "historias", "quien", "cierre"],
+      sections: ["puntos", "historias", "preguntas", "cierre"],
     },
   },
   announcement: {
@@ -247,6 +255,17 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
   },
 });
 
+/** Una config guardada antes del 4-dic dice `quien`: ahora es `preguntas`. */
+const renameLegacySection = (data: Record<string, unknown>) => {
+  const style = data.style;
+  if (!style || typeof style !== "object") return;
+  for (const look of Object.values(style as Record<string, unknown>)) {
+    if (!look || typeof look !== "object") continue;
+    const l = look as { sections?: unknown };
+    if (Array.isArray(l.sections)) l.sections = l.sections.map((x) => (x === "quien" ? "preguntas" : x));
+  }
+};
+
 /**
  * Lee la configuración guardada. Lo que falte o no valide cae al valor por
  * defecto campo a campo (como `whatsapp.ai`): un dato roto nunca tumba el
@@ -262,8 +281,24 @@ export const parseCampaignConfig = (raw: string | null): CampaignConfig => {
     return base;
   }
   if (!data || typeof data !== "object") return base;
-  return mergeValid(base, data as Record<string, unknown>, campaignConfigSchema);
+  renameLegacySection(data as Record<string, unknown>);
+  const config = mergeValid(base, data as Record<string, unknown>, campaignConfigSchema);
+  // `points` era «Lo que te llevas» hasta el 4-dic; ahora es «¿Te identificas?».
+  // Una config guardada con los textos de fábrica viejos toma los nuevos (un
+  // texto escrito por la dueña o por un agente se respeta tal cual).
+  for (const design of ["normal", "navidad"] as const) {
+    if (LEGACY_POINTS.has(config[design].points.join("|"))) {
+      config[design] = { ...config[design], points: base[design].points };
+    }
+  }
+  return config;
 };
+
+/** Textos de fábrica de `points` antes del 4-dic («Lo que te llevas»). */
+const LEGACY_POINTS: ReadonlySet<string> = new Set([
+  ["15 minutos, en vivo y solo para ti", "Claridad sobre lo que te está frenando", "Tu siguiente paso, sin compromiso"].join("|"),
+  ["15 minutos, en vivo y solo para ti", "Suelta lo que te pesa de este año", "Tu siguiente paso claro para el nuevo año"].join("|"),
+]);
 
 type AnyObjectSchema = z.ZodObject<z.ZodRawShape>;
 

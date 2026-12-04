@@ -25,7 +25,8 @@ const RADIUS = 130;
  * Nieve en toda la página, en un lienzo fijo que no recibe clics. Los copos
  * se apartan del cursor (o del dedo) y un clic/toque los sopla hacia fuera.
  * Se apaga sola si la persona pidió menos movimiento o la pestaña no se ve.
- * El color sale de `--cmp-snow` (la paleta), nunca de un color escrito aquí.
+ * El color sale de `--cmp-snow` / `--cmp-snow-edge` (la paleta), nunca de un
+ * color escrito aquí.
  */
 export default function SnowField({ amount }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -37,7 +38,11 @@ export default function SnowField({ amount }: Props) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const color = getComputedStyle(canvas).getPropertyValue("--cmp-snow").trim() || "white";
+    const css = getComputedStyle(canvas);
+    const color = css.getPropertyValue("--cmp-snow").trim() || "white";
+    // Borde fino y oscuro: sobre las secciones claras (marfil) el copo claro
+    // solo no se veía; sobre las oscuras el borde casi no se nota.
+    const edge = css.getPropertyValue("--cmp-snow-edge").trim();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let w = 0;
     let h = 0;
@@ -102,6 +107,10 @@ export default function SnowField({ amount }: Props) {
       t += 0.012;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = color;
+      if (edge) {
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 0.8;
+      }
       const wind = Math.sin(t * 0.7) * 0.35;
       for (const f of flakes) {
         if (pointer.active) {
@@ -123,6 +132,7 @@ export default function SnowField({ amount }: Props) {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
+        if (edge) ctx.stroke();
       }
       pointer.vx *= 0.8;
       pointer.vy *= 0.8;

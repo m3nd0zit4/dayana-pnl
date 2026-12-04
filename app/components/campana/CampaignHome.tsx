@@ -2,10 +2,13 @@ import { sectionToneClass, type ResolvedCampaign } from "@/lib/site-campaign/rul
 import CampaignStories from "@/app/components/campana/CampaignStories";
 import Footer from "@/app/components/home/Footer";
 import CampaignCta from "./CampaignCta";
+import CampaignFaq from "./CampaignFaq";
+import CampaignPath from "./CampaignPath";
 import Countdown from "./Countdown";
 import CampaignWhen from "./CampaignWhen";
 import { Garland, Sparkles } from "./Festive";
 import SnowField from "./SnowField";
+import { RevealMount } from "./Reveal";
 
 /** Origen del clic de WhatsApp cuando la acción es la llamada. */
 const TRACK_SOURCE = "inicio-campana";
@@ -46,6 +49,7 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
       }
       className={`cmp cmp-home ${darkBody ? "cmp-toned" : ""} cmp--${design} cmp-pal--${style.palette} cmp-shape--${style.buttonShape} cmp-font--${style.headingFont} cmp-motion--${style.motion} bg-[var(--cmp-bg)] text-[var(--cmp-fg)]`}
     >
+      <RevealMount enabled={style.motion !== "ninguna"} />
       {style.snow !== "no" && style.motion !== "ninguna" && <SnowField amount={style.snow} />}
       <main>
         {/* ── Hero ─────────────────────────────────────────────────────── */}
@@ -142,103 +146,31 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
           switch (id) {
             case "puntos":
               return (
-                <section
-                  data-nav-color={nav}
+                <CampaignPath
                   key={id}
-                  aria-labelledby="cmp-points"
-                  className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${tone}`}
-                >
-                  {style.garland && <Garland />}
-                  <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-12 md:gap-12">
-                    <div className="md:col-span-5">
-                      <p className="font-[font1] text-base text-[var(--cmp-muted)]">
-                        {campaign.action === "evento"
-                          ? "En el encuentro en vivo"
-                          : `En tu sesión gratuita de ${campaign.callMinutes} minutos`}
-                      </p>
-                      <h2
-                        id="cmp-points"
-                        className="mt-2 font-[font2] text-4xl leading-[1.05] tracking-[-0.02em] md:text-5xl"
-                      >
-                        Lo que te llevas
-                      </h2>
-                    </div>
-                    <ol className="md:col-span-7">
-                      {content.points.map((point, i) => (
-                        <li
-                          key={point}
-                          className="cmp-reveal flex items-baseline gap-5 border-t border-[var(--cmp-line)] py-6 last:border-b md:gap-8 md:py-8"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="w-10 shrink-0 font-[font2] text-4xl leading-none tabular-nums text-[var(--cmp-accent)] md:w-14 md:text-5xl"
-                          >
-                            {i + 1}
-                          </span>
-                          <span className="font-[font1] text-xl leading-snug md:text-2xl">{point}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                </section>
+                  points={content.points}
+                  action={campaign.action}
+                  callMinutes={campaign.callMinutes}
+                  festive={design === "navidad"}
+                  garland={style.garland}
+                  toneClass={tone}
+                  navColor={nav}
+                  cta={cta("lg", false)}
+                />
               );
             case "historias":
               return <CampaignStories key={id} toneClass={tone} garland={style.garland} navColor={nav} />;
-            case "quien":
+            case "preguntas":
               return (
-                <section
-                  data-nav-color={nav}
+                <CampaignFaq
                   key={id}
-                  aria-labelledby="cmp-about"
-                  className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${tone}`}
-                >
-                  {style.garland && <Garland />}
-                  <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-12 md:gap-16">
-                    <div className="cmp-reveal md:col-span-5">
-                      <div className="mx-auto aspect-[3/4] w-full max-w-[22rem] overflow-hidden rounded-[var(--radius-4xl)] bg-[var(--cmp-surface)]">
-                        <picture>
-                          <source
-                            srcSet="/dayana-photos/opt/IMG_4007-600.avif 600w, /dayana-photos/opt/IMG_4007-900.avif 900w"
-                            sizes="(min-width: 768px) 22rem, 90vw"
-                            type="image/avif"
-                          />
-                          <source
-                            srcSet="/dayana-photos/opt/IMG_4007-600.webp 600w, /dayana-photos/opt/IMG_4007-900.webp 900w"
-                            sizes="(min-width: 768px) 22rem, 90vw"
-                            type="image/webp"
-                          />
-                          <img
-                            src="/dayana-photos/opt/IMG_4007-600.webp"
-                            alt="Dayana Beltrán"
-                            width={600}
-                            height={800}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover object-top"
-                          />
-                        </picture>
-                      </div>
-                    </div>
-                    <div className="cmp-reveal md:col-span-7">
-                      <h2
-                        id="cmp-about"
-                        className="font-[font2] text-4xl leading-[1.05] tracking-[-0.02em] md:text-5xl"
-                      >
-                        Quién es Dayana
-                      </h2>
-                      <div className="mt-6 max-w-[58ch] space-y-4 font-[font1] text-lg leading-relaxed text-[var(--cmp-muted)]">
-                        <p>
-                          Dayana Beltrán es coach. Acompaña a personas que viven con ansiedad o con heridas de abandono
-                          y de rechazo a encontrar la raíz de lo que sienten y a soltarla.
-                        </p>
-                        <p>
-                          Trabaja uno a uno y en vivo, al ritmo de cada persona, para que el cambio no se quede en una
-                          buena intención: se nota en cómo vives el día a día.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </section>
+                  action={campaign.action}
+                  callMinutes={campaign.callMinutes}
+                  toneClass={tone}
+                  navColor={nav}
+                  garland={style.garland}
+                  cta={cta("lg", false)}
+                />
               );
             case "cierre":
               return (

@@ -33,6 +33,7 @@
   --cmp-card-fg: var(--color-ink);
   --cmp-card-muted: color-mix(in oklab, var(--color-ink) 76%, var(--color-linen));
   --cmp-snow: color-mix(in oklab, var(--color-sand) 85%, var(--color-ink));
+  --cmp-snow-edge: color-mix(in oklab, var(--color-ink) 50%, transparent);
 }
 
 .cmp-pal--arena-tinta {
@@ -59,6 +60,7 @@
   --cmp-card-fg: var(--color-linen);
   --cmp-card-muted: color-mix(in oklab, var(--color-linen) 78%, var(--color-ink));
   --cmp-snow: color-mix(in oklab, var(--color-sand) 85%, var(--color-ink));
+  --cmp-snow-edge: color-mix(in oklab, var(--color-ink) 50%, transparent);
 }
 
 /* Navidad: TODA la página en verde pino, el cierre en granate, oro de acento. */
@@ -87,6 +89,7 @@
   --cmp-card-fg: var(--color-ivory);
   --cmp-card-muted: color-mix(in oklab, var(--color-ivory) 84%, var(--color-garnet));
   --cmp-snow: var(--color-ivory);
+  --cmp-snow-edge: color-mix(in oklab, var(--color-ink) 50%, transparent);
   /* Degradado entre secciones: pino → vino → granate → pino-vino → granate. */
   --cmp-tone-0: var(--color-pine-deep);
   --cmp-tone-1: color-mix(in oklab, var(--color-garnet) 45%, var(--color-pine-deep));
@@ -119,6 +122,7 @@
   --cmp-card-fg: var(--color-ivory);
   --cmp-card-muted: color-mix(in oklab, var(--color-ivory) 84%, var(--color-pine-deep));
   --cmp-snow: var(--color-ivory);
+  --cmp-snow-edge: color-mix(in oklab, var(--color-ink) 50%, transparent);
   --cmp-tone-0: color-mix(in oklab, var(--color-garnet) 72%, var(--color-ink));
   --cmp-tone-1: color-mix(in oklab, var(--color-pine-deep) 50%, var(--color-garnet));
   --cmp-tone-2: var(--color-pine-deep);
@@ -150,6 +154,7 @@
   --cmp-card-fg: var(--color-ivory);
   --cmp-card-muted: color-mix(in oklab, var(--color-ivory) 84%, var(--color-garnet));
   --cmp-snow: var(--color-ivory);
+  --cmp-snow-edge: color-mix(in oklab, var(--color-ink) 50%, transparent);
   --cmp-tone-0: var(--color-ink);
   --cmp-tone-1: color-mix(in oklab, var(--color-garnet) 40%, var(--color-ink));
   --cmp-tone-2: color-mix(in oklab, var(--color-pine-deep) 75%, var(--color-ink));
@@ -438,6 +443,20 @@
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
     }
+  }
+  /* Páginas del evento (`useReveal`): la entrada la dispara un
+     IntersectionObserver (`data-shown`) con una animación de tiempo normal.
+     La ligada al scroll dejaba las tarjetas de las claves en opacity 0 en el
+     iPhone hasta tocarlas. Sólo se oculta lo que el observador está mirando
+     (`data-pending`): sin JS, o un elemento que se monta después, se ve. */
+  .cmp[data-reveal="io"] .cmp-reveal {
+    animation: none;
+  }
+  .cmp[data-reveal="io"] .cmp-reveal[data-pending] {
+    opacity: 0;
+  }
+  .cmp[data-reveal="io"] .cmp-reveal[data-shown] {
+    animation: cmp-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
   .cmp-sheet {
     animation: cmp-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -892,25 +911,6 @@
   fill: var(--color-pine-deep);
 }
 
-/* Quién te acompaña: antes / después. */
-.cmp-ba-label {
-  position: absolute;
-  left: 0.75rem;
-  bottom: 0.75rem;
-  border-radius: 999px;
-  padding: 0.3rem 0.8rem;
-  background: var(--color-ivory);
-  color: var(--color-pine-deep);
-  font-family: font2, sans-serif;
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.cmp-ba-label--after {
-  background: var(--cmp-cta-bg);
-  color: var(--cmp-cta-fg);
-}
-
 /* La oferta premium arriba en «gracias»: tarjeta clara con cinta. */
 .cmp-offer {
   --cmp-offer-accent: var(--color-garnet);
@@ -970,4 +970,183 @@
   font-size: 0.66rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+/* ── inicio: secciones (agente inicio) ── */
+/* Sección `puntos` del inicio (CampaignPath): «¿Te identificas?» + el camino
+   en 3 pasos dentro de un panel de tono contrario, como los bloques del
+   inicio de la referencia. Sólo tokens. */
+.cmp-feel {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  border: 1px solid var(--cmp-line);
+  border-radius: var(--radius-2xl);
+  background: var(--cmp-surface);
+  padding: 1.25rem 1.4rem;
+}
+.cmp-feel__mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cmp-accent) 14%, transparent);
+  color: var(--cmp-accent);
+}
+
+/* El panel: oscuro sobre sección clara y claro sobre sección oscura. */
+.cmp-path {
+  --path-bg: var(--cmp-band-bg);
+  --path-fg: var(--cmp-band-fg);
+  --path-muted: var(--cmp-band-muted);
+  --path-accent: var(--color-terracotta);
+  --path-line: color-mix(in oklab, var(--cmp-band-fg) 22%, transparent);
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-4xl);
+  background: var(--path-bg);
+  color: var(--path-fg);
+  padding: 3rem 1.5rem;
+}
+.cmp-sec--light .cmp-path {
+  --path-bg: var(--cmp-tone-0);
+  --path-fg: var(--color-ivory);
+  --path-muted: color-mix(in oklab, var(--color-ivory) 80%, var(--cmp-tone-0));
+  --path-accent: var(--color-gold);
+  --path-line: color-mix(in oklab, var(--color-gold) 34%, transparent);
+  background-image: radial-gradient(70% 60% at 50% 0%, color-mix(in oklab, var(--color-gold) 14%, transparent), transparent 70%);
+}
+.cmp-sec--dark .cmp-path {
+  --path-bg: var(--color-ivory);
+  --path-fg: var(--color-pine-deep);
+  --path-muted: color-mix(in oklab, var(--color-pine-deep) 78%, var(--color-ivory));
+  --path-accent: var(--color-garnet);
+  --path-line: color-mix(in oklab, var(--color-pine-deep) 18%, transparent);
+}
+.cmp-path__steps {
+  position: relative;
+  display: grid;
+  gap: 2.25rem;
+  list-style: none;
+}
+/* El hilo que une los pasos: vertical en el móvil, horizontal en escritorio. */
+.cmp-path__steps::before {
+  content: "";
+  position: absolute;
+  left: 1.75rem;
+  top: 1.75rem;
+  bottom: 1.75rem;
+  width: 1px;
+  background: var(--path-line);
+}
+.cmp-path__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.cmp-path__num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--path-accent);
+  border-radius: 999px;
+  background: var(--path-bg);
+  color: var(--path-accent);
+  font-family: font2, sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+.cmp-path__orn {
+  position: relative;
+  width: 3.5rem;
+  transform-origin: 50% 0;
+}
+.cmp-path--festive .cmp-path__steps::before {
+  top: 0;
+}
+.cmp-path__orn .o-string {
+  stroke: color-mix(in oklab, var(--path-fg) 50%, transparent);
+  stroke-width: 2;
+  fill: none;
+}
+.cmp-path__orn .o-cap {
+  fill: var(--color-gold);
+}
+.cmp-path__orn .o-ring {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 2.5;
+}
+.cmp-path__orn .o-band {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-ivory) 70%, transparent);
+  stroke-width: 2.5;
+  opacity: 0.6;
+}
+.cmp-path__orn .o-shine {
+  fill: var(--color-ivory);
+}
+.cmp-path__orn .o-num {
+  font-family: font2, sans-serif;
+  font-size: 30px;
+}
+.cmp-path__orn.is-gold .o-ball {
+  fill: var(--color-gold);
+}
+.cmp-path__orn.is-gold .o-num {
+  fill: var(--color-pine-deep);
+}
+.cmp-path__orn.is-gold .o-band {
+  stroke: var(--color-garnet);
+  opacity: 0.45;
+}
+.cmp-path__orn.is-garnet .o-ball {
+  fill: var(--color-garnet);
+}
+.cmp-path__orn.is-garnet .o-num {
+  fill: var(--color-ivory);
+}
+@media (min-width: 768px) {
+  .cmp-path {
+    padding: 4rem 3.5rem 3.5rem;
+  }
+  .cmp-path__steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+  .cmp-path__steps::before {
+    left: 16.66%;
+    right: 16.66%;
+    top: 1.75rem;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+  }
+  .cmp-path--festive .cmp-path__steps::before {
+    top: 0;
+  }
+  .cmp-path__step {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .cmp-path__orn {
+    width: 4.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cmp-path__orn {
+    animation: cmp-sway 5.5s ease-in-out infinite;
+    animation-delay: var(--sway-delay, 0s);
+  }
+}
+.cmp-motion--ninguna .cmp-path__orn {
+  animation: none !important;
 }

@@ -61,7 +61,7 @@ inicio anterior, intacto: es el interruptor de emergencia).
 | `motion` | `ninguna`, `suave`, `viva` (brillo del botón, destellos) |
 | `snow` | `no`, `poca`, `mucha` (lienzo en toda la página; los copos se apartan del cursor y un clic los sopla) |
 | `garland` | guirnalda de luces arriba de cada sección |
-| `sections` | orden y visibilidad de `puntos`, `historias`, `quien`, `cierre` |
+| `sections` | orden y visibilidad de `puntos`, `historias`, `preguntas` (preguntas frecuentes), `cierre` |
 
 Las paletas son clases de `app/components/campana/campana.css` hechas sólo
 con tokens. Ese archivo es todo el CSS de campaña (importado desde

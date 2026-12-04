@@ -1,67 +1,23 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { LiveNowPill, useCountdownNow } from "@/app/components/campana/Countdown";
+import { EVENT_LIVE_MINUTES, eventPhase, eventPhaseFor, type EventPhase } from "@/app/components/campana/EventPhase";
 
 /**
  * Cuenta regresiva de un evento gratuito con los tres estados de la
  * referencia: antes de empezar cuenta; desde la hora de inicio y durante
  * `liveMinutes` dice «En vivo ahora» (con un punto que late); después
- * desaparece. Un solo reloj para todas las de la página. En el servidor y al
- * hidratar vale `null` (marcadores «–»), así el HTML coincide.
- *
- * Es aparte de `campana/Countdown` (que no conoce el «en vivo») para no tocar
- * el sistema de campaña.
+ * desaparece. Reloj, pastilla y fases son los de `campana/Countdown` y
+ * `campana/EventPhase` (inicio y /enlaces hacen lo mismo). En el servidor y al
+ * hidratar el reloj vale `null` (marcadores «–»), así el HTML coincide.
  */
-let nowMs: number | null = null;
-let timer: ReturnType<typeof setInterval> | null = null;
-const listeners = new Set<() => void>();
+export const useEventNow = useCountdownNow;
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  if (!timer) {
-    nowMs = Date.now();
-    timer = setInterval(() => {
-      nowMs = Date.now();
-      listeners.forEach((l) => l());
-    }, 1000);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0 && timer) {
-      clearInterval(timer);
-      timer = null;
-      nowMs = null;
-    }
-  };
-};
-
-export const useEventNow = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => nowMs,
-    () => null
-  );
-
-/** Minutos que se considera «en vivo» desde la hora de inicio. */
-export const EVENT_LIVE_MINUTES = 120;
-
-export type EventPhase = "pending" | "before" | "live" | "after";
-
-export const eventPhase = (startMs: number, now: number | null, liveMinutes = EVENT_LIVE_MINUTES): EventPhase => {
-  if (now === null) return "pending";
-  if (now < startMs) return "before";
-  if (now < startMs + liveMinutes * 60_000) return "live";
-  return "after";
-};
+export { EVENT_LIVE_MINUTES, LiveNowPill, eventPhase, type EventPhase };
 
 /** Fase del evento ahora (o `null` si no hay hora de inicio válida). */
-export const useEventPhase = (to: string | null, liveMinutes = EVENT_LIVE_MINUTES): EventPhase | null => {
-  const now = useEventNow();
-  if (!to) return null;
-  const start = Date.parse(to);
-  if (Number.isNaN(start)) return null;
-  return eventPhase(start, now, liveMinutes);
-};
+export const useEventPhase = (to: string | null, liveMinutes = EVENT_LIVE_MINUTES): EventPhase | null =>
+  eventPhaseFor(to, useEventNow(), liveMinutes);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -74,20 +30,6 @@ const split = (ms: number) => {
     seconds: s % 60,
   };
 };
-
-/** Pastilla «En vivo ahora» con el punto que late (quieto sin movimiento). */
-export const LiveNowPill = ({ className = "" }: { className?: string }) => (
-  <span
-    role="status"
-    className={`inline-flex items-center gap-2 rounded-full border border-current/25 bg-current/[0.08] px-3.5 py-1.5 font-[font2] text-sm ${className}`}
-  >
-    <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
-      <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--cmp-accent)] opacity-70 motion-safe:animate-ping" />
-      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--cmp-accent)]" />
-    </span>
-    En vivo ahora
-  </span>
-);
 
 type Props = {
   /** ISO de inicio del evento (con hora). */

@@ -9,6 +9,7 @@ import Footer from "@/app/components/home/Footer";
 import LocalScheduleChips from "@/app/components/datetime/LocalScheduleChips";
 import { EVENT_NAME_STORAGE_KEY } from "@/app/components/leads/LeadCaptureForm";
 import EventCountdown, { useEventPhase } from "@/app/components/webinar/EventCountdown";
+import { useReveal } from "@/app/components/campana/Reveal";
 import { downloadIcs, googleCalendarUrl } from "@/app/components/webinar/event-calendar";
 import { heroIsDark, navColorFor, type FreeEventView } from "@/app/components/webinar/event-view";
 import { buildWhatsAppUrl } from "@/lib/contact";
@@ -72,6 +73,7 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
   // Secundarios: sólidos y claros, con texto oscuro (sin fondo translúcido).
   const ghostBtn = "cmp-btn-soft";
   const chip = "cmp-chip";
+  const revealRef = useReveal<HTMLDivElement>(style.motion !== "ninguna");
 
   const calendarButtons = (center = false) => (
     <div className={`flex flex-wrap gap-3 ${center ? "justify-center" : ""}`}>
@@ -98,6 +100,7 @@ const FreeEventThanks = ({ event, premium, userCountry, design, style, image, im
 
   return (
     <div
+      ref={revealRef}
       style={{ "--cmp-tone-last": "var(--cmp-tone-4)" } as React.CSSProperties}
       className={`cmp cmp-landing ${dark ? "cmp-toned" : ""} cmp--${design} cmp-pal--${style.palette} cmp-shape--${style.buttonShape} cmp-font--${style.headingFont} cmp-motion--${style.motion} bg-[var(--cmp-bg)] text-[var(--cmp-fg)]`}
     >

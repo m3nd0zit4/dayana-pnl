@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Garland, Sparkles } from "@/app/components/campana/Festive";
 import CampaignStories from "@/app/components/campana/CampaignStories";
 import SnowField from "@/app/components/campana/SnowField";
+import { useReveal } from "@/app/components/campana/Reveal";
 import LocalScheduleChips from "@/app/components/datetime/LocalScheduleChips";
 import WorkshopSlotLocalTime from "@/app/components/datetime/WorkshopSlotLocalTime";
 import Footer from "@/app/components/home/Footer";
@@ -109,7 +110,6 @@ const WorkshopSalesPage = ({
   const nextTone = () => sectionToneClass(style.palette, "seccion", idx++);
   const tonePago = nextTone();
   const toneDia = workshop.daySchedule.length > 0 ? nextTone() : "";
-  const toneQuien = nextTone();
   const toneHistorias = nextTone();
   const toneCierre = sectionToneClass(style.palette, "cierre", 0);
 
@@ -126,11 +126,13 @@ const WorkshopSalesPage = ({
     return () => io.disconnect();
   }, []);
 
+  const revealRef = useReveal<HTMLDivElement>(style.motion !== "ninguna");
   const chip =
     "inline-flex items-center gap-2 rounded-full border border-[var(--cmp-line)] px-3.5 py-2 font-[font1] text-sm";
 
   return (
     <div
+      ref={revealRef}
       style={{ "--cmp-tone-last": "var(--cmp-tone-4)" } as React.CSSProperties}
       className={`cmp cmp-landing ${dark ? "cmp-toned" : ""} cmp--${design} cmp-pal--${style.palette} cmp-shape--${style.buttonShape} cmp-font--${style.headingFont} cmp-motion--${style.motion} bg-[var(--cmp-bg)] text-[var(--cmp-fg)]`}
     >
@@ -429,44 +431,6 @@ const WorkshopSalesPage = ({
             </div>
           </section>
         )}
-
-        {/* ── Quién es Dayana ──────────────────────────────────────────── */}
-        <section
-          id="tl-quien"
-          data-nav-color={navColorFor(toneQuien, dark)}
-          aria-labelledby="tl-about"
-          className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${toneQuien}`}
-        >
-          {style.garland && <Garland />}
-          <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-12 md:gap-16">
-            <div className="cmp-reveal md:col-span-5">
-              <div className="mx-auto aspect-[3/4] w-full max-w-[22rem] overflow-hidden rounded-[var(--radius-4xl)] bg-[var(--cmp-surface)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/dayana-photos/opt/IMG_4007-600.webp"
-                  alt="Dayana Beltrán"
-                  width={600}
-                  height={800}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            </div>
-            <div className="cmp-reveal md:col-span-7">
-              <p className="font-[font2] text-xs uppercase tracking-[0.2em] text-[var(--cmp-accent)]">Quién te acompaña</p>
-              <h2 id="tl-about" className="mt-3 font-[font2] text-4xl leading-[1.05] tracking-[-0.02em] md:text-5xl">
-                Dayana Beltrán, coach
-              </h2>
-              <div className="mt-6 max-w-[58ch] space-y-4 font-[font1] text-lg leading-relaxed text-[var(--cmp-muted)]">
-                <p>
-                  Acompaña a personas que viven con ansiedad o con heridas de abandono y de rechazo a encontrar la raíz
-                  de lo que sienten y a soltarla.
-                </p>
-                <p>En este taller en vivo te guía paso a paso y responde tus preguntas en directo.</p>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* ── Historias reales ─────────────────────────────────────────── */}
         <CampaignStories toneClass={toneHistorias} garland={style.garland} navColor={navColorFor(toneHistorias, dark)} />

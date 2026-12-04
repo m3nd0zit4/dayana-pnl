@@ -166,6 +166,14 @@ describe("cambios de un agente", () => {
     expect(c.navidad.image).toBe(base.navidad.image);
     expect(parseCampaignConfig("{no json")).toEqual(base);
   });
+
+  test("points guardados con los textos de fábrica viejos («Lo que te llevas») toman los de «¿Te identificas?»", () => {
+    const old = ["15 minutos, en vivo y solo para ti", "Suelta lo que te pesa de este año", "Tu siguiente paso claro para el nuevo año"];
+    const mine = ["Una frase de la dueña"];
+    const c = parseCampaignConfig(JSON.stringify({ navidad: { points: old }, normal: { points: mine } }));
+    expect(c.navidad.points).toEqual(base.navidad.points);
+    expect(c.normal.points).toEqual(mine);
+  });
 });
 
 describe("dónde sale el anuncio", () => {
@@ -193,7 +201,7 @@ describe("estilo (lo estético por MCP)", () => {
     expect(s.palette).toBe("pino-oro");
     expect(s.snow).toBe("mucha");
     expect(s.garland).toBe(true);
-    expect(s.sections).toEqual(["puntos", "historias", "quien", "cierre"]);
+    expect(s.sections).toEqual(["puntos", "historias", "preguntas", "cierre"]);
   });
 
   test("un cambio de estilo válido se aplica y no toca el contenido", () => {
@@ -229,5 +237,12 @@ describe("estilo (lo estético por MCP)", () => {
     c.mode = "navidad";
     c.style.navidad.motion = "ninguna";
     expect(resolve(c, new Date(), null, wa)?.style.motion).toBe("ninguna");
+  });
+});
+
+describe("sección vieja «quien»", () => {
+  test("una config guardada con `quien` sale con `preguntas`", () => {
+    const raw = JSON.stringify({ style: { navidad: { sections: ["quien", "cierre"] } } });
+    expect(parseCampaignConfig(raw).style.navidad.sections).toEqual(["preguntas", "cierre"]);
   });
 });

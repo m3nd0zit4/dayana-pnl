@@ -217,7 +217,7 @@ try {
         pitch: "Todo lo del encuentro gratis y un acompañamiento más cercano para cerrar tu año.",
         priceLabel: "USD 37",
         compareAtLabel: "antes USD 97",
-        extras: ["Sesión privada de preguntas con Dayana", "Ejercicio guiado para soltar el año", "Grabación del encuentro por 7 días"],
+        extras: ["Material exclusivo hecho por Dayana", "Tus preguntas se responden primero en el encuentro", "Grabación del encuentro por 7 días"],
         ctaLabel: "Quiero el cupo premium",
         checkoutPath: "/pagar/p/therapy-1",
         ribbon: "Recomendado por Dayana",
