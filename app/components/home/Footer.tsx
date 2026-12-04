@@ -224,8 +224,8 @@ const Footer = () => {
         className="absolute inset-0 pointer-events-none opacity-70"
         style={{
           background: [
-            "radial-gradient(50% 50% at 10% 0%, rgba(236,227,212,0.12), transparent 60%)",
-            "radial-gradient(55% 45% at 90% 100%, rgba(237,195,177,0.14), transparent 65%)",
+            "radial-gradient(50% 50% at 10% 0%, color-mix(in oklab, var(--color-linen) 12%, transparent), transparent 60%)",
+            "radial-gradient(55% 45% at 90% 100%, color-mix(in oklab, var(--color-blush) 14%, transparent), transparent 65%)",
           ].join(","),
         }}
       />

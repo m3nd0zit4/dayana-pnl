@@ -15,9 +15,21 @@ export const TEMPORADA_TTL_MS = 6 * 3_600_000;
 
 export type Temporada = "navidad" | "normal";
 
+/**
+ * Dónde se viste el sitio de temporada (`<html data-sitio>`): todas las
+ * páginas públicas. Quedan fuera el CRM (`/admin`) y el interior del portal de
+ * miembros (cursos y módulos), que son paneles con su propio tema.
+ */
+export const SIN_TEMPORADA_RE = /^\/(admin|api)(\/|$)|^\/miembros(\/(curso|modulos)(\/|$)|\/?$)/;
+export const isSitioPath = (pathname: string) => !SIN_TEMPORADA_RE.test(pathname);
+export const applySitio = (pathname: string) => {
+  if (isSitioPath(pathname)) document.documentElement.setAttribute("data-sitio", "");
+  else document.documentElement.removeAttribute("data-sitio");
+};
+
 export const TEMPORADA_SCRIPT = `(function(){try{var d=null;var c=JSON.parse(localStorage.getItem(${JSON.stringify(
   TEMPORADA_STORAGE_KEY
-)})||"null");if(c&&Date.now()-c.t<${TEMPORADA_TTL_MS}){d=c.d}else{var p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var g=function(t){for(var i=0;i<p.length;i++){if(p[i].type===t)return p[i].value}return"01"};var m=g("month")+"-"+g("day");d=(m>="12-01"||m<="01-06")?"navidad":"normal"}document.documentElement.setAttribute("data-temporada",d==="navidad"?"navidad":"normal")}catch(e){}})();`;
+)})||"null");if(c&&Date.now()-c.t<${TEMPORADA_TTL_MS}){d=c.d}else{var p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var g=function(t){for(var i=0;i<p.length;i++){if(p[i].type===t)return p[i].value}return"01"};var m=g("month")+"-"+g("day");d=(m>="12-01"||m<="01-06")?"navidad":"normal"}var h=document.documentElement;h.setAttribute("data-temporada",d==="navidad"?"navidad":"normal");if(!${SIN_TEMPORADA_RE}.test(location.pathname))h.setAttribute("data-sitio","")}catch(e){}})();`;
 
 /** Lo que devuelve el servidor (`design`, null = campaña apagada) → temporada. */
 export const temporadaFrom = (design: string | null | undefined): Temporada =>

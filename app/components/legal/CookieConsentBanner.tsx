@@ -42,7 +42,7 @@ const CookieConsentBanner = () => {
       aria-describedby="cookie-consent-desc"
       className="fixed inset-x-0 bottom-0 z-[100] px-3 sm:px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none"
     >
-      <div className="pointer-events-auto mx-auto max-w-6xl rounded-xl border border-white/[0.12] bg-zinc-950/95 shadow-[0_-12px_48px_rgba(0,0,0,0.55)] backdrop-blur-xl ring-1 ring-white/[0.06]">
+      <div className="pointer-events-auto mx-auto max-w-6xl rounded-xl border border-white/[0.12] bg-zinc-950/95 shadow-[0_-12px_48px_color-mix(in_oklab,var(--color-black)_55%,transparent)] backdrop-blur-xl ring-1 ring-white/[0.06]">
         <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row md:items-center md:justify-between md:gap-8 lg:px-8 lg:py-5">
           <div className="min-w-0 flex-1 border-l-2 border-linen/40 pl-4 md:pl-5">
             <h2

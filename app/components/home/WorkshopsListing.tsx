@@ -36,7 +36,7 @@ const statusDotClass = (status: WorkshopCard["status"]) => {
 
 const UpcomingWorkshopCard = () => (
   <article
-    className="wk-card group relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-3xl border border-white/45 bg-white/15 p-8 shadow-[0_20px_50px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.5)] backdrop-blur-xl"
+    className="wk-card group relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-3xl border border-white/45 bg-white/15 p-8 shadow-[0_20px_50px_color-mix(in_oklab,var(--color-black)_6%,transparent),inset_0_1px_0_rgba(255,255,255,0.5)] backdrop-blur-xl"
     aria-label="Próximo taller — próximamente"
   >
     <div
@@ -92,7 +92,7 @@ const WorkshopCardItem = ({
   const visiblePlan = plan && isPlanVisibleForRegion(plan, isColombia) ? plan : null;
 
   return (
-    <article className="wk-card group relative flex h-full flex-col rounded-3xl border border-black/15 bg-white p-6 lg:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.05)] transition-transform duration-300 hover:-translate-y-1">
+    <article className="wk-card group relative flex h-full flex-col rounded-3xl border border-black/15 bg-white p-6 lg:p-8 shadow-[0_20px_50px_color-mix(in_oklab,var(--color-black)_5%,transparent)] transition-transform duration-300 hover:-translate-y-1">
       {/* Whole card links to the edition page — the pay button (below, given
           its own stacking context) still intercepts its own clicks. */}
       <Link

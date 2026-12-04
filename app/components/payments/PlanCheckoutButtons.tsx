@@ -93,8 +93,8 @@ const PlanCheckoutButtons = ({
         }}
         className={`group flex w-full cursor-pointer items-center justify-center rounded-full border px-3 py-3 font-[font2] text-[13px] uppercase tracking-[0.3em] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 ${
           isDark
-            ? "border-white/15 bg-linen text-[#141118] shadow-[0_8px_28px_rgba(0,0,0,0.35)] hover:bg-white hover:shadow-[0_14px_34px_rgba(0,0,0,0.45)] focus-visible:ring-linen focus-visible:ring-offset-[#141118]"
-            : "border-black/10 bg-[#141118] text-linen shadow-[0_8px_24px_rgba(0,0,0,0.12)] hover:bg-black hover:shadow-[0_14px_30px_rgba(0,0,0,0.2)] focus-visible:ring-[#141118] focus-visible:ring-offset-white"
+            ? "border-white/15 bg-linen text-[#141118] shadow-[0_8px_28px_color-mix(in_oklab,var(--color-black)_35%,transparent)] hover:bg-white hover:shadow-[0_14px_34px_color-mix(in_oklab,var(--color-black)_45%,transparent)] focus-visible:ring-linen focus-visible:ring-offset-[#141118]"
+            : "border-black/10 bg-[#141118] text-linen shadow-[0_8px_24px_color-mix(in_oklab,var(--color-black)_12%,transparent)] hover:bg-black hover:shadow-[0_14px_30px_color-mix(in_oklab,var(--color-black)_20%,transparent)] focus-visible:ring-[#141118] focus-visible:ring-offset-white"
         }`}
       >
         Pagar

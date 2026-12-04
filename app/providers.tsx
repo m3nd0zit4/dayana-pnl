@@ -15,6 +15,7 @@ import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/ui/sonner";
 import CampaignAnnouncement from "./components/campana/CampaignAnnouncement";
 import SeasonSync from "./components/common/SeasonSync";
+import SeasonDecor from "./components/common/SeasonDecor";
 
 const MarketingChrome = ({ children }: { children: ReactNode }) => (
   <NavContext>
@@ -95,6 +96,8 @@ const ProvidersInner = ({ children }: { children: ReactNode }) => {
       enableSystem
       forcedTheme={themed ? undefined : "light"}
     >
+      {/* Temporada (Navidad) en todas las páginas públicas: ver SeasonDecor. */}
+      {!isAdmin && <SeasonDecor />}
       {isAdmin ? (
         <TooltipProvider>
           {children}

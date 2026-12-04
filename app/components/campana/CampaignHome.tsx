@@ -1,4 +1,4 @@
-import type { ResolvedCampaign } from "@/lib/site-campaign/rules";
+import { sectionToneClass, type ResolvedCampaign } from "@/lib/site-campaign/rules";
 import CampaignStories from "@/app/components/campana/CampaignStories";
 import Footer from "@/app/components/home/Footer";
 import CampaignCta from "./CampaignCta";
@@ -41,7 +41,7 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
     <div
       style={
         {
-          "--cmp-tone-last": `var(--cmp-tone-${Math.min(style.sections.length, 4)})`,
+          "--cmp-tone-last": style.sections.at(-1) === "cierre" ? "var(--color-garnet)" : "var(--cmp-tone-1)",
         } as React.CSSProperties
       }
       className={`cmp cmp-home ${darkBody ? "cmp-toned" : ""} cmp--${design} cmp-pal--${style.palette} cmp-shape--${style.buttonShape} cmp-font--${style.headingFont} cmp-motion--${style.motion} bg-[var(--cmp-bg)] text-[var(--cmp-fg)]`}
@@ -133,15 +133,17 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
 
         {style.sections.map((id, i) => {
           // Secciones alternas en dos tonos del mismo diseño.
-          const alt = i % 2 === 1;
           // Paletas oscuras: degradado de la sección anterior a esta
           // (campana.css, `.cmp-toned`); claras: dos tonos alternos.
-          const tone = darkBody ? `cmp-tone-${Math.min(i + 1, 4)}` : alt ? "cmp-sec--alt" : "";
+          const idx = style.sections.slice(0, i).filter((x) => x !== "cierre").length;
+          // Ritmo de la referencia (oscuro → claro → oscuro → rojo): rules.ts.
+          const tone = sectionToneClass(style.palette, id === "cierre" ? "cierre" : "seccion", idx);
+          const nav = tone === "cmp-sec--light" ? "black" : bodyNav;
           switch (id) {
             case "puntos":
               return (
                 <section
-                  data-nav-color={bodyNav}
+                  data-nav-color={nav}
                   key={id}
                   aria-labelledby="cmp-points"
                   className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${tone}`}
@@ -181,11 +183,11 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
                 </section>
               );
             case "historias":
-              return <CampaignStories key={id} toneClass={tone} garland={style.garland} navColor={bodyNav} />;
+              return <CampaignStories key={id} toneClass={tone} garland={style.garland} navColor={nav} />;
             case "quien":
               return (
                 <section
-                  data-nav-color={bodyNav}
+                  data-nav-color={nav}
                   key={id}
                   aria-labelledby="cmp-about"
                   className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${tone}`}
@@ -244,7 +246,7 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
                   data-nav-color="white"
                   key={id}
                   aria-labelledby="cmp-final"
-                  className={`relative overflow-hidden bg-[var(--cmp-band-bg)] px-5 py-20 text-[var(--cmp-band-fg)] sm:px-8 md:py-28 lg:px-12 ${darkBody ? tone : ""}`}
+                  className={`relative overflow-hidden bg-[var(--cmp-band-bg)] px-5 py-20 text-[var(--cmp-band-fg)] sm:px-8 md:py-28 lg:px-12 ${tone}`}
                 >
                   {style.garland && <Garland />}
                   {style.motion === "viva" && <Sparkles />}

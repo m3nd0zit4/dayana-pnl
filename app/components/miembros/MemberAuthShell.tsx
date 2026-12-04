@@ -26,7 +26,7 @@ const MemberAuthShell = ({ title, description, children }: MemberAuthShellProps)
       className="pointer-events-none absolute inset-0 opacity-70"
       style={{
         background:
-          "radial-gradient(55% 40% at 50% 0%, rgba(237,195,177,0.35), transparent 65%)",
+          "radial-gradient(55% 40% at 50% 0%, color-mix(in oklab, var(--color-blush) 35%, transparent), transparent 65%)",
       }}
     />
 

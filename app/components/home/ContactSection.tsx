@@ -179,7 +179,7 @@ const ContactSection = ({ userCountry }: Props) => {
       ref={rootRef}
       id="contacto"
       data-nav-color="black"
-      className="relative z-10 bg-[#f0ece4] text-black scroll-mt-20 rounded-t-[1.75rem] lg:rounded-t-[3.5rem] shadow-[0_-34px_80px_-24px_rgba(0,0,0,0.5)]"
+      className="relative z-10 bg-hero-paper text-black scroll-mt-20 rounded-t-[1.75rem] lg:rounded-t-[3.5rem] shadow-[0_-34px_80px_-24px_color-mix(in_oklab,var(--color-black)_50%,transparent)]"
     >
       <div className="relative px-5 lg:px-12 xl:px-20 py-28 lg:py-36">
         <div className="mx-auto max-w-6xl">
@@ -342,7 +342,7 @@ const ContactSection = ({ userCountry }: Props) => {
                     <button
                       type="submit"
                       disabled={status === "sending"}
-                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-9 py-4 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:bg-[#a8543c] hover:-translate-y-0.5 disabled:opacity-60"
+                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-9 py-4 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:bg-terracotta-deep hover:-translate-y-0.5 disabled:opacity-60"
                     >
                       {status === "sending" ? "Enviando…" : "Quiero que me contacte"}
                       <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

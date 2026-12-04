@@ -201,9 +201,44 @@
   --cmp-tone-from: var(--cmp-tone-3);
   --cmp-tone-to: var(--cmp-tone-4);
 }
-.cmp-home.cmp-toned footer#redes {
+.cmp-home.cmp-toned footer#redes,
+.cmp-landing.cmp-toned footer#redes {
   background-color: var(--cmp-tone-0);
   background-image: linear-gradient(180deg, var(--cmp-tone-last, var(--cmp-tone-4)) 0%, var(--cmp-tone-0) 45%);
+}
+
+/* Ritmo de la referencia en las paletas oscuras: secciones CLARAS (marfil,
+   texto pino, acento granate) entre las oscuras, y el cierre en ROJO. */
+.cmp-sec--light {
+  --cmp-fg: var(--color-pine-deep);
+  --cmp-muted: color-mix(in oklab, var(--color-pine-deep) 76%, var(--color-ivory));
+  --cmp-accent: var(--color-garnet);
+  --cmp-line: color-mix(in oklab, var(--color-pine-deep) 14%, transparent);
+  --cmp-surface: var(--color-paper);
+  --cmp-cta-glow: color-mix(in oklab, var(--color-garnet) 35%, transparent);
+  background-color: var(--color-ivory);
+  background-image: radial-gradient(70% 50% at 100% 0%, color-mix(in oklab, var(--color-gold) 16%, transparent), transparent 70%);
+  color: var(--cmp-fg);
+}
+.cmp-sec--light .cmp-story {
+  box-shadow: 0 18px 40px -30px color-mix(in oklab, var(--color-pine-deep) 60%, transparent);
+}
+.cmp-sec--dark {
+  background-color: var(--cmp-tone-0);
+  background-image:
+    radial-gradient(60% 45% at 15% 0%, color-mix(in oklab, var(--color-gold) 10%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--cmp-tone-0) 0%, var(--cmp-tone-1) 100%);
+}
+.cmp-sec--red {
+  --cmp-band-fg: var(--color-ivory);
+  --cmp-band-muted: color-mix(in oklab, var(--color-ivory) 84%, var(--color-garnet));
+  background-color: var(--color-garnet);
+  background-image: radial-gradient(
+    120% 90% at 50% 0%,
+    color-mix(in oklab, var(--color-garnet) 62%, var(--color-gold)) 0%,
+    var(--color-garnet) 50%,
+    color-mix(in oklab, var(--color-garnet) 70%, var(--color-ink)) 100%
+  );
 }
 
 /* Secciones alternas: dos tonos del mismo diseño para que se lean separadas. */

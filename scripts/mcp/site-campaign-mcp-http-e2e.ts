@@ -195,6 +195,35 @@ try {
     check("el botón del inicio apunta al evento", homeEv.html.includes(`/eventos-gratuitos/${ev.slug}`));
     const now = (await call(full, "site_campaign_get", {})).data?.now as { countdownTo?: unknown; action?: string } | undefined;
     check("site_campaign_get dice acción evento con cuenta regresiva", now?.action === "evento" && Boolean(now?.countdownTo));
+
+    // ── cupo premium del evento (página de confirmación) ──────────────────
+    check("tools/list incluye free_event_premium_set", names.includes("free_event_premium_set"));
+    check("solo lectura NO ve free_event_premium_set", !readerNames.includes("free_event_premium_set"));
+    const badPremium = await call(full, "free_event_premium_set", {
+      premium: { enabled: true, title: "VIP", pitch: "x", priceLabel: "USD 37", compareAtLabel: null, extras: ["a"], ctaLabel: "Pagar", checkoutPath: "https://paypal.me/otra", ribbon: null },
+    });
+    check("premium con pago externo → rechazado", badPremium.data?.ok === false, JSON.stringify(badPremium.data?.errors ?? badPremium.text).slice(0, 120));
+    const premiumTitle = "Cupo Premium (demo)";
+    const goodPremium = await call(full, "free_event_premium_set", {
+      premium: {
+        enabled: true,
+        title: premiumTitle,
+        pitch: "Todo lo del encuentro gratis y un acompañamiento más cercano para cerrar tu año.",
+        priceLabel: "USD 37",
+        compareAtLabel: "antes USD 97",
+        extras: ["Sesión privada de preguntas con Dayana", "Ejercicio guiado para soltar el año", "Grabación del encuentro por 7 días"],
+        ctaLabel: "Quiero el cupo premium",
+        checkoutPath: "/pagar/p/therapy-1",
+        ribbon: "Recomendado por Dayana",
+      },
+    });
+    check("premium válido se guarda", goodPremium.data?.ok === true, goodPremium.isError ? goodPremium.text.slice(0, 160) : "");
+    const gotPremium = await call(full, "free_event_premium_get", {});
+    check("free_event_premium_get lo devuelve", JSON.stringify(gotPremium.data ?? {}).includes(premiumTitle), gotPremium.text.slice(0, 120));
+    const thanks = await page(`/eventos-gratuitos/${ev.slug}/gracias`);
+    check("la página de gracias responde 200", thanks.status === 200, `HTTP ${thanks.status}`);
+    check("…y muestra el cupo premium", thanks.html.includes(premiumTitle));
+    check("…con el pago del sitio", thanks.html.includes("/pagar/p/therapy-1"));
   }
 
   // ── diseño por código (si ya está registrado) ───────────────────────────

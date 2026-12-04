@@ -82,7 +82,7 @@ const WorkshopEnrolledBanner = ({
               href={meetingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-terracotta px-6 py-3 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c]"
+              className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-terracotta px-6 py-3 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep"
             >
               <Video className="h-4 w-4" aria-hidden />
               Entrar a la reunión

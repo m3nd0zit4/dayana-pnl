@@ -159,7 +159,7 @@ const WorkshopLanding = ({
           {workshop.intro}
         </p>
 
-        <article className="wk-reveal mt-10 rounded-3xl border border-black/15 bg-white p-7 lg:p-10 shadow-[0_24px_60px_rgba(0,0,0,0.06)]">
+        <article className="wk-reveal mt-10 rounded-3xl border border-black/15 bg-white p-7 lg:p-10 shadow-[0_24px_60px_color-mix(in_oklab,var(--color-black)_6%,transparent)]">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div className="font-[font2] text-[10px] uppercase tracking-[0.3em] text-black/55">

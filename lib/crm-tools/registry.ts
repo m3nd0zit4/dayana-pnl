@@ -7,6 +7,8 @@ import createContact from "@/lib/crm-tools/tools/create_contact";
 import createFreeEvent from "@/lib/crm-tools/tools/create_free_event";
 import siteCampaignGet from "@/lib/crm-tools/tools/site_campaign_get";
 import siteCampaignUpdate from "@/lib/crm-tools/tools/site_campaign_update";
+import freeEventPremiumGet from "@/lib/crm-tools/tools/free_event_premium_get";
+import freeEventPremiumSet from "@/lib/crm-tools/tools/free_event_premium_set";
 import siteDesignFiles from "@/lib/crm-tools/tools/site_design_files";
 import siteDesignPreviewStatus from "@/lib/crm-tools/tools/site_design_preview_status";
 import siteDesignPropose from "@/lib/crm-tools/tools/site_design_propose";
@@ -133,6 +135,8 @@ export const TOOL_DEFINITIONS = {
   create_free_event: createFreeEvent,
   site_campaign_get: siteCampaignGet,
   site_campaign_update: siteCampaignUpdate,
+  free_event_premium_get: freeEventPremiumGet,
+  free_event_premium_set: freeEventPremiumSet,
   site_design_files: siteDesignFiles,
   site_design_propose: siteDesignPropose,
   site_design_preview_status: siteDesignPreviewStatus,

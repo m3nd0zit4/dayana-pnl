@@ -89,7 +89,7 @@ const PublicProductCard = ({
         // en la base de datos y en el tipo `Plan`, pero ningún componente
         // público lo leía desde que se borró `TierCard`.
         plan.highlight
-          ? "border-terracotta/60 shadow-[0_20px_50px_-30px_rgba(192,101,74,0.55)]"
+          ? "border-terracotta/60 shadow-[0_20px_50px_-30px_color-mix(in_oklab,var(--color-terracotta)_55%,transparent)]"
           : "border-black/12"
       } ${compact ? "p-6" : "p-6 sm:p-8"} ${className}`}
     >

@@ -912,6 +912,50 @@ html[data-temporada="navidad"] {
   --chrome-dot: var(--color-gold);
 }
 /* Inicio de campaña = una sola acción: sin «Ingresar / Crear cuenta» arriba. */
-html:has(.cmp-home) .account-cta {
+html:has(.cmp-home, .cmp-landing) .account-cta {
   display: none;
+}
+
+/* ── Navidad en TODO el sitio público ──────────────────────────────────────
+   En temporada (`data-temporada="navidad"`) y fuera del CRM y del portal
+   (`data-sitio`, ver lib/site-campaign/temporada.ts) la paleta de la marca se
+   vuelve navideña: cada página que usa los tokens (bg-linen, text-ink,
+   bg-terracotta, bg-black…) cambia sola, sin tocarla una por una.
+   - fondos claros → marfil cálido · texto y fondos oscuros → verde pino
+   - terracota (acento, botones) → granate · arena → oro · rubor → rosa vino */
+html[data-temporada="navidad"][data-sitio] {
+  --color-linen: color-mix(in oklab, var(--color-ivory) 92%, var(--color-gold));
+  --color-hero-paper: var(--color-ivory);
+  --color-blush: color-mix(in oklab, var(--color-garnet) 22%, var(--color-ivory));
+  --color-sand: var(--color-gold);
+  --color-terracotta: color-mix(in oklab, var(--color-garnet) 82%, var(--color-paper));
+  --color-terracotta-deep: var(--color-garnet);
+  --color-ink: var(--color-pine-deep);
+  --color-black: var(--color-pine-deep);
+  --cmp-snow: var(--color-ivory);
+}
+/* La nieve de las páginas claras: copos marfil con un borde vino suave para
+   que se vean sobre fondos claros sin parecer polvo. */
+html[data-temporada="navidad"][data-sitio] .temporada-snow .cmp-snowfield {
+  filter: drop-shadow(0 0 1px color-mix(in oklab, var(--color-garnet) 55%, transparent));
+}
+/* Una franja de luces bajo la cabecera de cada página pública. */
+html[data-temporada="navidad"][data-sitio] body::before {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 25;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--color-garnet), var(--color-gold) 25%, var(--color-pine) 50%, var(--color-gold) 75%, var(--color-garnet));
+}
+/* Guirnalda arriba de cada página pública (se va con el scroll). */
+.temporada-garland {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 26;
+  height: 34px;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import FreeWebinarPage from "@/app/components/webinar/FreeWebinarPage";
+import FreeEventPage from "@/app/components/webinar/FreeEventPage";
 import { getOpenFreeEvent } from "@/lib/crm/free-webinar";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { BRAND } from "@/lib/contact";
@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const Page = async () => {
+const Page = async ({ searchParams }: { searchParams: Promise<{ vista?: string | string[] }> }) => {
   // Solo el publicado, con fecha y sin terminar: es una página de registro, y
   // dejarla viva con el formulario muerto no capta a nadie.
   const webinar = await getOpenFreeEvent();
@@ -47,7 +47,8 @@ const Page = async () => {
 
   const userCountry = await getServerUserCountry();
 
-  return <FreeWebinarPage webinar={webinar} userCountry={userCountry} />;
+  const { vista } = await searchParams;
+  return <FreeEventPage webinar={webinar} userCountry={userCountry} vista={vista} />;
 };
 
 export default Page;

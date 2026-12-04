@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import FreeEventEndedPage from "@/app/components/webinar/FreeEventEndedPage";
-import FreeWebinarPage from "@/app/components/webinar/FreeWebinarPage";
+import FreeEventPage from "@/app/components/webinar/FreeEventPage";
 import { BRAND } from "@/lib/contact";
 import { eventDateLabel, isFreeEventMaterialDownloadable } from "@/lib/crm/free-events";
 import { isFreeEventOpenRow } from "@/lib/crm/free-event-rules";
@@ -12,7 +12,10 @@ import { getServerUserCountry } from "@/lib/geo/user-country";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: Promise<{ slug: string }> };
+type PageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ vista?: string | string[] }>;
+};
 
 /**
  * La página propia de cada evento, como `/taller-virtual/<slug>`:
@@ -44,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title, description, robots: { index: false } };
 }
 
-const Page = async ({ params }: PageProps) => {
+const Page = async ({ params, searchParams }: PageProps) => {
   const { slug } = await params;
   const found = await findFreeEventByPublicSlug(slug);
   if (found.kind === "current") permanentRedirect(FREE_EVENT_PATH);
@@ -56,7 +59,8 @@ const Page = async ({ params }: PageProps) => {
 
   if (isFreeEventOpenRow(event)) {
     const userCountry = await getServerUserCountry();
-    return <FreeWebinarPage webinar={event} userCountry={userCountry} />;
+    const { vista } = await searchParams;
+    return <FreeEventPage webinar={event} userCountry={userCountry} vista={vista} />;
   }
 
   const [openEvent, tz] = await Promise.all([getOpenFreeEvent(), getOperationalTimezone()]);

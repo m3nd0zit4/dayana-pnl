@@ -102,7 +102,7 @@ const CheckoutPaymentModalFrame = ({
       <div
         data-lenis-prevent
         style={modalStyle}
-        className="checkout-payment-modal relative flex w-full max-w-lg flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-t-2xl border border-black/10 bg-white text-[#141118] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.35)] animate-[checkoutModalPopIn_240ms_cubic-bezier(0.22,1,0.36,1)] sm:rounded-2xl"
+        className="checkout-payment-modal relative flex w-full max-w-lg flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-t-2xl border border-black/10 bg-white text-[#141118] shadow-[0_40px_120px_-20px_color-mix(in_oklab,var(--color-black)_35%,transparent)] animate-[checkoutModalPopIn_240ms_cubic-bezier(0.22,1,0.36,1)] sm:rounded-2xl"
       >
         <div
           aria-hidden="true"

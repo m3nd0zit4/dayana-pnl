@@ -59,7 +59,7 @@ const CheckoutCountrySelect = ({
         label: "text-foreground/65",
         trigger: "border-input bg-muted/60 text-foreground",
         triggerOpen: "border-foreground/35 ring-1 ring-foreground/10",
-        panel: "border-border bg-popover shadow-[0_16px_48px_rgba(0,0,0,0.18)]",
+        panel: "border-border bg-popover shadow-[0_16px_48px_color-mix(in_oklab,var(--color-black)_18%,transparent)]",
         searchBorder: "border-border",
         icon: "text-foreground/40",
         searchInput: "text-foreground placeholder:text-muted-foreground",
@@ -74,7 +74,7 @@ const CheckoutCountrySelect = ({
         label: "text-black/55",
         trigger: "border-black/15 bg-black/[0.03] text-black",
         triggerOpen: "border-black/35 ring-1 ring-black/10",
-        panel: "border-black/10 bg-white shadow-[0_16px_48px_rgba(0,0,0,0.18)]",
+        panel: "border-black/10 bg-white shadow-[0_16px_48px_color-mix(in_oklab,var(--color-black)_18%,transparent)]",
         searchBorder: "border-black/10",
         icon: "text-black/40",
         searchInput: "text-black placeholder:text-black/35",
@@ -88,7 +88,7 @@ const CheckoutCountrySelect = ({
         label: "text-white/50",
         trigger: "border-linen/20 bg-black/40 text-white",
         triggerOpen: "border-linen/40 ring-1 ring-linen/20",
-        panel: "border-linen/20 bg-ink shadow-[0_16px_48px_rgba(0,0,0,0.55)]",
+        panel: "border-linen/20 bg-ink shadow-[0_16px_48px_color-mix(in_oklab,var(--color-black)_55%,transparent)]",
         searchBorder: "border-linen/15",
         icon: "text-white/40",
         searchInput: "text-white placeholder:text-white/35",
@@ -305,7 +305,7 @@ const CheckoutCountrySelect = ({
         .checkout-country-list {
           -webkit-overflow-scrolling: touch;
           scrollbar-width: thin;
-          scrollbar-color: rgba(236, 227, 212, 0.45) rgba(255, 255, 255, 0.06);
+          scrollbar-color: color-mix(in oklab, var(--color-linen) 45%, transparent) rgba(255, 255, 255, 0.06);
         }
         .checkout-country-list::-webkit-scrollbar {
           width: 8px;
@@ -316,11 +316,11 @@ const CheckoutCountrySelect = ({
           margin: 4px 0;
         }
         .checkout-country-list::-webkit-scrollbar-thumb {
-          background: rgba(236, 227, 212, 0.45);
+          background: color-mix(in oklab, var(--color-linen) 45%, transparent);
           border-radius: 999px;
         }
         .checkout-country-list::-webkit-scrollbar-thumb:hover {
-          background: rgba(236, 227, 212, 0.65);
+          background: color-mix(in oklab, var(--color-linen) 65%, transparent);
         }
       `}</style>
     </div>

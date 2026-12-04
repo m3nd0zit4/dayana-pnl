@@ -70,7 +70,7 @@ const CourseCard = ({
   return (
     <Link
       href={href}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-black/10 bg-white/60 transition-all duration-300 hover:-translate-y-1 hover:border-black/25 hover:shadow-[0_28px_60px_-28px_rgba(0,0,0,0.45)]"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-black/10 bg-white/60 transition-all duration-300 hover:-translate-y-1 hover:border-black/25 hover:shadow-[0_28px_60px_-28px_color-mix(in_oklab,var(--color-black)_45%,transparent)]"
     >
       <div
         className="relative aspect-[16/10] overflow-hidden"
@@ -112,7 +112,7 @@ const CourseCard = ({
         )}
 
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-          <h3 className="font-[font2] text-2xl uppercase leading-[0.95] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:text-[1.75rem]">
+          <h3 className="font-[font2] text-2xl uppercase leading-[0.95] text-white drop-shadow-[0_2px_12px_color-mix(in_oklab,var(--color-black)_45%,transparent)] sm:text-[1.75rem]">
             {course.title}
           </h3>
         </div>

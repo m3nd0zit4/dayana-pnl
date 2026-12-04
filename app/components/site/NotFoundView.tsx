@@ -13,9 +13,9 @@ const NotFoundView = () => {
         className="absolute inset-0 pointer-events-none opacity-80"
         style={{
           background: [
-            "radial-gradient(55% 45% at 12% 8%, rgba(236,227,212,0.12), transparent 58%)",
-            "radial-gradient(48% 42% at 88% 92%, rgba(237,195,177,0.14), transparent 62%)",
-            "radial-gradient(40% 35% at 50% 50%, rgba(212,184,150,0.06), transparent 70%)",
+            "radial-gradient(55% 45% at 12% 8%, color-mix(in oklab, var(--color-linen) 12%, transparent), transparent 58%)",
+            "radial-gradient(48% 42% at 88% 92%, color-mix(in oklab, var(--color-blush) 14%, transparent), transparent 62%)",
+            "radial-gradient(40% 35% at 50% 50%, color-mix(in oklab, var(--color-sand) 6%, transparent), transparent 70%)",
           ].join(","),
         }}
       />

@@ -388,7 +388,7 @@ const Page = async ({ searchParams }: PageProps) => {
         className="absolute inset-0 pointer-events-none opacity-80"
         style={{
           background: [
-            "radial-gradient(60% 40% at 15% 10%, rgba(237,195,177,0.30), transparent 60%)",
+            "radial-gradient(60% 40% at 15% 10%, color-mix(in oklab, var(--color-blush) 30%, transparent), transparent 60%)",
             "radial-gradient(50% 45% at 85% 90%, rgba(20,17,24,0.06), transparent 65%)",
           ].join(","),
         }}
@@ -411,11 +411,11 @@ const Page = async ({ searchParams }: PageProps) => {
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#ece3d4"
+                    stroke="currentColor"
                     strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="w-6 h-6"
+                    className="w-6 h-6 text-linen"
                     aria-hidden="true"
                   >
                     <path d="M20 6L9 17l-5-5" />
@@ -501,7 +501,7 @@ const Page = async ({ searchParams }: PageProps) => {
 
         {isSuccess && coursePortal && (
           <div className="rounded-2xl border border-blush/45 bg-blush/[0.14] p-6 mb-10">
-            <div className="font-[font2] uppercase text-xs tracking-[0.3em] text-[#a2543a] mb-3">
+            <div className="font-[font2] uppercase text-xs tracking-[0.3em] text-terracotta-deep mb-3">
               Portal de miembros
             </div>
             {coursePortal === "invite" ? (

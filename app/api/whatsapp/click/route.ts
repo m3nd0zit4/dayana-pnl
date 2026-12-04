@@ -6,8 +6,9 @@ import { recordContactTouch } from "@/lib/crm/whatsapp-touches";
 export const dynamic = "force-dynamic";
 
 /** `floating` (boton flotante), `plan:<id>` (botones de un paquete) o el botón
- * de la campaña (`inicio-campana`, `enlaces-campana`, `anuncio-campana`). */
-const KNOWN_SOURCE = /^(floating|plan:[a-z0-9-]{1,40}|(inicio|enlaces|anuncio)-campana)$/;
+ * de la campaña (`inicio-campana`, `enlaces-campana`, `anuncio-campana`) y la
+ * página de «gracias» de un evento gratuito (`evento-gracias`). */
+const KNOWN_SOURCE = /^(floating|plan:[a-z0-9-]{1,40}|(inicio|enlaces|anuncio)-campana|evento-gracias)$/;
 
 /**
  * Clic en un botón de WhatsApp de la web. Sólo se registra si quien pulsa es

@@ -21,10 +21,10 @@ type Props = {
 const FreeEventEndedPage = ({ event, openEvent, materialDownloadable, dateLabel }: Props) => {
   const happened = Boolean(event.endedAt) || event.status === "COMPLETED";
   return (
-    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#f0ece4] px-5 py-14 text-black lg:px-12 lg:py-20">
+    <main className="relative min-h-[100dvh] overflow-x-hidden bg-hero-paper px-5 py-14 text-black lg:px-12 lg:py-20">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[45vh] bg-[radial-gradient(ellipse_at_20%_0%,rgba(237,195,177,0.5),transparent_55%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[45vh] bg-[radial-gradient(ellipse_at_20%_0%,color-mix(in_oklab,var(--color-blush)_50%,transparent),transparent_55%)]"
       />
       <div className="relative mx-auto max-w-2xl">
         <span className="inline-flex rounded-full border border-black/10 bg-white/55 px-3.5 py-1.5 font-[font2] text-[10px] uppercase tracking-[0.22em] text-black/60">
@@ -66,7 +66,7 @@ const FreeEventEndedPage = ({ event, openEvent, materialDownloadable, dateLabel 
               <p className="mt-1.5 font-[font1] text-base text-black/85">{openEvent.headline}</p>
               <Link
                 href={FREE_EVENT_PATH}
-                className="mt-4 inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-7 py-3.5 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c]"
+                className="mt-4 inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-7 py-3.5 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep"
               >
                 {openEvent.ctaLabel}
                 <ArrowRight className="h-4 w-4" />

@@ -23,8 +23,8 @@ const LegalLayout = ({
           className="absolute inset-0 pointer-events-none opacity-80"
           style={{
             background: [
-              "radial-gradient(60% 40% at 15% 10%, rgba(236,227,212,0.12), transparent 60%)",
-              "radial-gradient(50% 45% at 85% 90%, rgba(237,195,177,0.14), transparent 65%)",
+              "radial-gradient(60% 40% at 15% 10%, color-mix(in oklab, var(--color-linen) 12%, transparent), transparent 60%)",
+              "radial-gradient(50% 45% at 85% 90%, color-mix(in oklab, var(--color-blush) 14%, transparent), transparent 65%)",
             ].join(","),
           }}
         />

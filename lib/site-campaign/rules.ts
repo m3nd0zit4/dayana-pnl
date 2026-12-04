@@ -516,3 +516,18 @@ export const CAMPAIGN_IMAGES = [
   { path: "/campanas/normal-hero.webp", ratio: "3:4", use: "Diseño normal, foto principal (vertical)" },
   { path: "/campanas/normal-wide.webp", ratio: "16:9", use: "Diseño normal, foto principal en computador" },
 ] as const;
+
+/**
+ * Ritmo de color de las secciones bajo la portada (como la referencia: no un
+ * solo color). En las paletas oscuras: el cierre va en rojo y las demás
+ * alternan clara / oscura empezando por clara (oscuro → claro → oscuro →
+ * rojo). En las claras: dos tonos alternos y el cierre en su banda.
+ * Devuelve la clase de `campana.css`.
+ */
+export const DARK_PALETTES: ReadonlySet<string> = new Set(["pino-oro", "granate-oro", "noche-oro"]);
+export const sectionToneClass = (palette: string, kind: "seccion" | "cierre", index: number): string => {
+  const dark = DARK_PALETTES.has(palette);
+  if (kind === "cierre") return dark ? "cmp-sec--red" : "";
+  if (dark) return index % 2 === 0 ? "cmp-sec--light" : "cmp-sec--dark";
+  return index % 2 === 1 ? "cmp-sec--alt" : "";
+};

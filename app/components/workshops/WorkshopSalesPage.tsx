@@ -58,10 +58,10 @@ const WorkshopSalesPage = ({
     state === "open" ? "Inscribirme y pagar" : "Escríbenos por WhatsApp";
 
   return (
-    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#f0ece4] text-black">
+    <main className="relative min-h-[100dvh] overflow-x-hidden bg-hero-paper text-black">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[55vh] bg-[radial-gradient(ellipse_at_20%_0%,rgba(237,195,177,0.5),transparent_55%),radial-gradient(ellipse_at_90%_10%,rgba(212,184,150,0.35),transparent_50%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[55vh] bg-[radial-gradient(ellipse_at_20%_0%,color-mix(in_oklab,var(--color-blush)_50%,transparent),transparent_55%),radial-gradient(ellipse_at_90%_10%,color-mix(in_oklab,var(--color-sand)_35%,transparent),transparent_50%)]"
       />
 
       <section className="relative px-5 pb-12 pt-12 lg:px-12 lg:pb-16 lg:pt-16 xl:px-20">
@@ -129,7 +129,7 @@ const WorkshopSalesPage = ({
             <button
               type="button"
               onClick={scrollToPago}
-              className="mt-7 inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-8 py-3.5 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c] lg:hidden"
+              className="mt-7 inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-8 py-3.5 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep lg:hidden"
             >
               {ctaLabel}
             </button>
@@ -192,7 +192,7 @@ const WorkshopSalesPage = ({
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-terracotta px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c]"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-terracotta px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep"
                 >
                   <MessageCircle className="h-4 w-4" />
                   Escríbenos por WhatsApp
@@ -282,7 +282,7 @@ const WorkshopSalesPage = ({
           <button
             type="button"
             onClick={scrollToPago}
-            className="inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-8 py-3.5 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c]"
+            className="inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-8 py-3.5 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep"
           >
             {ctaLabel}
           </button>

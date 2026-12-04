@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 const button =
-  "inline-flex items-center justify-center rounded-full border border-black/15 bg-[#141118] px-6 py-3 font-[font2] uppercase text-xs tracking-[0.25em] text-[#ece3d4] transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141118]";
+  "inline-flex items-center justify-center rounded-full border border-black/15 bg-[#141118] px-6 py-3 font-[font2] uppercase text-xs tracking-[0.25em] text-linen transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141118]";
 
 export default async function GiftPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -49,7 +49,7 @@ export default async function GiftPage({ params }: { params: Promise<{ token: st
         className="absolute inset-0 pointer-events-none opacity-80"
         style={{
           background: [
-            "radial-gradient(60% 40% at 15% 10%, rgba(237,195,177,0.30), transparent 60%)",
+            "radial-gradient(60% 40% at 15% 10%, color-mix(in oklab, var(--color-blush) 30%, transparent), transparent 60%)",
             "radial-gradient(50% 45% at 85% 90%, rgba(20,17,24,0.06), transparent 65%)",
           ].join(","),
         }}

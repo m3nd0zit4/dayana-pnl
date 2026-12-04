@@ -77,7 +77,7 @@ const MaterialClaimForm = ({
           href={done.deliveryUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-terracotta px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c]"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-terracotta px-6 py-3.5 font-[font2] text-xs uppercase tracking-[0.24em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep"
         >
           Abrir el material
         </a>

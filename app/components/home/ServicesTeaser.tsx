@@ -72,7 +72,7 @@ const ServicesTeaser = ({
       ref={rootRef}
       id="servicios"
       data-nav-color="black"
-      className="bg-[#faf7f2] text-black scroll-mt-20 relative z-10 rounded-t-[1.75rem] lg:rounded-t-[3.5rem] shadow-[0_-34px_80px_-24px_rgba(0,0,0,0.55)]"
+      className="bg-[#faf7f2] text-black scroll-mt-20 relative z-10 rounded-t-[1.75rem] lg:rounded-t-[3.5rem] shadow-[0_-34px_80px_-24px_color-mix(in_oklab,var(--color-black)_55%,transparent)]"
     >
       <div ref={innerRef} className="will-change-transform origin-center">
         <div className="px-3 lg:px-8 pt-28 pb-24 lg:pt-36 lg:pb-32">

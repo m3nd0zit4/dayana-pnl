@@ -217,7 +217,7 @@ const TestimonialsSection = () => {
           <div
             key={i}
             data-speed={tile.z / 500}
-            className="tt-tile absolute top-(--top) left-(--m-left) w-(--m-width) shadow-[0_1vw_3vw_rgba(0,0,0,0.45)] lg:left-(--left) lg:w-(--width)"
+            className="tt-tile absolute top-(--top) left-(--m-left) w-(--m-width) shadow-[0_1vw_3vw_color-mix(in_oklab,var(--color-black)_45%,transparent)] lg:left-(--left) lg:w-(--width)"
             style={
               {
                 "--top": tile.top,
@@ -315,7 +315,7 @@ const TestimonialsSection = () => {
 
             {/* video — bottom-right, the current person, cross-fades with the cycle */}
             <div className="pointer-events-auto absolute bottom-[7vw] right-[7vw] w-[58vw] lg:bottom-[4vw] lg:right-[4vw] lg:w-[34vw]">
-              <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-[0_1vw_3vw_rgba(0,0,0,0.35)]">
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-[0_1vw_3vw_color-mix(in_oklab,var(--color-black)_35%,transparent)]">
                 {testimonials.map((t, idx) => (
                   <div key={t.id} className={`tt-vid tt-vid-${idx} absolute inset-0`}>
                     <Tile t={t} uid={`p${idx}`} playing={playingUid === `p${idx}`} onPlay={setPlayingUid} />

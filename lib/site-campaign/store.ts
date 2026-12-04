@@ -6,6 +6,7 @@ import {
   campaignConfigSchema,
   parseCampaignConfig,
   resolveCampaign,
+  resolveDesign,
   type CampaignConfig,
   type CampaignEvent,
   type ResolvedCampaign,
@@ -51,4 +52,26 @@ export const getResolvedCampaign = async (
     console.error("[campaña] no se pudo leer la campaña; se muestra el inicio de siempre", err);
     return null;
   }
+};
+
+/**
+ * El «look» de temporada para páginas que no son el inicio (la del evento
+ * gratuito): diseño, estilo y fotos. Con la campaña apagada o la base caída,
+ * el diseño normal de fábrica — nunca lanza.
+ */
+export const getCampaignLook = async (
+  opts: { now?: Date; forceDesign?: "normal" | "navidad" } = {}
+): Promise<{ design: "normal" | "navidad"; style: CampaignConfig["style"]["normal"]; image: string; imageWide: string; imageAlt: string }> => {
+  let config: CampaignConfig;
+  try {
+    config = await getCampaignConfig();
+  } catch (err) {
+    console.error("[campaña] no se pudo leer el estilo; diseño normal de fábrica", err);
+    config = parseCampaignConfig(null);
+  }
+  const effective: CampaignConfig = opts.forceDesign ? { ...config, mode: opts.forceDesign } : config;
+  const { design: d } = resolveDesign(effective, opts.now ?? new Date());
+  const design = d === "apagado" ? "normal" : d;
+  const c = config[design];
+  return { design, style: config.style[design], image: c.image, imageWide: c.imageWide, imageAlt: c.imageAlt };
 };

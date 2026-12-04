@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { type CountryCode } from "libphonenumber-js";
 import CheckoutCountrySelect from "@/app/components/payments/CheckoutCountrySelect";
 import {
@@ -35,7 +36,20 @@ export type LeadCaptureFormProps = {
   successMessage?: string | null;
   /** El evento gratuito de la página: la inscripción va a ese si sigue abierto. */
   freeEventId?: string | null;
+  /**
+   * Eventos gratuitos: tras inscribirse (nueva o ya inscrita) se va a esta
+   * ruta interna (la página de «gracias»). El nombre viaja en
+   * `sessionStorage` (`evento.nombre`), nunca en la URL. Sin esto, el
+   * mensaje de siempre dentro del formulario.
+   */
+  redirectTo?: string;
 };
+
+/** Clave de `sessionStorage` con el nombre de quien se acaba de inscribir. */
+export const EVENT_NAME_STORAGE_KEY = "evento.nombre";
+
+/** Sólo rutas internas («/…», nunca «//…» ni otro esquema). */
+const isInternalPath = (p: string) => p.startsWith("/") && !p.startsWith("//") && !p.startsWith("/\\");
 
 const INTERESTS = [
   "Sesión privada 1:1",
@@ -55,7 +69,9 @@ const LeadCaptureForm = ({
   variant = "home",
   successMessage = null,
   freeEventId = null,
+  redirectTo,
 }: LeadCaptureFormProps) => {
+  const router = useRouter();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -150,6 +166,21 @@ const LeadCaptureForm = ({
           setServerError("Algo falló al enviar. Por favor inténtalo de nuevo.");
         }
         setStatus("idle");
+        return;
+      }
+
+      if (
+        redirectTo &&
+        fixedInterest === WEBINAR_INTEREST_LABEL &&
+        isInternalPath(redirectTo)
+      ) {
+        try {
+          sessionStorage.setItem(EVENT_NAME_STORAGE_KEY, firstName.trim().slice(0, 60));
+        } catch {
+          // Navegación privada sin almacenamiento: la página saluda sin nombre.
+        }
+        router.push(redirectTo);
+        // Queda «Enviando…» hasta que cambie la página.
         return;
       }
 
@@ -248,6 +279,7 @@ const LeadCaptureForm = ({
         <label className="block">
           <span className={labelCls}>Nombre</span>
           <input
+            name="firstName"
             value={firstName}
             onChange={(e) => {
               setFirstName(e.target.value);
@@ -402,7 +434,7 @@ const LeadCaptureForm = ({
       <button
         type="submit"
         disabled={status === "sending"}
-        className="group mt-1 inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-9 py-4 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-[#a8543c] disabled:opacity-60"
+        className="group mt-1 inline-flex items-center justify-center gap-3 rounded-full bg-terracotta px-9 py-4 font-[font2] text-xs uppercase tracking-[0.28em] text-white transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-terracotta-deep disabled:opacity-60"
       >
         {status === "sending" ? "Enviando…" : submitLabel}
         <svg
