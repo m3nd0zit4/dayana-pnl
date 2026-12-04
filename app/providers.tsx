@@ -14,11 +14,13 @@ import SmoothScroll from "./components/common/SmoothScroll";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/ui/sonner";
 import CampaignAnnouncement from "./components/campana/CampaignAnnouncement";
+import SeasonSync from "./components/common/SeasonSync";
 
 const MarketingChrome = ({ children }: { children: ReactNode }) => (
   <NavContext>
     <CheckoutModalProvider>
       <SmoothScroll />
+      <SeasonSync />
       <ScrollTriggerRefresher />
       <Stairs>
         <div className="overflow-x-hidden">

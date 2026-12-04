@@ -248,7 +248,7 @@ const Footer = () => {
               {BRAND.name}
             </div>
             <div className="font-[font1] text-sm uppercase tracking-[0.4em] opacity-60 mt-2">
-              Maestra PNL
+              Coach
             </div>
             <p className="font-[font1] text-white/70 text-base lg:text-lg mt-6 max-w-md leading-snug">
               Reprogramación neurolingüística para reconectar con tu

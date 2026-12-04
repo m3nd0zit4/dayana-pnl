@@ -56,7 +56,7 @@ const Navbar = () => {
             style={{ color: navColor, fontFamily: "var(--font-grotesk)", fontWeight: 700, letterSpacing: "-0.02em" }}
             aria-label="Dayana Beltrán"
           >
-            DB<span style={{ color: "var(--color-terracotta)" }}>.</span>
+            DB<span style={{ color: "var(--chrome-dot)" }}>.</span>
           </a>
         </div>
       )}
@@ -74,17 +74,17 @@ const Navbar = () => {
           onClick={() => setNavOpen(true)}
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
-          className={`group block p-0 lg:h-10 h-8 bg-black relative lg:w-28 w-20 cursor-pointer border ${
+          className={`group block p-0 lg:h-10 h-8 bg-[var(--chrome-btn-bg)] relative lg:w-28 w-20 cursor-pointer border ${
             navColor === "white" ? "border-white/40" : "border-transparent"
           }`}
         >
           <div
             ref={navGreenRef}
-            className="bg-linen transition-all absolute top-0 h-0 w-full"
+            className="bg-[var(--chrome-btn-hover)] transition-all absolute top-0 h-0 w-full"
           />
           <div className="relative h-full lg:px-6 px-5 flex flex-col justify-center items-end gap-1">
-            <div className="lg:w-10 w-7 h-0.5 bg-white transition-colors group-hover:bg-black" />
-            <div className="lg:w-6 w-4 h-0.5 bg-white transition-colors group-hover:bg-black" />
+            <div className="lg:w-10 w-7 h-0.5 bg-[var(--chrome-btn-line)] transition-colors group-hover:bg-[var(--chrome-btn-line-hover)]" />
+            <div className="lg:w-6 w-4 h-0.5 bg-[var(--chrome-btn-line)] transition-colors group-hover:bg-[var(--chrome-btn-line-hover)]" />
           </div>
         </button>
         <AccountMenu navColor={navColor} />

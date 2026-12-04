@@ -68,8 +68,10 @@ const AccountMenu = ({ navColor }: { navColor: string }) => {
 
   if (!kind) {
     return (
+      // `account-cta`: se oculta en el inicio de campaña (una sola acción; ver
+      // globals.css). Allí se entra desde el menú.
       <div
-        className="flex items-center gap-2 ml-3 lg:ml-4"
+        className="account-cta flex items-center gap-2 ml-3 lg:ml-4"
         style={{ fontFamily: "var(--font-grotesk)" }}
       >
         <a
@@ -81,7 +83,7 @@ const AccountMenu = ({ navColor }: { navColor: string }) => {
         </a>
         <a
           href="/miembros/crear-cuenta"
-          className={`${pillBase} hidden sm:inline-flex border-terracotta bg-terracotta text-white hover:opacity-90`}
+          className={`${pillBase} hidden sm:inline-flex border-[var(--chrome-account-bg)] bg-[var(--chrome-account-bg)] text-[var(--chrome-account-fg)] hover:opacity-90`}
         >
           Crear cuenta
         </a>

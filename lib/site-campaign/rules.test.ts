@@ -162,3 +162,53 @@ describe("dónde sale el anuncio", () => {
     }
   });
 });
+
+describe("estilo (lo estético por MCP)", () => {
+  const apply = applyCampaignPatch;
+  const defaults = defaultCampaignConfig;
+  const parse = parseCampaignConfig;
+  const resolve = resolveCampaign;
+
+  test("Navidad trae por defecto toda la página en pino, nieve y guirnalda", () => {
+    const s = defaults().style.navidad;
+    expect(s.palette).toBe("pino-oro");
+    expect(s.snow).toBe("mucha");
+    expect(s.garland).toBe(true);
+    expect(s.sections).toEqual(["puntos", "historias", "quien", "cierre"]);
+  });
+
+  test("un cambio de estilo válido se aplica y no toca el contenido", () => {
+    const r = apply(defaults(), {
+      style: { navidad: { palette: "granate-oro", buttonShape: "recto", sections: ["historias", "cierre"] } },
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.config.style.navidad.palette).toBe("granate-oro");
+    expect(r.config.style.navidad.sections).toEqual(["historias", "cierre"]);
+    expect(r.config.style.navidad.snow).toBe("mucha");
+    expect(r.config.navidad.headline).toBe(defaults().navidad.headline);
+  });
+
+  test("una paleta inventada o un color suelto se rechaza", () => {
+    expect(apply(defaults(), { style: { navidad: { palette: "#ff0000" } } }).ok).toBe(false);
+    expect(apply(defaults(), { style: { normal: { color: "red" } } }).ok).toBe(false);
+  });
+
+  test("secciones repetidas o vacías se rechazan", () => {
+    expect(apply(defaults(), { style: { normal: { sections: ["puntos", "puntos"] } } }).ok).toBe(false);
+    expect(apply(defaults(), { style: { normal: { sections: [] } } }).ok).toBe(false);
+  });
+
+  test("un estilo roto guardado vuelve a su valor de fábrica campo a campo", () => {
+    const c = parse(JSON.stringify({ style: { navidad: { palette: "rosa", snow: "poca" } } }));
+    expect(c.style.navidad.palette).toBe("pino-oro");
+    expect(c.style.navidad.snow).toBe("poca");
+  });
+
+  test("lo resuelto lleva el estilo del diseño que se ve", () => {
+    const c = defaults();
+    c.mode = "navidad";
+    c.style.navidad.motion = "ninguna";
+    expect(resolve(c, new Date(), null, wa)?.style.motion).toBe("ninguna");
+  });
+});

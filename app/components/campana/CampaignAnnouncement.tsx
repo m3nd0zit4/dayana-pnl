@@ -12,6 +12,8 @@ type Payload = {
   design: CampaignDesign | null;
   announcement: Announcement | null;
   targetPath: string | null;
+  /** Paleta y forma del botón del diseño (null en respuestas viejas en caché). */
+  style?: Pick<ResolvedCampaign["style"], "palette" | "buttonShape"> | null;
 };
 
 const STORAGE_PREFIX = "campana.anuncio.";
@@ -158,7 +160,8 @@ const CampaignAnnouncement = () => {
   if (!open || !ann || !design) return null;
 
   return (
-    <div className={`cmp cmp--${design} fixed inset-0 z-[60] flex items-end justify-center md:items-center md:p-6`}>
+    <div
+      className={`cmp cmp--${design} ${payload?.style ? `cmp-pal--${payload.style.palette} cmp-shape--${payload.style.buttonShape}` : ""} fixed inset-0 z-[60] flex items-end justify-center md:items-center md:p-6`}>
       <div
         className="cmp-backdrop absolute inset-0 bg-ink/55 backdrop-blur-[2px]"
         aria-hidden="true"

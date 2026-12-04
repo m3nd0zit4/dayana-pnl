@@ -144,11 +144,12 @@ const FullScreenNav = () => {
     >
       <div className="pointer-events-none absolute inset-0 h-full w-full">
         <div className="flex h-full w-full">
-          <div className="stairing h-full w-1/5 bg-black" />
-          <div className="stairing h-full w-1/5 bg-blush" />
-          <div className="stairing h-full w-1/5 bg-linen" />
-          <div className="stairing h-full w-1/5 bg-sand" />
-          <div className="stairing h-full w-1/5 bg-black" />
+          {/* Colores por temporada: `--chrome-menu-*` en globals.css. */}
+          <div className="stairing h-full w-1/5 bg-[var(--chrome-menu-1)]" />
+          <div className="stairing h-full w-1/5 bg-[var(--chrome-menu-2)]" />
+          <div className="stairing h-full w-1/5 bg-[var(--chrome-menu-3)]" />
+          <div className="stairing h-full w-1/5 bg-[var(--chrome-menu-4)]" />
+          <div className="stairing h-full w-1/5 bg-[var(--chrome-menu-1)]" />
         </div>
       </div>
 
@@ -161,13 +162,13 @@ const FullScreenNav = () => {
             href={homeHref}
             onClick={handleMenuClick}
             className="font-[font2] uppercase leading-none select-none text-white"
-            aria-label="Dayana Beltrán — Maestra en PNL"
+            aria-label="Dayana Beltrán — Coach"
           >
             <div className="text-sm lg:text-base tracking-[0.14em]">
               Dayana Beltrán
             </div>
             <div className="text-[10px] lg:text-xs tracking-[0.5em] mt-1.5 opacity-70">
-              Maestra PNL
+              Coach
             </div>
           </a>
           <button
@@ -176,8 +177,8 @@ const FullScreenNav = () => {
             className="lg:h-24 h-16 w-16 lg:w-24 relative cursor-pointer shrink-0 border-0 bg-transparent p-0"
             aria-label="Cerrar menú"
           >
-            <span className="pointer-events-none absolute left-0 top-0 h-20 w-0.5 -rotate-45 origin-top bg-linen lg:h-32 lg:w-1" />
-            <span className="pointer-events-none absolute right-0 top-0 h-20 w-0.5 rotate-45 origin-top bg-linen lg:h-32 lg:w-1" />
+            <span className="pointer-events-none absolute left-0 top-0 h-20 w-0.5 -rotate-45 origin-top bg-[var(--chrome-menu-x)] lg:h-32 lg:w-1" />
+            <span className="pointer-events-none absolute right-0 top-0 h-20 w-0.5 rotate-45 origin-top bg-[var(--chrome-menu-x)] lg:h-32 lg:w-1" />
           </button>
         </div>
 
@@ -207,12 +208,12 @@ const FullScreenNav = () => {
                   ) : null}
                 </div>
               </div>
-              <div className="moveLink absolute left-0 top-0 flex h-full w-full items-center overflow-hidden bg-linen text-black">
+              <div className="moveLink absolute left-0 top-0 flex h-full w-full items-center overflow-hidden bg-[var(--chrome-marquee-bg)] text-[var(--chrome-marquee-fg)]">
                 <div className="moveX flex shrink-0 items-center">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <span key={i} className={marqueeRowClass}>
                       {item.marquee}
-                      <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-black sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" />
+                      <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-[var(--chrome-marquee-fg)] sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" />
                     </span>
                   ))}
                 </div>
@@ -220,13 +221,22 @@ const FullScreenNav = () => {
                   {Array.from({ length: 6 }).map((_, i) => (
                     <span key={i} className={marqueeRowClass}>
                       {item.marquee}
-                      <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-black sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" />
+                      <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-[var(--chrome-marquee-fg)] sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" />
                     </span>
                   ))}
                 </div>
               </div>
             </a>
           ))}
+          {/* En el inicio de campaña la cabecera no lleva «Ingresar / Crear
+              cuenta» (una sola acción): quien ya es miembro entra desde aquí. */}
+          <a
+            href="/acceso"
+            onClick={handleMenuClick}
+            className="link mt-8 block text-center font-[font2] text-xs uppercase tracking-[0.3em] text-white/80 underline-offset-4 hover:underline lg:text-sm"
+          >
+            Ingresar a mi cuenta
+          </a>
         </div>
       </div>
     </div>

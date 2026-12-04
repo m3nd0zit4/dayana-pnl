@@ -90,3 +90,36 @@ export const Snow = () => (
     ))}
   </div>
 );
+
+const SPARKLES = Array.from({ length: 12 }, (_, i) => ({
+  left: (i * 41 + 7) % 96,
+  top: (i * 29 + 13) % 90,
+  size: 7 + ((i * 5) % 4) * 3,
+  speed: 2 + ((i * 3) % 5) * 0.45,
+  delay: -((i * 7) % 9) * 0.4,
+}));
+
+/** Estrellitas que titilan (sólo con movimiento `viva`; quietas si no). */
+export const Sparkles = () => (
+  <div className="cmp-sparkles" aria-hidden="true">
+    {SPARKLES.map((s, i) => (
+      <svg
+        key={i}
+        viewBox="0 0 24 24"
+        className="cmp-sparkle"
+        style={
+          {
+            left: `${s.left}%`,
+            top: `${s.top}%`,
+            "--s": `${s.size}px`,
+            "--tw": `${s.speed}s`,
+            "--tw-delay": `${s.delay}s`,
+          } as React.CSSProperties
+        }
+        fill="currentColor"
+      >
+        <path d="M12 0c.6 5.6 2.4 8 12 12-9.6 4-11.4 6.4-12 12-.6-5.6-2.4-8-12-12 9.6-4 11.4-6.4 12-12z" />
+      </svg>
+    ))}
+  </div>
+);

@@ -1,30 +1,38 @@
 import { TESTIMONIOS, youtubeThumb, youtubeWatchUrl } from "@/lib/content/testimonios";
+import { Garland } from "./Festive";
 
 /**
  * Historias reales, compactas. La sección de la home de siempre ocupa ~6
  * pantallas con animación fijada al scroll: en una página de un solo objetivo
  * eso aleja el botón y, a mitad de animación, se ve una pantalla negra.
  */
-export default function CampaignStories() {
+type Props = {
+  /** Clase de fondo que decide la portada: degradado (`cmp-tone-N`) o tono alterno. */
+  toneClass?: string;
+  garland?: boolean;
+  /** Color del menú sobre esta sección (`white` en fondos oscuros). */
+  navColor?: "white" | "black";
+};
+
+export default function CampaignStories({ toneClass = "", garland = false, navColor = "black" }: Props) {
   const items = TESTIMONIOS.slice(0, 3);
   return (
-    <section aria-labelledby="cmp-stories" className="px-5 py-20 sm:px-8 md:py-28 lg:px-12">
+    <section
+      data-nav-color={navColor}
+      aria-labelledby="cmp-stories"
+      className={`relative px-5 py-20 sm:px-8 md:py-28 lg:px-12 ${toneClass}`}
+    >
+      {garland && <Garland />}
       <div className="mx-auto max-w-6xl">
         <p className="cmp-reveal font-[font2] text-xs uppercase tracking-[0.2em] text-[var(--cmp-accent)]">
           Historias reales
         </p>
-        <h2
-          id="cmp-stories"
-          className="cmp-reveal mt-3 max-w-2xl font-[font2] text-3xl leading-tight md:text-5xl"
-        >
+        <h2 id="cmp-stories" className="cmp-reveal mt-3 max-w-2xl font-[font2] text-3xl leading-tight md:text-5xl">
           Personas que ya dieron el primer paso
         </h2>
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
           {items.map((t) => (
-            <li
-              key={t.id}
-              className="cmp-reveal overflow-hidden rounded-[var(--radius-3xl)] border border-[var(--cmp-line)] bg-[var(--cmp-surface)]"
-            >
+            <li key={t.id} className="cmp-reveal cmp-story overflow-hidden rounded-[var(--radius-3xl)]">
               <a
                 href={youtubeWatchUrl(t.youtubeId)}
                 target="_blank"

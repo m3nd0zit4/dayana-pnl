@@ -95,6 +95,9 @@ export const TOOL_CATALOG = {
   // ── páginas de campaña (inicio y enlaces) ───────────────────────────────
   site_campaign_get: { access: "read", label: "Ver páginas de campaña" },
   site_campaign_update: { access: "execute", label: "Editar páginas de campaña" },
+  site_design_files: { access: "read", label: "Ver código de diseño de campaña" },
+  site_design_propose: { access: "execute", label: "Proponer diseño de campaña (rama)" },
+  site_design_preview_status: { access: "read", label: "Estado de la vista previa de diseño" },
 
   // ── contactos ───────────────────────────────────────────────────────────
   create_contact: { access: "edit", label: "Crear contacto" },

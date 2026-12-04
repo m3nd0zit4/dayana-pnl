@@ -97,6 +97,41 @@ export const seasonSchema = z.object({
   to: monthDay,
 });
 
+// ── estilo (lo estético que un agente puede cambiar al instante) ─────────────
+
+/**
+ * Paletas: cada una es una clase `.cmp-pal--<nombre>` en `campana.css` hecha
+ * sólo con tokens. Un agente elige el nombre; nunca escribe un color.
+ */
+export const PALETTES = ["lino-terracota", "arena-tinta", "pino-oro", "granate-oro", "noche-oro"] as const;
+export const HEADING_FONTS = ["marca", "grotesk"] as const;
+/** Portada: foto a la derecha (texto a la izquierda), al revés, o texto centrado sobre la foto. */
+export const HERO_LAYOUTS = ["foto-derecha", "foto-izquierda", "centrado"] as const;
+export const BUTTON_SHAPES = ["pildora", "redondeado", "recto"] as const;
+export const MOTIONS = ["ninguna", "suave", "viva"] as const;
+export const SNOW_LEVELS = ["no", "poca", "mucha"] as const;
+/** Secciones bajo la portada, en el orden en que salen. */
+export const SECTIONS = ["puntos", "historias", "quien", "cierre"] as const;
+
+export const styleSchema = z.object({
+  palette: z.enum(PALETTES),
+  headingFont: z.enum(HEADING_FONTS),
+  heroLayout: z.enum(HERO_LAYOUTS),
+  buttonShape: z.enum(BUTTON_SHAPES),
+  /** `ninguna` también se respeta sola si la persona pidió menos movimiento. */
+  motion: z.enum(MOTIONS),
+  /** Nieve en toda la página; los copos se apartan del cursor y del dedo. */
+  snow: z.enum(SNOW_LEVELS),
+  /** Guirnalda de luces arriba de la portada y de cada sección. */
+  garland: z.boolean(),
+  sections: z
+    .array(z.enum(SECTIONS))
+    .min(1)
+    .max(SECTIONS.length)
+    .refine((a) => new Set(a).size === a.length, "Cada sección una sola vez."),
+});
+export type CampaignStyle = z.infer<typeof styleSchema>;
+
 export const callSchema = z.object({
   minutes: z.number().int().min(10).max(60),
   /** Mensaje con el que se abre WhatsApp: la asistente agenda desde ahí. */
@@ -110,6 +145,11 @@ export const campaignConfigSchema = z.object({
   call: callSchema,
   normal: designContentSchema,
   navidad: designContentSchema,
+  /** Lo estético de cada diseño (paleta, letra, portada, botón, movimiento, nieve, secciones). */
+  style: z.object({
+    normal: styleSchema,
+    navidad: styleSchema,
+  }),
   announcement: z.object({
     normal: announcementSchema,
     navidad: announcementSchema,
@@ -155,6 +195,28 @@ export const defaultCampaignConfig = (): CampaignConfig => ({
     image: "/campanas/navidad-hero.webp",
     imageWide: "/campanas/navidad-wide.webp",
     imageAlt: "Dayana Beltrán en un espacio navideño cálido",
+  },
+  style: {
+    normal: {
+      palette: "lino-terracota",
+      headingFont: "marca",
+      heroLayout: "foto-derecha",
+      buttonShape: "pildora",
+      motion: "suave",
+      snow: "no",
+      garland: false,
+      sections: ["puntos", "historias", "quien", "cierre"],
+    },
+    navidad: {
+      palette: "pino-oro",
+      headingFont: "marca",
+      heroLayout: "foto-derecha",
+      buttonShape: "pildora",
+      motion: "viva",
+      snow: "mucha",
+      garland: true,
+      sections: ["puntos", "historias", "quien", "cierre"],
+    },
   },
   announcement: {
     normal: {
@@ -328,6 +390,7 @@ export type ResolvedCampaign = {
   event: CampaignEvent | null;
   announcement: (Announcement & { href: string; external: boolean }) | null;
   callMinutes: number;
+  style: CampaignStyle;
 };
 
 export const resolveDesign = (
@@ -382,6 +445,7 @@ export const resolveCampaign = (
     event: useEvent ? event : null,
     announcement: ann.enabled ? { ...ann, ...(useEvent || !wantsEvent ? {} : callAnnouncementCopy(config)), href, external } : null,
     callMinutes: config.call.minutes,
+    style: config.style[design],
   };
 };
 
@@ -413,7 +477,8 @@ export const CAMPAIGN_AGENT_RULES = [
   "Para un evento nuevo: créalo con `create_free_event`, complétalo con `update_free_webinar` y publícalo (isActive true); luego pon `action: \"evento\"` en el diseño que corresponda.",
   "Sin precios ni enlaces dentro del texto. Sin palabras de PNL: Dayana es coach.",
   "Imágenes: sólo rutas del sitio (`/campanas/…`), listadas en `site_campaign_get.images`.",
-  "Colores y estilo: se eligen con el diseño (`normal` o `navidad`), no con colores sueltos.",
+  "Lo estético se cambia al instante con `style.<diseño>` (paleta, letra de títulos, portada, forma del botón, movimiento, nieve, guirnalda y orden/visibilidad de secciones), eligiendo SOLO entre las opciones de `site_campaign_get.styleOptions`. Nunca colores sueltos.",
+  "Un rediseño que esas opciones no cubren va por código: `site_design_files` → `site_design_propose` (rama `diseno/…`, nunca main) → `site_design_preview_status`; la dueña revisa la vista previa y publica.",
   "Tono de Dayana: cálido, directo, sin diminutivos cariñosos ni corazones; trato neutro (no asumas género).",
   "Antes de cambiar algo que el público ve, revisa la vista previa (`previewUrls`) y di qué cambiaste.",
 ];
@@ -422,6 +487,28 @@ export const CAMPAIGN_AGENT_RULES = [
  * Imágenes de campaña que existen en `public/campanas/`. Un agente elige de
  * aquí; una imagen nueva se agrega como archivo del sitio y a esta lista.
  */
+/** Opciones de estilo, para que un agente sepa qué puede elegir. */
+export const CAMPAIGN_STYLE_OPTIONS = {
+  palette: {
+    "lino-terracota": "Claro y cálido (lino, tinta, botón terracota). La del diseño normal.",
+    "arena-tinta": "Arena con portada en tinta oscura y botón terracota.",
+    "pino-oro": "Navidad: verde pino profundo en toda la página, botón dorado, cierre granate.",
+    "granate-oro": "Navidad: granate en toda la página, botón dorado, cierre pino.",
+    "noche-oro": "Noche: tinta casi negra en toda la página, botón dorado.",
+  },
+  headingFont: { marca: "Lausanne (la de la marca)", grotesk: "Space Grotesk, más geométrica" },
+  heroLayout: {
+    "foto-derecha": "Texto a la izquierda, foto a la derecha (en el móvil la foto arriba).",
+    "foto-izquierda": "Foto a la izquierda, texto a la derecha.",
+    centrado: "Texto centrado sobre la foto, con un velo más fuerte.",
+  },
+  buttonShape: { pildora: "Totalmente redondo", redondeado: "Esquinas suaves", recto: "Esquinas casi rectas" },
+  motion: { ninguna: "Sin animaciones", suave: "Entradas suaves", viva: "Entradas, brillo del botón y destellos" },
+  snow: { no: "Sin nieve", poca: "Algunos copos", mucha: "Nevada, los copos se apartan del cursor" },
+  garland: "true/false: guirnalda de luces arriba de cada sección",
+  sections: [...SECTIONS],
+} as const;
+
 export const CAMPAIGN_IMAGES = [
   { path: "/campanas/navidad-hero.webp", ratio: "3:4", use: "Navidad, foto principal (vertical)" },
   { path: "/campanas/navidad-wide.webp", ratio: "16:9", use: "Navidad, foto principal en computador" },

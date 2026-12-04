@@ -7,6 +7,9 @@ import createContact from "@/lib/crm-tools/tools/create_contact";
 import createFreeEvent from "@/lib/crm-tools/tools/create_free_event";
 import siteCampaignGet from "@/lib/crm-tools/tools/site_campaign_get";
 import siteCampaignUpdate from "@/lib/crm-tools/tools/site_campaign_update";
+import siteDesignFiles from "@/lib/crm-tools/tools/site_design_files";
+import siteDesignPreviewStatus from "@/lib/crm-tools/tools/site_design_preview_status";
+import siteDesignPropose from "@/lib/crm-tools/tools/site_design_propose";
 import createPromoCode from "@/lib/crm-tools/tools/create_promo_code";
 import createStaffUser from "@/lib/crm-tools/tools/create_staff_user";
 import createTherapyEnrollment from "@/lib/crm-tools/tools/create_therapy_enrollment";
@@ -130,6 +133,9 @@ export const TOOL_DEFINITIONS = {
   create_free_event: createFreeEvent,
   site_campaign_get: siteCampaignGet,
   site_campaign_update: siteCampaignUpdate,
+  site_design_files: siteDesignFiles,
+  site_design_propose: siteDesignPropose,
+  site_design_preview_status: siteDesignPreviewStatus,
   update_product_price: updateProductPrice,
   update_promo_code: updatePromoCode,
   update_usd_to_cop_rate: updateUsdToCopRate,

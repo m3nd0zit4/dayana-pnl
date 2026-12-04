@@ -4,11 +4,11 @@ import { requireStaff } from "@/lib/crm-tools/guard";
 import { siteUrl } from "@/lib/notifications/config";
 import { buildWhatsAppUrl } from "@/lib/contact";
 import { getCampaignConfig, getCampaignEvent } from "@/lib/site-campaign/store";
-import { CAMPAIGN_AGENT_RULES, CAMPAIGN_IMAGES, resolveCampaign } from "@/lib/site-campaign/rules";
+import { CAMPAIGN_AGENT_RULES, CAMPAIGN_IMAGES, CAMPAIGN_STYLE_OPTIONS, resolveCampaign } from "@/lib/site-campaign/rules";
 
 export default defineTool({
   description:
-    "Read the public campaign pages: the home page (/) and the links page (/enlaces). Returns the full editable config (mode auto|normal|navidad|apagado, the Christmas season window MM-DD in Bogotá, the content of each design, the scroll announcement of each design), what visitors see RIGHT NOW (`now`: design, why, the button's action and link, countdown target), the open free event if any, the images you may use, preview URLs and the RULES you must follow when editing (`rules`). Call this before site_campaign_update.",
+    "Read the public campaign pages: the home page (/) and the links page (/enlaces). Returns the full editable config (mode auto|normal|navidad|apagado, the Christmas season window MM-DD in Bogotá, the content of each design, the scroll announcement of each design, and the LOOK of each design under `style`: palette, heading font, hero layout, button shape, motion, snow, garland, section order — choose only from `styleOptions`), what visitors see RIGHT NOW (`now`: design, why, the button's action and link, countdown target), the open free event if any, the images you may use, preview URLs and the RULES you must follow when editing (`rules`). Call this before site_campaign_update.",
   inputSchema: z.object({}),
   async execute(_input, ctx) {
     requireStaff(ctx);
@@ -33,6 +33,7 @@ export default defineTool({
       openFreeEvent: event ? { ...event, url: `${base}${event.publicPath}` } : null,
       config,
       images: CAMPAIGN_IMAGES,
+      styleOptions: CAMPAIGN_STYLE_OPTIONS,
       previewUrls: {
         inicioNavidad: `${base}/?vista=navidad`,
         inicioNormal: `${base}/?vista=normal`,

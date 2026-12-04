@@ -1,0 +1,33 @@
+/**
+ * Temporada del «cromo» del sitio (menú, transición entre páginas, botones de
+ * cuenta): `<html data-temporada="navidad|normal">`.
+ *
+ * El layout raíz es estático, así que no puede leer la base. Un script en
+ * `<head>` pone la temporada ANTES de pintar (sin parpadeo de colores): usa la
+ * última que dijo el servidor si es reciente y, si no, la fecha de Bogotá con
+ * la temporada de fábrica (12-01 → 01-06). `SeasonSync` luego pregunta a
+ * `/api/campana/anuncio` (que respeta `mode` y las fechas que cambie un
+ * agente) y corrige.
+ */
+export const TEMPORADA_STORAGE_KEY = "campana.temporada";
+/** Cuánto vale lo que dijo el servidor antes de volver a la fecha. */
+export const TEMPORADA_TTL_MS = 6 * 3_600_000;
+
+export type Temporada = "navidad" | "normal";
+
+export const TEMPORADA_SCRIPT = `(function(){try{var d=null;var c=JSON.parse(localStorage.getItem(${JSON.stringify(
+  TEMPORADA_STORAGE_KEY
+)})||"null");if(c&&Date.now()-c.t<${TEMPORADA_TTL_MS}){d=c.d}else{var p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var g=function(t){for(var i=0;i<p.length;i++){if(p[i].type===t)return p[i].value}return"01"};var m=g("month")+"-"+g("day");d=(m>="12-01"||m<="01-06")?"navidad":"normal"}document.documentElement.setAttribute("data-temporada",d==="navidad"?"navidad":"normal")}catch(e){}})();`;
+
+/** Lo que devuelve el servidor (`design`, null = campaña apagada) → temporada. */
+export const temporadaFrom = (design: string | null | undefined): Temporada =>
+  design === "navidad" ? "navidad" : "normal";
+
+export const applyTemporada = (t: Temporada) => {
+  document.documentElement.setAttribute("data-temporada", t);
+  try {
+    window.localStorage.setItem(TEMPORADA_STORAGE_KEY, JSON.stringify({ d: t, t: Date.now() }));
+  } catch {
+    /* sin almacenamiento: el script vuelve a la fecha */
+  }
+};

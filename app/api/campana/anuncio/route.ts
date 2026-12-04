@@ -24,6 +24,7 @@ export async function GET() {
         design: campaign?.design ?? null,
         announcement,
         targetPath: announcement && !announcement.external ? announcement.href : null,
+        style: campaign ? { palette: campaign.style.palette, buttonShape: campaign.style.buttonShape } : null,
       },
       { headers: HEADERS }
     );

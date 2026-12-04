@@ -17,7 +17,8 @@ import {
 import LocalInstantText from "@/app/components/datetime/LocalInstantText";
 import type { ResolvedCampaign } from "@/lib/site-campaign/rules";
 import EnlacesFeatured from "@/app/components/campana/EnlacesFeatured";
-import { Garland, Snow } from "@/app/components/campana/Festive";
+import { Garland } from "@/app/components/campana/Festive";
+import SnowField from "@/app/components/campana/SnowField";
 
 const TikTokIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-5 w-5">
@@ -352,10 +353,14 @@ const LinktreePage = ({
   return (
     <main
       className={`relative min-h-[100dvh] overflow-hidden text-white ${
-        campaign ? `cmp cmp--${campaign.design}` : ""
+        campaign
+          ? `cmp cmp--${campaign.design} cmp-pal--${campaign.style.palette} cmp-shape--${campaign.style.buttonShape}`
+          : ""
       } ${navidad ? "bg-pine-deep" : "bg-[#59493a]"}`}
     >
-      {navidad && <Snow />}
+      {campaign && campaign.style.snow !== "no" && campaign.style.motion !== "ninguna" && (
+        <SnowField amount={campaign.style.snow} />
+      )}
       <div className="relative h-[34vh] max-h-[300px] w-full overflow-hidden">
         <picture>
           <source srcSet="/dayana-photos/opt/enlaces-bg-1181.avif" type="image/avif" />

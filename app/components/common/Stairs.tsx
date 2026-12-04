@@ -160,11 +160,12 @@ const Stairs = ({ children }: { children: ReactNode }) => {
         aria-hidden="true"
       >
         <div className="flex h-full min-h-full w-full">
-          <div className="stair h-full w-1/5 bg-blush"></div>
-          <div className="stair h-full w-1/5 bg-linen"></div>
-          <div className="stair h-full w-1/5 bg-sand"></div>
-          <div className="stair h-full w-1/5 bg-linen"></div>
-          <div className="stair h-full w-1/5 bg-blush"></div>
+          {/* Colores por temporada: `--chrome-stair-*` en globals.css. */}
+          <div className="stair h-full w-1/5 bg-[var(--chrome-stair-1)]"></div>
+          <div className="stair h-full w-1/5 bg-[var(--chrome-stair-2)]"></div>
+          <div className="stair h-full w-1/5 bg-[var(--chrome-stair-3)]"></div>
+          <div className="stair h-full w-1/5 bg-[var(--chrome-stair-2)]"></div>
+          <div className="stair h-full w-1/5 bg-[var(--chrome-stair-1)]"></div>
         </div>
       </div>
     </div>

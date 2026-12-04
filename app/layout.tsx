@@ -11,6 +11,7 @@ import JsonLd from "./components/seo/JsonLd";
 import { getSiteUrl } from "@/lib/site-url";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo/site-meta";
 import { buildOrganizationSchema } from "@/lib/seo/schema";
+import { TEMPORADA_SCRIPT } from "@/lib/site-campaign/temporada";
 
 const siteUrl = getSiteUrl();
 const siteTitle = SITE_TITLE;
@@ -95,6 +96,8 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
+        {/* Temporada del menú y la transición (Navidad / normal) antes de pintar. */}
+        <script dangerouslySetInnerHTML={{ __html: TEMPORADA_SCRIPT }} />
         {/* La foto del hero se precarga en `app/page.tsx` (sólo el inicio de
             siempre la usa; con una campaña activa se precarga la suya). */}
         <link
