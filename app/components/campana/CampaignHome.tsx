@@ -8,9 +8,13 @@ import Countdown from "./Countdown";
 import CampaignWhen from "./CampaignWhen";
 import { Garland, Sparkles } from "./Festive";
 import SnowField from "./SnowField";
+import WhatsAppButton from "./WhatsAppButton";
 import { RevealMount } from "./Reveal";
 
-/** Origen del clic de WhatsApp cuando la acción es la llamada. */
+/**
+ * De dónde es el botón: `?ref=` hacia la agenda (`/llamada`) y el origen del
+ * clic del botón verde de WhatsApp.
+ */
 const TRACK_SOURCE = "inicio-campana";
 
 type Props = {
@@ -129,6 +133,9 @@ const CampaignHome = ({ campaign, userCountry }: Props) => {
                 style={{ "--d": "300ms" } as React.CSSProperties}
               >
                 {cta("lg", false)}
+                {/* Debajo de «Agendar mi sesión gratis», WhatsApp directo para
+                    quien prefiere escribir (dueña, 4-dic). */}
+                {campaign.action === "llamada" && <WhatsAppButton href={campaign.callHref} track={TRACK_SOURCE} />}
                 <CampaignWhen campaign={campaign} userCountry={userCountry} className="text-[var(--cmp-hero-muted)]" />
               </div>
             </div>

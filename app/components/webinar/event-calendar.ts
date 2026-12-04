@@ -19,6 +19,8 @@ export type CalendarEvent = {
   startsAtHasTime: boolean;
   /** Fecha `AAAA-MM-DD` en la zona de Dayana (para eventos sin hora). */
   startsAtDateKey: string | null;
+  /** Fin real si se sabe (talleres); si no, `EVENT_CALENDAR_MINUTES` después del inicio. */
+  endsAtIso?: string | null;
 };
 
 const utcStamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -39,7 +41,11 @@ const range = (e: CalendarEvent): { allDay: boolean; start: string; end: string 
   if (e.startsAtIso && e.startsAtHasTime) {
     const start = new Date(e.startsAtIso);
     if (Number.isNaN(start.getTime())) return null;
-    const end = new Date(start.getTime() + EVENT_CALENDAR_MINUTES * 60_000);
+    const realEnd = e.endsAtIso ? new Date(e.endsAtIso) : null;
+    const end =
+      realEnd && !Number.isNaN(realEnd.getTime()) && realEnd > start
+        ? realEnd
+        : new Date(start.getTime() + EVENT_CALENDAR_MINUTES * 60_000);
     return { allDay: false, start: utcStamp(start), end: utcStamp(end) };
   }
   if (e.startsAtDateKey) return { allDay: true, start: dateStamp(e.startsAtDateKey), end: nextDayStamp(e.startsAtDateKey) };

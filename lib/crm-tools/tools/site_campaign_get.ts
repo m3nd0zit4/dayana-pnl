@@ -8,7 +8,7 @@ import { CAMPAIGN_AGENT_RULES, CAMPAIGN_IMAGES, CAMPAIGN_STYLE_OPTIONS, resolveC
 
 export default defineTool({
   description:
-    "Read the public campaign pages: the home page (/) and the links page (/enlaces). Returns the full editable config (mode auto|normal|navidad|apagado, the Christmas season window MM-DD in Bogotá, the content of each design, the scroll announcement of each design, and the LOOK of each design under `style`: palette, heading font, hero layout, button shape, motion, snow, garland, section order — choose only from `styleOptions`), what visitors see RIGHT NOW (`now`: design, why, the button's action and link, countdown target), the open free event if any, the images you may use, preview URLs and the RULES you must follow when editing (`rules`). Call this before site_campaign_update.",
+    "Read the public campaign pages: the home page (/) and the links page (/enlaces). Returns the full editable config (mode auto|normal|navidad|apagado, the Christmas season window MM-DD in Bogotá, the content of each design, the scroll announcement of each design, and the LOOK of each design under `style`: palette, heading font, hero layout, button shape, motion, snow, garland, section order — choose only from `styleOptions`), what visitors see RIGHT NOW (`now`: design, why, the button's action and link — the free call books on /llamada, Dayana's real agenda —, the green WhatsApp button's link, countdown target), the open free event if any, the images you may use, preview URLs and the RULES you must follow when editing (`rules`). Call this before site_campaign_update.",
   inputSchema: z.object({}),
   async execute(_input, ctx) {
     requireStaff(ctx);
@@ -24,6 +24,8 @@ export default defineTool({
             action: now.action,
             actionFellBack: now.actionFellBack,
             href: now.href.startsWith("/") ? `${base}${now.href}` : now.href,
+            // El botón verde «Escríbeme por WhatsApp» (la alternativa a agendar en la página).
+            whatsappHref: now.callHref,
             countdownTo: now.countdownTo,
             announcement: now.announcement
               ? { title: now.announcement.title, where: now.announcement.where, scrollPercent: now.announcement.scrollPercent, href: now.announcement.href }
@@ -39,6 +41,8 @@ export default defineTool({
         inicioNormal: `${base}/?vista=normal`,
         enlacesNavidad: `${base}/enlaces?vista=navidad`,
         enlacesNormal: `${base}/enlaces?vista=normal`,
+        llamadaNavidad: `${base}/llamada?vista=navidad`,
+        llamadaNormal: `${base}/llamada?vista=normal`,
       },
     };
   },

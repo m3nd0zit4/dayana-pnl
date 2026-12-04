@@ -9,8 +9,9 @@
  * opciones), que un cambio inválido no guarda nada, que un cambio de estilo
  * válido se ve en la página servida (`/?vista=navidad`), que queda auditado,
  * que create_free_event crea y publica un evento cuya página responde y al que
- * apunta el botón del inicio, y las herramientas de diseño por código si ya
- * están. Restaura la config de campaña y borra sus tokens al terminar.
+ * apunta el botón del inicio, el cupo premium y el video opcional de la
+ * confirmación (`/gracias`: premium después de los pasos, video ↔ foto), y las
+ * herramientas de diseño por código si ya están. Restaura la config de campaña y borra sus tokens al terminar.
  *
  * El evento publicado se QUEDA en dev (`--borrar-evento` lo borra): es el que
  * la dueña usa para probar «Reservar mi lugar». Sólo contra neondb_dev.
@@ -230,6 +231,36 @@ try {
     check("la página de gracias responde 200", thanks.status === 200, `HTTP ${thanks.status}`);
     check("…y muestra el cupo premium", thanks.html.includes(premiumTitle));
     check("…con el pago del sitio", thanks.html.includes("/pagar/p/therapy-1"));
+    // El premium va DESPUÉS de los pasos: nunca en la primera pantalla.
+    const iPasos = thanks.html.indexOf('id="gr-pasos"');
+    const iPremium = thanks.html.indexOf('id="gr-cupos"');
+    check("…el premium va después de los pasos (no en la primera pantalla)", iPasos > 0 && iPremium > iPasos);
+    check("…y el precio no sale en la portada", !thanks.html.slice(0, iPasos).includes("USD 37"));
+
+    // ── video de la confirmación (opcional) ───────────────────────────────
+    check("tools/list incluye free_event_confirmation_set", names.includes("free_event_confirmation_set"));
+    check("solo lectura NO ve free_event_confirmation_set", !readerNames.includes("free_event_confirmation_set"));
+    const badVideo = await call(full, "free_event_confirmation_set", { video: { videoUrl: "https://vimeo.com/123456" } });
+    check("video que no es de YouTube → rechazado", badVideo.data?.ok === false, JSON.stringify(badVideo.data?.errors ?? badVideo.text).slice(0, 120));
+    const badTitle = await call(full, "free_event_confirmation_set", {
+      video: { videoUrl: "https://youtu.be/SVR7_4Z5VJ4", title: "Sólo hoy USD 37" },
+    });
+    check("título con precio → rechazado", badTitle.data?.ok === false, JSON.stringify(badTitle.data?.errors ?? badTitle.text).slice(0, 120));
+    const videoTitle = "Un mensaje de Dayana (demo)";
+    const goodVideo = await call(full, "free_event_confirmation_set", {
+      video: { videoUrl: "https://www.youtube.com/watch?v=SVR7_4Z5VJ4&t=3s", title: videoTitle },
+    });
+    check("video válido se guarda (sólo el id)", goodVideo.data?.ok === true && JSON.stringify(goodVideo.data?.video ?? {}).includes('"youtubeId":"SVR7_4Z5VJ4"'), goodVideo.isError ? goodVideo.text.slice(0, 160) : "");
+    const gotVideo = await call(full, "free_event_confirmation_get", {});
+    check("free_event_confirmation_get lo devuelve", JSON.stringify(gotVideo.data ?? {}).includes("SVR7_4Z5VJ4"), gotVideo.text.slice(0, 120));
+    const withVideo = await page(`/eventos-gratuitos/${ev.slug}/gracias`);
+    check("/gracias muestra el video (reproductor en la página)", withVideo.html.includes(`Ver el video: ${videoTitle}`) && withVideo.html.includes("SVR7_4Z5VJ4"));
+    const removed = await call(full, "free_event_confirmation_set", { remove: true });
+    check("remove:true borra el video", removed.data?.ok === true && removed.data?.video === null, removed.text.slice(0, 120));
+    const noVideo = await page(`/eventos-gratuitos/${ev.slug}/gracias`);
+    check("…y /gracias vuelve a la foto de Dayana", !noVideo.html.includes("SVR7_4Z5VJ4") && noVideo.html.includes("te espera en vivo"));
+    const videoAudit = await prisma.auditLog.findFirst({ where: { entityId: `free_event.confirmation.${eventId}` }, orderBy: { createdAt: "desc" } });
+    check("el video quedó auditado", Boolean(videoAudit && Date.now() - videoAudit.createdAt.getTime() < 120_000));
   }
 
   // ── diseño por código (si ya está registrado) ───────────────────────────

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   announcementAllowedOn,
   applyCampaignPatch,
+  BOOK_PATH,
   defaultCampaignConfig,
   inSeason,
   monthDayIn,
@@ -61,7 +62,11 @@ describe("resolución", () => {
     const r = resolveCampaign(defaultCampaignConfig(), DEC_15, event(), wa)!;
     expect(r.design).toBe("navidad");
     expect(r.action).toBe("llamada");
-    expect(r.href.startsWith("https://wa.me/")).toBe(true);
+    // «Agendar mi sesión gratis» lleva a la agenda de la página, no a WhatsApp.
+    expect(r.href).toBe(BOOK_PATH);
+    expect(r.external).toBe(false);
+    // WhatsApp es el botón verde aparte.
+    expect(r.callHref.startsWith("https://wa.me/")).toBe(true);
     expect(r.countdownTo).toBeNull();
     expect(r.announcement?.href).toBe("/eventos-gratuitos/cierra-tu-ano");
     expect(r.announcement?.external).toBe(false);
@@ -69,7 +74,8 @@ describe("resolución", () => {
 
   test("Navidad sin evento: el anuncio también es la llamada", () => {
     const r = resolveCampaign(defaultCampaignConfig(), DEC_15, null, wa)!;
-    expect(r.announcement?.href.startsWith("https://wa.me/")).toBe(true);
+    expect(r.announcement?.href).toBe(BOOK_PATH);
+    expect(r.announcement?.external).toBe(false);
     expect(r.announcement?.title).toBe(defaultCampaignConfig().announcement.normal.title);
   });
 
@@ -91,7 +97,7 @@ describe("resolución", () => {
     const r = resolveCampaign(c, DEC_15, null, wa)!;
     expect(r.action).toBe("llamada");
     expect(r.actionFellBack).toBe(true);
-    expect(r.href.startsWith("https://wa.me/")).toBe(true);
+    expect(r.href).toBe(BOOK_PATH);
     expect(r.countdownTo).toBeNull();
     expect(r.content.ctaLabel).toBe(c.normal.ctaLabel);
     expect(r.announcement?.title).toBe(c.announcement.normal.title);
@@ -105,12 +111,13 @@ describe("resolución", () => {
     ).toBeNull();
   });
 
-  test("diseño normal: llamada por WhatsApp aunque haya evento", () => {
+  test("diseño normal: agenda en la página aunque haya evento; WhatsApp con su mensaje", () => {
     const r = resolveCampaign(defaultCampaignConfig(), JUL_10, event(), wa)!;
     expect(r.design).toBe("normal");
     expect(r.action).toBe("llamada");
     expect(r.actionFellBack).toBe(false);
-    expect(decodeURIComponent(r.href)).toContain("15 minutos");
+    expect(r.href).toBe(BOOK_PATH);
+    expect(decodeURIComponent(r.callHref)).toContain("15 minutos");
   });
 
   test("apagado devuelve null (el inicio de siempre)", () => {
@@ -184,7 +191,7 @@ describe("dónde sale el anuncio", () => {
 
   test("sitio = todas las públicas menos pago, panel, enlaces y el destino", () => {
     expect(announcementAllowedOn("/terapias", "sitio", "/eventos-gratuitos/x")).toBe(true);
-    for (const p of ["/admin", "/miembros/cursos", "/pagar/abc", "/pago/exito", "/enlaces", "/eventos-gratuitos/x"]) {
+    for (const p of ["/admin", "/miembros/cursos", "/pagar/abc", "/pago/exito", "/enlaces", "/llamada", "/llamada/abc", "/eventos-gratuitos/x"]) {
       expect(announcementAllowedOn(p, "sitio", "/eventos-gratuitos/x")).toBe(false);
     }
   });

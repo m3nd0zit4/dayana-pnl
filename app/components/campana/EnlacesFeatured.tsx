@@ -1,8 +1,8 @@
-import { MessageCircle } from "lucide-react";
 import type { ResolvedCampaign } from "@/lib/site-campaign/rules";
 import CampaignCta from "./CampaignCta";
 import CampaignWhen from "./CampaignWhen";
 import Countdown from "./Countdown";
+import WhatsAppButton from "./WhatsAppButton";
 
 type Props = {
   campaign: ResolvedCampaign;
@@ -14,10 +14,11 @@ type Props = {
  * todo lo demás. Siempre con una foto de Dayana.
  *
  * En Navidad, si hay un evento gratuito abierto, la tarjeta es el evento
- * («Reservar mi lugar gratis» + cuenta regresiva) y debajo un segundo botón
- * que abre WhatsApp directo (dueña, 4-dic: «así la persona puede contactarse
- * al WhatsApp si desea… dos en la tarjeta principal»). Si no, la misma acción
- * que el inicio.
+ * («Reservar mi lugar gratis» + cuenta regresiva). Si no, la misma acción que
+ * el inicio: «Agendar mi sesión gratis» lleva a la agenda (`/llamada`).
+ * Debajo, siempre, el botón verde que abre WhatsApp directo (dueña, 4-dic:
+ * «así la persona puede contactarse al WhatsApp si desea… dos en la tarjeta
+ * principal»; «verde, con el logo de WhatsApp»).
  */
 const EnlacesFeatured = ({ campaign, userCountry }: Props) => {
   const ev = campaign.design === "navidad" ? campaign.openEvent : null;
@@ -32,10 +33,10 @@ const EnlacesFeatured = ({ campaign, userCountry }: Props) => {
         content: { ...campaign.content, headline: ev.headline, ctaLabel: "Reservar mi lugar gratis" },
       }
     : campaign;
-  return <Card campaign={shown} userCountry={userCountry} whatsappHref={ev ? campaign.callHref : null} />;
+  return <Card campaign={shown} userCountry={userCountry} whatsappHref={campaign.callHref} />;
 };
 
-const Card = ({ campaign, userCountry, whatsappHref }: Props & { whatsappHref: string | null }) => {
+const Card = ({ campaign, userCountry, whatsappHref }: Props & { whatsappHref: string }) => {
   const { content } = campaign;
   return (
     <section
@@ -75,12 +76,7 @@ const Card = ({ campaign, userCountry, whatsappHref }: Props & { whatsappHref: s
         >
           {content.ctaLabel}
         </CampaignCta>
-        {whatsappHref && (
-          <CampaignCta href={whatsappHref} external track="enlaces-campana" variant="ghost" block className="mt-3">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            Escribir a Dayana por WhatsApp
-          </CampaignCta>
-        )}
+        <WhatsAppButton href={whatsappHref} track="enlaces-campana" block className="mt-3" />
         <CampaignWhen
           campaign={campaign}
           userCountry={userCountry}

@@ -94,6 +94,8 @@ define in `globals.css` (block «Páginas de campaña»). New tokens, and why:
 | `--color-garnet` | `#6b1c28` | Navidad: closing band, featured card, numerals on ivory |
 | `--color-gold` | `#d6b26a` | Navidad: CTA fill (pine-deep text, 7.7:1), eyebrow, glow |
 | `--color-ivory` | `#f8f2e6` | Navidad: page background and text on pine/garnet |
+| `--color-whatsapp` | `#25d366` | The green «Escríbeme por WhatsApp» button under «Agendar mi sesión gratis» (home hero, `/enlaces`). WhatsApp's own green so it reads as WhatsApp; text in `--color-pine-deep` (7.8:1 — white is only 2.0:1) |
+| `--color-whatsapp-deep` | `#1da851` | Its hover (pine-deep text 5.0:1) |
 
 The normal design reuses linen / ink / blush / terracotta. Motion (entrances,
 the CTA shine and glow, the twinkling garland, the few snow specks) lives inside

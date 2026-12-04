@@ -27,7 +27,8 @@ type CatalogEntry = {
 export const TOOL_CATALOG = {
   // ── general reads ────────────────────────────────────────────────────────
   search_contacts: { access: "read", label: "Buscar contactos" },
-  get_contact: { access: "read", label: "Ver contacto" },
+  get_contact: { access: "read", label: "Ver contacto" },
+
   crm_stats: { access: "read", label: "Estadísticas" },
   dashboard_stats: { access: "read", label: "Resumen del panel" },
   pending_tasks: { access: "read", label: "Pendientes" },
@@ -97,6 +98,8 @@ export const TOOL_CATALOG = {
   site_campaign_update: { access: "execute", label: "Editar páginas de campaña" },
   free_event_premium_get: { access: "read", label: "Ver cupo premium del evento" },
   free_event_premium_set: { access: "execute", label: "Editar cupo premium del evento" },
+  free_event_confirmation_get: { access: "read", label: "Ver video de confirmación del evento" },
+  free_event_confirmation_set: { access: "execute", label: "Editar video de confirmación del evento" },
   site_design_files: { access: "read", label: "Ver código de diseño de campaña" },
   site_design_propose: { access: "execute", label: "Proponer diseño de campaña (rama)" },
   site_design_preview_status: { access: "read", label: "Estado de la vista previa de diseño" },

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import type { CampaignDesign, ResolvedCampaign } from "@/lib/site-campaign/rules";
-import { announcementAllowedOn } from "@/lib/site-campaign/announcement-path";
+import { announcementAllowedOn, BOOK_PATH } from "@/lib/site-campaign/announcement-path";
 import CampaignCta from "./CampaignCta";
 
 type Announcement = NonNullable<ResolvedCampaign["announcement"]>;
@@ -206,7 +206,7 @@ const CampaignAnnouncement = () => {
           <CampaignCta
             href={ann.href}
             external={ann.external}
-            track={ann.external ? TRACK_SOURCE : null}
+            track={ann.external || ann.href === BOOK_PATH ? TRACK_SOURCE : null}
             size="md"
             block
             className="mt-6"

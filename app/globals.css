@@ -23,6 +23,11 @@
   --color-garnet: #6b1c28;
   --color-gold: #d6b26a;
   --color-ivory: #f8f2e6;
+  /* El botón verde «Escríbeme por WhatsApp» (inicio y /enlaces), con el verde
+     de la marca WhatsApp para que se reconozca. Texto en pine-deep: blanco
+     sobre este verde no llega a 4.5:1 (2.0:1); pine-deep sí (7.8:1). */
+  --color-whatsapp: #25d366;
+  --color-whatsapp-deep: #1da851;
 
   --font-grotesk: "Space Grotesk", sans-serif;
   --font-mono: "DM Mono", monospace;

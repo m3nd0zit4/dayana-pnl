@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOK_PATH } from "./announcement-path";
 
 /**
  * Páginas de campaña: el inicio (`/`) y la página de enlaces (`/enlaces`)
@@ -11,6 +12,8 @@ import { z } from "zod";
  *
  * Normas que el esquema hace cumplir (no son consejos):
  * - Una sola acción por diseño: la llamada gratis 1:1 o el evento gratuito.
+ *   La llamada se agenda en la página `/llamada` (la agenda de Dayana);
+ *   WhatsApp queda como alternativa, en su propio botón verde.
  * - La cuenta regresiva sólo existe para un evento REAL publicado con hora:
  *   nunca hay una fecha inventada por el texto.
  * - Las imágenes son rutas del propio sitio (`/campanas/…`), nunca una URL
@@ -33,6 +36,10 @@ export type CampaignAction = (typeof ACTIONS)[number];
 
 export const MODES = ["auto", "normal", "navidad", "apagado"] as const;
 export type CampaignMode = (typeof MODES)[number];
+
+// Donde se agenda la sesión gratis (`/llamada`). Vive en `announcement-path`
+// (sin zod) porque también la usa el botón en el navegador.
+export { BOOK_PATH };
 
 const PRICE = /(\$|usd|cop|€|\bpesos?\b|\bd[oó]lares?\b|\bprecio\b|\bvalor\b|\bcuesta\b|\b\d{2,3}[.,]\d{3}\b)/i;
 
@@ -142,7 +149,10 @@ export type CampaignStyle = z.infer<typeof styleSchema>;
 
 export const callSchema = z.object({
   minutes: z.number().int().min(10).max(60),
-  /** Mensaje con el que se abre WhatsApp: la asistente agenda desde ahí. */
+  /**
+   * Mensaje con el que se abre WhatsApp desde el botón verde «Escríbeme por
+   * WhatsApp» (la alternativa a agendar en la página; la asistente responde ahí).
+   */
   whatsappMessage: z.string().trim().min(10).max(200),
 });
 
@@ -433,7 +443,7 @@ export type ResolvedCampaign = {
   openEvent: CampaignEvent | null;
   /** Cuenta regresiva del evento abierto (real, con hora, futura). */
   openEventCountdownTo: string | null;
-  /** WhatsApp directo con el mensaje de la llamada. */
+  /** WhatsApp directo con el mensaje de la llamada: el botón verde, la alternativa a agendar en la página. */
   callHref: string;
 };
 
@@ -465,8 +475,9 @@ export const resolveCampaign = (
 
   const wantsEvent = content.action === "evento";
   const useEvent = wantsEvent && event !== null;
-  const href = useEvent ? event.publicPath : callHref;
-  const external = !useEvent;
+  // La llamada se agenda en la página (`/llamada`); WhatsApp es el botón verde aparte.
+  const href = useEvent ? event.publicPath : BOOK_PATH;
+  const external = false;
 
   const start = useEvent && event.startsAtIso && event.startsAtHasTime ? new Date(event.startsAtIso) : null;
   const countdownTo = start && start.getTime() > now.getTime() ? start.toISOString() : null;
@@ -546,7 +557,7 @@ export { announcementAllowedOn } from "./announcement-path";
  * devuelve tal cual: son el contrato, no sugerencias.
  */
 export const CAMPAIGN_AGENT_RULES = [
-  "Una sola acción por diseño: `llamada` (sesión gratis 1:1 de 15 minutos, la agenda la asistente por WhatsApp) o `evento` (el evento gratuito abierto). No agregues otros botones.",
+  "Una sola acción por diseño: `llamada` (sesión gratis 1:1; el botón lleva a la página /llamada, donde la persona deja sus datos, responde las preguntas y agenda en la agenda real de Dayana) o `evento` (el evento gratuito abierto). Debajo del botón de la llamada sale siempre el botón verde «Escríbeme por WhatsApp» (la alternativa, con `call.whatsappMessage`); no agregues otros botones.",
   "La cuenta regresiva sale sola cuando la acción es `evento` y el evento está publicado con fecha y hora. Nunca escribas una fecha o una urgencia falsa en el texto.",
   "Para un evento nuevo: créalo con `create_free_event`, complétalo con `update_free_webinar` y publícalo (isActive true); en Navidad aparece solo en /enlaces (tarjeta destacada + botón de WhatsApp) y en el anuncio al bajar; el botón del inicio sigue siendo agendar la sesión gratis (decisión de la dueña). Sólo si la dueña lo pide, `action: \"evento\"` pone el evento también en el inicio.",
   "Sin precios ni enlaces dentro del texto. Sin palabras de PNL: Dayana es coach.",

@@ -7,8 +7,9 @@ export const dynamic = "force-dynamic";
 
 /** `floating` (boton flotante), `plan:<id>` (botones de un paquete) o el botón
  * de la campaña (`inicio-campana`, `enlaces-campana`, `anuncio-campana`) y la
- * página de «gracias» de un evento gratuito (`evento-gracias`). */
-const KNOWN_SOURCE = /^(floating|plan:[a-z0-9-]{1,40}|(inicio|enlaces|anuncio)-campana|evento-gracias)$/;
+ * página de «gracias» de un evento gratuito (`evento-gracias`) y la agenda de
+ * la llamada gratis (`llamada`: sin horas o sin poder agendar). */
+const KNOWN_SOURCE = /^(floating|plan:[a-z0-9-]{1,40}|(inicio|enlaces|anuncio)-campana|evento-gracias|llamada)$/;
 
 /**
  * Clic en un botón de WhatsApp de la web. Sólo se registra si quien pulsa es

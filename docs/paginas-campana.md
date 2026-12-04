@@ -91,6 +91,8 @@ el servidor (`lib/site-campaign/temporada.ts`); colores en `--chrome-*`
 | `site_campaign_update` | execute | Cambio parcial validado (`{ patch }`). Auditado. |
 | `create_free_event` | execute | Crea un evento gratuito NUEVO (masterclass / taller en vivo gratis), opcionalmente publicado. |
 | `update_free_webinar` | execute | Ahora acepta `eventId` para editar el que se acaba de crear. |
+| `free_event_premium_get` / `_set` | read / execute | Cupo premium OPCIONAL del evento (`free_event.premium.<id>`): título, por qué, extras, precio tal cual, pago sólo `/pagar/…`. `enabled: false` lo esconde, `remove: true` lo borra. Auditado. |
+| `free_event_confirmation_get` / `_set` | read / execute | Video OPCIONAL de la confirmación (`free_event.confirmation.<id>`): sólo YouTube (`watch?v=`, `youtu.be/`, `shorts/`; se guarda el id), título ≤ 70 sin enlaces ni precios. `remove: true` lo borra (vuelve la foto). Auditado. |
 
 «Crear una masterclass hablando», p. ej.: `create_free_event` (título, fecha,
 hora, lo que aprenderán, `publish: true`) → `site_campaign_update`
@@ -104,6 +106,40 @@ publicado un evento de demo; `--borrar-evento` lo borra).
 
 Prueba: `bun --env-file=../dayana-pnl/.env scripts/site-campaign-e2e.ts`
 (sólo `neondb_dev`) y `bun test lib/site-campaign`.
+
+## Después de pagar o inscribirse: gratis vs pago (dueña, 4-dic)
+
+Dos flujos distintos, con la misma estética de temporada (`?vista=navidad|normal`):
+
+**Evento GRATUITO → `/eventos-gratuitos/<slug>/gracias`** (`FreeEventThanks`),
+con la lógica del `/confirmacion/` de pasosalexito.com pero más directo:
+
+1. Primera pantalla: «¡Listo, {nombre}! Tu lugar está reservado» (nombre de
+   `sessionStorage`, nunca en la URL), el mensaje de Dayana y UN solo paso:
+   «Confirmar por WhatsApp». El mensaje es el video del evento si lo tiene
+   (`free_event_confirmation_set`; se reproduce aquí mismo con youtube-nocookie al
+   tocarlo, el póster es la foto del sitio) o, sin video, la foto de Dayana del
+   diseño en el mismo marco. Fecha/hora en la hora de quien mira y la cuenta
+   regresiva («En vivo ahora» durante el evento). **Sin precios.**
+2. «Tus próximos pasos»: WhatsApp, calendario (Google + .ics, aviso 30 min) y qué
+   preparar (con una frase de Dayana).
+3. Sólo si el evento tiene cupo premium encendido: la propuesta de valor (qué
+   suma y por qué) y el precio **sólo dentro de la tarjeta de la oferta**, junto a
+   su botón (`/pagar/…`). Sin premium, la sección no existe.
+4. Cierre: cuenta regresiva, WhatsApp y calendario otra vez.
+
+El enlace de la reunión nunca viaja al navegador (`toFreeEventView`).
+
+**TALLER pagado → `/pago/exito`** (la misma página de terapias y cursos; sólo
+cambia la presentación cuando el producto pagado es `WORKSHOP`): «Gracias por
+inscribirte al taller «…»», «Dayana revisa tu pago y te confirma por WhatsApp»
+(nunca «aprobado»: lo confirma Dayana), cuándo es (`LocalScheduleChips`), guardarlo
+en el calendario (sólo si aún no empieza y tiene hora) y qué preparar, más el
+portal de miembros de siempre. **Sin ofertas.** La edición sale de la matrícula
+(`workshopEditionId`) o, si el webhook aún no la ligó, de la ÚNICA edición de ese
+producto (como `linkEnrollmentToWorkshopEdition`, sin escribir). Formulario de
+contacto, conciliación, redirecciones y datos: intactos. Terapias y cursos: igual
+que antes.
 
 ## Rediseños por código: ramas `diseno/*`
 

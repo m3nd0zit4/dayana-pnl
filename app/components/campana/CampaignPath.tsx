@@ -45,12 +45,12 @@ const stepsFor = (action: Props["action"], minutes: number): Step[] =>
       ]
     : [
         {
-          title: "Escribes por WhatsApp",
-          body: "Tocas el botón, se abre WhatsApp con el mensaje listo y la asistente de Dayana te da horarios.",
+          title: "Eliges tu hora",
+          body: "Tocas el botón, dejas tu nombre y tu WhatsApp, respondes unas preguntas y eliges el día y la hora en la agenda de Dayana.",
         },
         {
           title: `${minutes} minutos con Dayana`,
-          body: "Dayana te llama por WhatsApp y hace tu evaluación: dónde está la raíz de lo que sientes.",
+          body: "Dayana te llama por WhatsApp para hacer tu evaluación y ofrecerte el mejor servicio.",
         },
         {
           title: "Sales con tu siguiente paso claro",

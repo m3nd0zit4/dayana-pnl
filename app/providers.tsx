@@ -76,6 +76,12 @@ const ProvidersInner = ({ children }: { children: ReactNode }) => {
   // más rápida de perderla antes de que deje el correo.
   const isMaterial = pathname.startsWith("/material");
 
+  // La agenda de la sesión gratis (`/llamada`) y la página de cada persona
+  // (`/llamada/<token>`): un paso de una sola acción, como el cuestionario. Sin
+  // menú (cada enlace de la cabecera es una salida), sin la transición de
+  // entrada ni el anuncio al bajar encima del formulario.
+  const isLlamada = pathname === "/llamada" || pathname.startsWith("/llamada/");
+
   // Dark mode is scoped to the CRM + member portal. It used to be scoped by
   // mounting ThemeProvider only on those routes — but next-themes renders an
   // inline <script> to set the class before paint, and a client-side
@@ -116,7 +122,7 @@ const ProvidersInner = ({ children }: { children: ReactNode }) => {
           */}
           <Toaster position="bottom-center" />
         </TooltipProvider>
-      ) : isEnlaces || isCuestionario ? (
+      ) : isEnlaces || isCuestionario || isLlamada ? (
         <>
           {children}
           <Toaster />

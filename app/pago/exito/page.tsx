@@ -29,6 +29,8 @@ import { purchaseEventId } from "@/lib/meta/capi";
 import PaymentSeasonFrame from "../../components/pagar/PaymentSeasonFrame";
 import { pickVista } from "../../components/webinar/event-view";
 import { getCampaignLook } from "@/lib/site-campaign/store";
+import WorkshopPaidDetails, { type WorkshopPaidView } from "../../components/pago/WorkshopPaidDetails";
+import { getServerUserCountry } from "@/lib/geo/user-country";
 
 export const dynamic = "force-dynamic";
 
@@ -155,6 +157,9 @@ const resolveReturn = (params: SearchParams): Resolved => {
 
   return { status: "unknown" };
 };
+
+/** ¿El taller aún no empieza? (para ofrecer «Agregar al calendario»). */
+const startsInFuture = (startsAt: Date) => startsAt.getTime() > Date.now();
 
 type PageProps = {
   searchParams: Promise<SearchParams>;
@@ -294,6 +299,22 @@ const Page = async ({ searchParams }: PageProps) => {
   let payerCountry: string | null = null;
   let coursePortal: "invite" | "account" | null = null;
   let portalKind: "COURSE" | "WORKSHOP" | null = null;
+  // Sólo presentación: el taller que se pagó (para su confirmación propia).
+  let paidWorkshop: {
+    productId: string;
+    productTitle: string;
+    edition: {
+      id: string;
+      slug: string;
+      title: string;
+      startsAt: Date | null;
+      startsAtHasTime: boolean;
+      endsAt: Date | null;
+      endedAt: Date | null;
+      dateLabel: string | null;
+      scheduleLabel: string | null;
+    } | null;
+  } | null = null;
   if (isSuccess && enrollmentId) {
     try {
       const enrollment = await getEnrollmentById(enrollmentId);
@@ -321,6 +342,13 @@ const Page = async ({ searchParams }: PageProps) => {
             member?.account?.passwordHash || member?.account?.googleSub;
           coursePortal = hasAccess ? "account" : "invite";
           portalKind = enrollment.product.kind;
+        }
+        if (enrollment.product.kind === ProductKind.WORKSHOP) {
+          paidWorkshop = {
+            productId: enrollment.product.id,
+            productTitle: enrollment.product.title,
+            edition: enrollment.workshopEdition,
+          };
         }
 
         const paid = enrollment.payments.find((p) => p.status === "APPROVED");
@@ -355,7 +383,68 @@ const Page = async ({ searchParams }: PageProps) => {
       portalKind === "WORKSHOP" ? "Tu lugar está reservado" : "Ya eres miembra";
   }
 
-  const whatsappMessage = isSuccess
+  /**
+   * Taller pagado: su propia confirmación (sólo presentación). La matrícula
+   * puede no estar ligada aún a su edición (lo hace `recordPayment` /
+   * el webhook): entonces se busca la ÚNICA edición de ese producto, igual
+   * que `linkEnrollmentToWorkshopEdition`, sin escribir nada. Nunca se dice
+   * que el pago está aprobado: Dayana lo revisa y confirma por WhatsApp.
+   */
+  let workshopView: WorkshopPaidView | null = null;
+  if (isSuccess && paidWorkshop) {
+    let edition = paidWorkshop.edition;
+    if (!edition) {
+      const editions = await prisma.workshopEdition
+        .findMany({
+          where: { productId: paidWorkshop.productId },
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            startsAt: true,
+            startsAtHasTime: true,
+            endsAt: true,
+            endedAt: true,
+            dateLabel: true,
+            scheduleLabel: true,
+          },
+          take: 2,
+        })
+        .catch(() => []);
+      edition = editions.length === 1 ? editions[0] : null;
+    }
+    const startsAtIso = edition?.startsAt ? edition.startsAt.toISOString() : null;
+    const upcoming = Boolean(edition?.startsAt && !edition.endedAt && startsInFuture(edition.startsAt));
+    workshopView = {
+      title: edition?.title ?? paidWorkshop.productTitle,
+      startsAtIso,
+      startsAtHasTime: edition?.startsAtHasTime ?? true,
+      dateLabel: edition?.dateLabel ?? null,
+      scheduleLabel: edition?.scheduleLabel ?? null,
+      calendar:
+        edition && upcoming && edition.startsAtHasTime
+          ? {
+              id: `taller-${edition.id}`,
+              headline: `Taller «${edition.title}»`,
+              eventLabel: "Taller en vivo",
+              locationLabel: "En línea",
+              publicPath: `/taller-virtual/${edition.slug}`,
+              startsAtIso,
+              startsAtHasTime: true,
+              startsAtDateKey: null,
+              endsAtIso: edition.endsAt ? edition.endsAt.toISOString() : null,
+            }
+          : null,
+    };
+    eyebrow = "Gracias por inscribirte";
+    heading = `Gracias por inscribirte al taller «${workshopView.title}»`;
+  }
+
+  const whatsappMessage = workshopView
+    ? `Hola Dayana, acabo de pagar el taller «${workshopView.title}»${
+        amountLabel ? ` por ${amountLabel} ${paymentCurrency ?? "USD"}` : ""
+      }.`
+    : isSuccess
     ? `Hola Dayana, acabo de completar mi pago${
         amountLabel ? ` por ${amountLabel} ${paymentCurrency ?? "USD"}` : ""
       }${
@@ -376,6 +465,7 @@ const Page = async ({ searchParams }: PageProps) => {
 
   // El «look» de temporada (Navidad o normal), el mismo del taller. Nunca lanza.
   const look = await getCampaignLook({ forceDesign: pickVista(params.vista) });
+  const userCountry = workshopView ? await getServerUserCountry() : null;
 
   return (
     <PaymentSeasonFrame
@@ -383,6 +473,11 @@ const Page = async ({ searchParams }: PageProps) => {
       withNav
       eyebrow={eyebrow}
       title={heading}
+      intro={
+        workshopView
+          ? "Dayana revisa tu pago y te confirma por WhatsApp. Aquí tienes lo que necesitas para el taller."
+          : undefined
+      }
       below={
         <p className="font-[font1] text-[11px] tracking-wide text-[var(--cmp-muted)]">
           o escríbenos al {WHATSAPP_NUMBER}
@@ -446,6 +541,10 @@ const Page = async ({ searchParams }: PageProps) => {
         </div>
       )}
 
+      {workshopView && (
+        <WorkshopPaidDetails workshop={workshopView} userCountry={userCountry} />
+      )}
+
       {isProcessing && (
         <p className="mb-8 font-[font1] text-base leading-relaxed opacity-80 lg:text-lg">
           Tu medio de pago puede tardar unos minutos en confirmarse. Te
@@ -470,8 +569,9 @@ const Page = async ({ searchParams }: PageProps) => {
 
       {isSuccess && postPaymentMode === "none" && (
         <p className="mb-6 font-[font1] text-base leading-relaxed opacity-85 lg:text-lg">
-          Tu pago quedó vinculado a tu contacto. Agenda tu primera sesión por
-          WhatsApp cuando quieras.
+          {workshopView
+            ? "Tu pago quedó vinculado a tu contacto. Si tienes una pregunta del taller, escríbenos por WhatsApp."
+            : "Tu pago quedó vinculado a tu contacto. Agenda tu primera sesión por WhatsApp cuando quieras."}
         </p>
       )}
 

@@ -13,8 +13,9 @@ type Props = {
 /**
  * Preguntas frecuentes del inicio (sección `preguntas`). Reemplazó a «Quién es
  * Dayana» el 4-dic: Dayana prepara su propia presentación. Las respuestas
- * describen cómo funciona de verdad la sesión gratis (la llama por WhatsApp,
- * hace su evaluación y le da las opciones) o el evento gratuito (en vivo, no
+ * describen cómo funciona de verdad la sesión gratis (se agenda en la página
+ * con la agenda de Dayana, ella la llama por WhatsApp, hace su evaluación y le
+ * da las opciones) o el evento gratuito (en vivo, no
  * queda grabado); por eso van en el código y no son texto de campaña.
  */
 const faqFor = (action: Props["action"], minutes: number) =>
@@ -28,18 +29,18 @@ const faqFor = (action: Props["action"], minutes: number) =>
         { q: "¿Queda grabado?", a: "No. Es en vivo, así que reserva el horario para estar presente." },
         {
           q: "¿Y si quiero un proceso personal con Dayana?",
-          a: "Escríbenos por WhatsApp y agendamos una sesión gratis de 15 minutos con ella.",
+          a: `Agenda una sesión gratis de ${minutes} minutos con ella en la página de la llamada, o escríbenos por WhatsApp.`,
         },
       ]
     : [
         { q: "¿La sesión tiene costo?", a: "No. Es gratis y sin compromiso." },
         {
           q: "¿Cómo es la sesión?",
-          a: `Dayana te llama por WhatsApp a la hora que elijas. Son ${minutes} minutos para hacer tu evaluación y ver qué necesitas.`,
+          a: `Dayana te llama por WhatsApp a la hora que elijas. Son ${minutes} minutos para hacer tu evaluación y ofrecerte el mejor servicio.`,
         },
         {
           q: "¿Cómo agendo?",
-          a: "Toca el botón y escríbenos por WhatsApp. Te mostramos los horarios libres y eliges el que te sirva.",
+          a: "Toca el botón, deja tu nombre y tu WhatsApp, responde unas preguntas y elige el día y la hora en la agenda de Dayana. Si prefieres, escríbenos por WhatsApp.",
         },
         {
           q: "¿Qué pasa después de la llamada?",
