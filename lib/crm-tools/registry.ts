@@ -4,6 +4,9 @@ import bookingSetDayHours from "@/lib/crm-tools/tools/booking_set_day_hours";
 import convertEventTimezone from "@/lib/crm-tools/tools/convert_event_timezone";
 import createCalendarEvent from "@/lib/crm-tools/tools/create_calendar_event";
 import createContact from "@/lib/crm-tools/tools/create_contact";
+import createFreeEvent from "@/lib/crm-tools/tools/create_free_event";
+import siteCampaignGet from "@/lib/crm-tools/tools/site_campaign_get";
+import siteCampaignUpdate from "@/lib/crm-tools/tools/site_campaign_update";
 import createPromoCode from "@/lib/crm-tools/tools/create_promo_code";
 import createStaffUser from "@/lib/crm-tools/tools/create_staff_user";
 import createTherapyEnrollment from "@/lib/crm-tools/tools/create_therapy_enrollment";
@@ -124,6 +127,9 @@ export const TOOL_DEFINITIONS = {
   send_whatsapp_to_contact: sendWhatsappToContact,
   update_calendar_event: updateCalendarEvent,
   update_free_webinar: updateFreeWebinar,
+  create_free_event: createFreeEvent,
+  site_campaign_get: siteCampaignGet,
+  site_campaign_update: siteCampaignUpdate,
   update_product_price: updateProductPrice,
   update_promo_code: updatePromoCode,
   update_usd_to_cop_rate: updateUsdToCopRate,

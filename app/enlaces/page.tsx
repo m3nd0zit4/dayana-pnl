@@ -3,6 +3,7 @@ import { BRAND } from "@/lib/contact";
 import LinktreePage from "@/app/components/enlaces/LinktreePage";
 import { getOpenFreeEvent } from "@/lib/crm/free-webinar";
 import { getServerUserCountry } from "@/lib/geo/user-country";
+import { getResolvedCampaign } from "@/lib/site-campaign/store";
 
 const title = `Enlaces — ${BRAND.name}`;
 const description =
@@ -17,7 +18,17 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const Page = async () => {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+const Page = async ({ searchParams }: Props) => {
+  // `?vista=navidad|normal`: vista previa de un diseño de campaña.
+  const { vista } = await searchParams;
+  const forceDesign = vista === "navidad" || vista === "normal" ? vista : undefined;
+  // null = campaña apagada o la base no respondió: la página de siempre.
+  const campaignPromise = getResolvedCampaign({ forceDesign });
+
   let webinarActive = false;
   let webinarCtaTitle = "Evento gratuito";
   let webinarCtaSubtitle = "Regístrate gratis";
@@ -48,8 +59,11 @@ const Page = async () => {
     /* DB down — hide webinar CTA */
   }
 
+  const campaign = await campaignPromise;
+
   return (
     <LinktreePage
+      campaign={campaign}
       webinarActive={webinarActive}
       webinarCtaTitle={webinarCtaTitle}
       webinarCtaSubtitle={webinarCtaSubtitle}

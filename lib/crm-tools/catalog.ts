@@ -90,6 +90,11 @@ export const TOOL_CATALOG = {
   list_free_event_registrations: { access: "read", label: "Inscritas al evento gratuito" },
   update_free_webinar: { access: "execute", label: "Editar evento gratuito" },
   deactivate_free_webinar: { access: "execute", label: "Cerrar evento gratuito" },
+  create_free_event: { access: "execute", label: "Crear evento gratuito" },
+
+  // ── páginas de campaña (inicio y enlaces) ───────────────────────────────
+  site_campaign_get: { access: "read", label: "Ver páginas de campaña" },
+  site_campaign_update: { access: "execute", label: "Editar páginas de campaña" },
 
   // ── contactos ───────────────────────────────────────────────────────────
   create_contact: { access: "edit", label: "Crear contacto" },

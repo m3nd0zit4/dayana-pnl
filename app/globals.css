@@ -12,6 +12,14 @@
   --color-sand: #d4b896;
   --color-terracotta: #c0654a;
   --color-hero-paper: #f0ece4;
+  /* Campañas (inicio y /enlaces). `terracotta-deep` existe porque texto blanco
+     sobre `terracotta` no llega a 4.5:1; el resto es la paleta de Navidad. */
+  --color-terracotta-deep: #a8543c;
+  --color-pine: #173a2f;
+  --color-pine-deep: #0f2a22;
+  --color-garnet: #6b1c28;
+  --color-gold: #d6b26a;
+  --color-ivory: #f8f2e6;
 
   --font-grotesk: "Space Grotesk", sans-serif;
   --font-mono: "DM Mono", monospace;
@@ -855,5 +863,250 @@ body {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+}
+
+/* ── Páginas de campaña: inicio (`/`), /enlaces y el anuncio al bajar ──────
+   Cada diseño trae su paleta como variables `--cmp-*`; los componentes sólo
+   leen esas variables, nunca un color suelto. Todo el movimiento vive dentro
+   de `prefers-reduced-motion: no-preference`. */
+.cmp--normal {
+  --cmp-bg: var(--color-linen);
+  --cmp-fg: var(--color-ink);
+  --cmp-muted: color-mix(in oklab, var(--color-ink) 74%, var(--color-linen));
+  --cmp-accent: var(--color-terracotta-deep);
+  --cmp-line: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  --cmp-surface: var(--color-hero-paper);
+  --cmp-hero-bg: var(--color-linen);
+  --cmp-hero-fg: var(--color-ink);
+  --cmp-hero-muted: color-mix(in oklab, var(--color-ink) 78%, var(--color-linen));
+  --cmp-pill-bg: var(--color-blush);
+  --cmp-pill-fg: var(--color-ink);
+  --cmp-pill-line: transparent;
+  --cmp-cta-bg: var(--color-terracotta-deep);
+  --cmp-cta-fg: var(--color-paper);
+  --cmp-cta-glow: color-mix(in oklab, var(--color-terracotta) 40%, transparent);
+  --cmp-band-bg: var(--color-ink);
+  --cmp-band-fg: var(--color-linen);
+  --cmp-band-muted: color-mix(in oklab, var(--color-linen) 76%, var(--color-ink));
+  --cmp-card-bg: var(--color-linen);
+  --cmp-card-fg: var(--color-ink);
+  --cmp-card-muted: color-mix(in oklab, var(--color-ink) 76%, var(--color-linen));
+}
+
+.cmp--navidad {
+  --cmp-bg: var(--color-ivory);
+  --cmp-fg: var(--color-pine-deep);
+  --cmp-muted: color-mix(in oklab, var(--color-pine-deep) 80%, var(--color-ivory));
+  --cmp-accent: var(--color-garnet);
+  --cmp-line: color-mix(in oklab, var(--color-pine-deep) 16%, transparent);
+  --cmp-surface: var(--color-paper);
+  --cmp-hero-bg: var(--color-pine-deep);
+  --cmp-hero-fg: var(--color-ivory);
+  --cmp-hero-muted: color-mix(in oklab, var(--color-ivory) 82%, var(--color-pine-deep));
+  --cmp-pill-bg: color-mix(in oklab, var(--color-gold) 16%, transparent);
+  --cmp-pill-fg: var(--color-gold);
+  --cmp-pill-line: color-mix(in oklab, var(--color-gold) 55%, transparent);
+  --cmp-cta-bg: var(--color-gold);
+  --cmp-cta-fg: var(--color-pine-deep);
+  --cmp-cta-glow: color-mix(in oklab, var(--color-gold) 55%, transparent);
+  --cmp-band-bg: var(--color-garnet);
+  --cmp-band-fg: var(--color-ivory);
+  --cmp-band-muted: color-mix(in oklab, var(--color-ivory) 82%, var(--color-garnet));
+  --cmp-card-bg: var(--color-garnet);
+  --cmp-card-fg: var(--color-ivory);
+  --cmp-card-muted: color-mix(in oklab, var(--color-ivory) 84%, var(--color-garnet));
+}
+
+/* El botón de la única acción. */
+.cmp-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 0.95rem 1.75rem;
+  background: var(--cmp-cta-bg);
+  color: var(--cmp-cta-fg);
+  font-family: font2, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 14px 34px -16px var(--cmp-cta-glow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.cmp-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 40px -14px var(--cmp-cta-glow);
+}
+.cmp-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+.cmp-btn:focus-visible {
+  outline: 3px solid var(--cmp-cta-bg);
+  outline-offset: 3px;
+}
+.cmp-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    color-mix(in oklab, var(--color-paper) 42%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+}
+.cmp-btn--lg {
+  min-height: 3.5rem;
+  padding: 1.05rem 2rem;
+  font-size: 1.125rem;
+}
+.cmp-btn--block {
+  width: 100%;
+}
+
+/* Guirnalda de luces (Navidad): cable + bombillas, decorativa. */
+.cmp-garland {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 2;
+  height: 30px;
+}
+.cmp-garland svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cmp-bulb {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.75rem;
+  margin-left: -0.25rem;
+  border-radius: 45% 45% 50% 50%;
+  background: var(--bulb);
+  box-shadow: 0 0 10px 2px color-mix(in oklab, var(--bulb) 70%, transparent);
+}
+.cmp-bulb::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: var(--color-pine);
+}
+
+/* Copos muy discretos (Navidad). */
+.cmp-snow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  display: none;
+}
+.cmp-flake {
+  position: absolute;
+  top: -1rem;
+  border-radius: 999px;
+  background: var(--color-ivory);
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cmp-btn::after {
+    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cmp-btn:hover::after,
+  .cmp-btn:focus-visible::after {
+    transform: translateX(120%);
+  }
+  .cmp--navidad .cmp-btn {
+    animation: cmp-glow 3.4s ease-in-out infinite;
+  }
+  .cmp-bulb {
+    animation: cmp-twinkle var(--tw, 2.8s) ease-in-out infinite;
+    animation-delay: var(--tw-delay, 0s);
+  }
+  .cmp-snow {
+    display: block;
+  }
+  .cmp-flake {
+    animation: cmp-fall var(--fall, 16s) linear infinite;
+    animation-delay: var(--fall-delay, 0s);
+  }
+  .cmp-enter {
+    animation: cmp-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  @supports (animation-timeline: view()) {
+    .cmp-reveal {
+      animation: cmp-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+  .cmp-sheet {
+    animation: cmp-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .cmp-backdrop {
+    animation: cmp-fade 0.4s ease both;
+  }
+}
+
+@keyframes cmp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cmp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cmp-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes cmp-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 12px), 110vh, 0);
+  }
+}
+@keyframes cmp-glow {
+  0%,
+  100% {
+    box-shadow: 0 14px 34px -16px var(--cmp-cta-glow);
+  }
+  50% {
+    box-shadow: 0 0 30px 2px var(--cmp-cta-glow);
   }
 }

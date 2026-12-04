@@ -80,6 +80,25 @@ for hand-built marketing sections and email templates (`lib/notifications/templa
 reuses this exact palette as `BRAND_EMAIL`, so the email system already stays in sync
 with the site — keep it that way).
 
+### Campaign pages (`/` in campaign mode, `/enlaces`, the scroll announcement)
+
+`lib/site-campaign` picks a design (`normal` or `navidad`); the components never
+take a colour, only the `--cmp-*` variables that `.cmp--normal` / `.cmp--navidad`
+define in `globals.css` (block «Páginas de campaña»). New tokens, and why:
+
+| Token | Value | Use |
+|---|---|---|
+| `--color-terracotta-deep` | `#a8543c` | CTA fill in the normal design — white on `--color-terracotta` is 4.0:1, on this 5.3:1 |
+| `--color-pine-deep` | `#0f2a22` | Navidad hero, popup and `/enlaces` background |
+| `--color-pine` | `#173a2f` | Navidad: garland bulb caps, secondary green |
+| `--color-garnet` | `#6b1c28` | Navidad: closing band, featured card, numerals on ivory |
+| `--color-gold` | `#d6b26a` | Navidad: CTA fill (pine-deep text, 7.7:1), eyebrow, glow |
+| `--color-ivory` | `#f8f2e6` | Navidad: page background and text on pine/garnet |
+
+The normal design reuses linen / ink / blush / terracotta. Motion (entrances,
+the CTA shine and glow, the twinkling garland, the few snow specks) lives inside
+`prefers-reduced-motion: no-preference`; nothing animates without it.
+
 **Never** use a purple/violet/indigo gradient, a default `blue-500`/`gray-500`
 Tailwind color, or any hex not traceable to this table.
 

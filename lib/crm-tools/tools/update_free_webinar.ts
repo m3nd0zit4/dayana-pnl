@@ -23,6 +23,10 @@ export default defineTool({
   description:
     "Update the CURRENT free event's landing (/eventos-gratuitos) — the one get_free_webinar returns. Pass only fields you want to change. Schedule uses startsAtDate (YYYY-MM-DD) in the CRM operational timezone; startsAtTime (HH:mm) is optional until confirmed. Setting isActive true publishes it (requires headline, subheadline, date, and at least one learn item) and closes registrations of any other published event. To prepare a NEW event (another date) don't overwrite this one: tell Dayana to use «Nuevo evento» in /admin/eventos. If the current event already happened (COMPLETED) this tool refuses and changes nothing — the next event has to be created in /admin/eventos first. Registrations are tagged webinar-gratuito.",
   inputSchema: z.object({
+    eventId: z
+      .string()
+      .optional()
+      .describe("Edit this event (e.g. one just made with create_free_event) instead of the current one"),
     isActive: z
       .boolean()
       .optional()
@@ -85,6 +89,7 @@ export default defineTool({
       clearSchedule,
       clearVideo,
       isActive,
+      eventId,
       ...rest
     } = input;
 
@@ -98,7 +103,7 @@ export default defineTool({
     }
 
     // Se fija el evento una vez: el actual podría cambiar a mitad de camino.
-    const current = await ensureFreeWebinar();
+    const current = await ensureFreeWebinar(eventId);
     // Uno que ya pasó no se toca: cambiarle la fecha borraría los sellos de
     // sus inscritas. El siguiente se crea en el panel.
     if (isFreeEventEnded(current)) {

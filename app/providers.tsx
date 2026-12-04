@@ -13,6 +13,7 @@ import ScrollTriggerRefresher from "./components/common/ScrollTriggerRefresher";
 import SmoothScroll from "./components/common/SmoothScroll";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/ui/sonner";
+import CampaignAnnouncement from "./components/campana/CampaignAnnouncement";
 
 const MarketingChrome = ({ children }: { children: ReactNode }) => (
   <NavContext>
@@ -35,6 +36,9 @@ const MarketingChrome = ({ children }: { children: ReactNode }) => (
         de perder el aviso de que algo no se guardó.
       */}
       <Toaster />
+      {/* El anuncio de la campaña al bajar. Sólo aquí: /enlaces, el panel, el
+          portal y las páginas de pago no pasan por esta rama. */}
+      <CampaignAnnouncement />
     </CheckoutModalProvider>
   </NavContext>
 );

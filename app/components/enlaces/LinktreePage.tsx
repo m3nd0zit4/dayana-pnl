@@ -15,6 +15,9 @@ import {
   buildWhatsAppUrl,
 } from "@/lib/contact";
 import LocalInstantText from "@/app/components/datetime/LocalInstantText";
+import type { ResolvedCampaign } from "@/lib/site-campaign/rules";
+import EnlacesFeatured from "@/app/components/campana/EnlacesFeatured";
+import { Garland, Snow } from "@/app/components/campana/Festive";
 
 const TikTokIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-5 w-5">
@@ -224,6 +227,7 @@ const Cta = ({
   variant,
   delay,
   internal,
+  quiet = false,
 }: {
   href: string;
   icon: React.ReactNode;
@@ -233,9 +237,12 @@ const Cta = ({
   variant: CtaVariant;
   delay: number;
   internal?: boolean;
+  /** Con campaña: el botón destacado es la tarjeta; estos pasan a segundo plano. */
+  quiet?: boolean;
 }) => {
-  const variantClass =
-    variant === "diagnostico"
+  const variantClass = quiet
+    ? "border border-white/20 bg-white/[0.08] backdrop-blur-xl hover:border-white/35 hover:bg-white/[0.14]"
+    : variant === "diagnostico"
       ? "border border-white/25 bg-gradient-to-br from-terracotta/95 to-[#a8543c] shadow-[0_12px_32px_-12px_rgba(192,101,74,0.65),inset_0_1px_0_rgba(255,255,255,0.32)] hover:shadow-[0_16px_40px_-10px_rgba(192,101,74,0.8)]"
       : variant === "whatsapp"
       ? "border border-[#3fdc7a]/35 bg-gradient-to-br from-[#2fdb70]/95 to-[#0f9d58] shadow-[0_12px_32px_-12px_rgba(37,211,102,0.65),inset_0_1px_0_rgba(255,255,255,0.35)] hover:shadow-[0_16px_40px_-10px_rgba(37,211,102,0.75)]"
@@ -254,7 +261,9 @@ const Cta = ({
       />
       <span
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:scale-105 ${
-          variant === "community"
+          quiet
+            ? "bg-white/10 ring-1 ring-white/20"
+            : variant === "community"
             ? "bg-[#25D366]/25 ring-1 ring-[#3fdc7a]/40"
             : "bg-white/15 ring-1 ring-white/30"
         }`}
@@ -317,6 +326,8 @@ type Props = {
   webinarStartsAtIso?: string | null;
   webinarHasTime?: boolean;
   userCountry?: string | null;
+  /** Campaña activa (o vista previa). null = la página de siempre. */
+  campaign?: ResolvedCampaign | null;
 };
 
 const LinktreePage = ({
@@ -326,13 +337,25 @@ const LinktreePage = ({
   webinarStartsAtIso = null,
   webinarHasTime = true,
   userCountry = null,
+  campaign = null,
 }: Props) => {
+  const navidad = campaign?.design === "navidad";
+  // Con el evento como acción destacada, su botón de siempre sobraría.
+  const showWebinar = webinarActive && campaign?.action !== "evento";
+  const quiet = campaign !== null;
+  // Fondo de la página: el cálido de siempre o el pino de Navidad.
+  const base = navidad ? "var(--color-pine-deep)" : "#59493a";
   const whatsappHref = buildWhatsAppUrl(
     "Hola Dayana, te escribo desde tu página de enlaces."
   );
 
   return (
-    <main className="relative min-h-[100dvh] overflow-hidden bg-[#59493a] text-white">
+    <main
+      className={`relative min-h-[100dvh] overflow-hidden text-white ${
+        campaign ? `cmp cmp--${campaign.design}` : ""
+      } ${navidad ? "bg-pine-deep" : "bg-[#59493a]"}`}
+    >
+      {navidad && <Snow />}
       <div className="relative h-[34vh] max-h-[300px] w-full overflow-hidden">
         <picture>
           <source srcSet="/dayana-photos/opt/enlaces-bg-1181.avif" type="image/avif" />
@@ -349,10 +372,11 @@ const LinktreePage = ({
           className="pointer-events-none absolute inset-0"
           style={{
             background: [
-              "linear-gradient(to bottom, rgba(20,15,10,0.1), rgba(20,15,10,0.05) 55%, #59493a 96%)",
+              `linear-gradient(to bottom, rgba(20,15,10,0.1), rgba(20,15,10,0.05) 55%, ${base} 96%)`,
             ].join(","),
           }}
         />
+        {navidad && <Garland />}
       </div>
 
       <div className="relative mx-auto -mt-14 flex w-full max-w-sm flex-col items-center px-4 pb-[max(3rem,env(safe-area-inset-bottom))]">
@@ -369,7 +393,9 @@ const LinktreePage = ({
               alt={BRAND.name}
               width={104}
               height={104}
-              className="relative h-[104px] w-[104px] rounded-full object-cover ring-4 ring-[#59493a]"
+              className={`relative h-[104px] w-[104px] rounded-full object-cover ring-4 ${
+                navidad ? "ring-pine-deep" : "ring-[#59493a]"
+              }`}
             />
           </picture>
         </div>
@@ -380,6 +406,20 @@ const LinktreePage = ({
         >
           {BRAND.name}
         </h1>
+        {campaign && (
+          <p
+            className="lt-fade mt-1 font-[font1] text-sm text-white/75"
+            style={{ animationDelay: "80ms" }}
+          >
+            Coach
+          </p>
+        )}
+
+        {campaign && (
+          <div className="mt-7 w-full">
+            <EnlacesFeatured campaign={campaign} userCountry={userCountry} />
+          </div>
+        )}
 
         {/* El orden es la decisión de producto de esta página: en un enlace de
             biografía el primer botón se lleva la mayoría de los clics.
@@ -390,7 +430,12 @@ const LinktreePage = ({
             entrada gratuita para quien prefiere empezar solo. «Terapias 1:1»
             ya no está: llevaba al mismo cuestionario, sin `ref`, y esas
             personas se contaban como tráfico frío. */}
-        <div className="mt-7 flex w-full flex-col gap-3">
+        {campaign && (
+          <div className="mt-10 w-full">
+            <SectionLabel>Más de Dayana</SectionLabel>
+          </div>
+        )}
+        <div className={`${campaign ? "" : "mt-7 "}flex w-full flex-col gap-3`}>
           <Cta
             href={whatsappHref}
             icon={<WhatsAppIcon />}
@@ -398,6 +443,7 @@ const LinktreePage = ({
             subtitle={WHATSAPP_NUMBER}
             variant="whatsapp"
             delay={140}
+            quiet={quiet}
           />
           <Cta
             href={WHATSAPP_COMMUNITY_URL}
@@ -407,6 +453,7 @@ const LinktreePage = ({
             badge="Gratis"
             variant="community"
             delay={180}
+            quiet={quiet}
           />
           <Cta
             href="/terapias/empezar?ref=enlaces"
@@ -416,9 +463,10 @@ const LinktreePage = ({
             badge="Gratis"
             variant="diagnostico"
             delay={220}
+            quiet={quiet}
             internal
           />
-          {webinarActive && (
+          {showWebinar && (
             <Cta
               href="/eventos-gratuitos"
               icon={<Video className="h-5 w-5" />}
@@ -438,6 +486,7 @@ const LinktreePage = ({
               badge="Gratis"
               variant="webinar"
               delay={260}
+              quiet={quiet}
               internal
             />
           )}

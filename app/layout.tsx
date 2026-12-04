@@ -95,24 +95,8 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <head>
-        {/* LCP hero image — preloaded per breakpoint, exactly matching the
-            <picture> sources in Hero so the fetch is reused (faster FCP/LCP). */}
-        <link
-          rel="preload"
-          as="image"
-          type="image/avif"
-          media="(min-width: 768px)"
-          imageSrcSet="/hero/hero-desktop.avif 1500w, /hero/hero-desktop-2200.avif 2200w"
-          imageSizes="100vw"
-        />
-        <link
-          rel="preload"
-          as="image"
-          type="image/avif"
-          media="(max-width: 767px)"
-          imageSrcSet="/hero/hero-mobile.avif 900w, /hero/hero-mobile-1320.avif 1320w"
-          imageSizes="100vw"
-        />
+        {/* La foto del hero se precarga en `app/page.tsx` (sólo el inicio de
+            siempre la usa; con una campaña activa se precarga la suya). */}
         <link
           rel="preload"
           href="/fonts/Lausanne-300.woff2"
