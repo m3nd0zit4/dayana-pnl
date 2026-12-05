@@ -151,7 +151,7 @@ export const workshopReminderText = (i: WorkshopReminderInput): string => {
     ``,
     `¿Algo falla? Escríbele a Dayana por WhatsApp: ${WHATSAPP_NUMBER}`,
     ``,
-    `Dayana Beltrán PNL`,
+    `Dayana Beltrán`,
   ]
     // Solo fuera las líneas que no aplican (`null`); las vacías separan párrafos.
     .filter((line): line is string => line !== null)

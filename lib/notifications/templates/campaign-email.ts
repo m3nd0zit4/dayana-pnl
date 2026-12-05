@@ -8,7 +8,7 @@ export const campaignEmailSubject = (
 ): string => {
   const workshop = vars.workshop_title;
   if (workshop) return `${templateTitle} — ${workshop}`;
-  return templateTitle || "Novedades — Dayana Beltrán PNL";
+  return templateTitle || "Novedades — Dayana Beltrán";
 };
 
 export const campaignEmailHtml = (

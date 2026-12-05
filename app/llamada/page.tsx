@@ -13,27 +13,19 @@ import { getWhatsAppAiConfig } from "@/lib/crm/whatsapp-ai-config";
 import { freeCallService } from "@/lib/crm/whatsapp-agent/free-call";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { getCampaignLook } from "@/lib/site-campaign/store";
+import { siteOgMetadata } from "@/lib/seo/site-og";
 
 const title = `Agenda tu sesión gratis con ${BRAND.name}`;
 const description =
   "Elige el día y la hora en la agenda de Dayana Beltrán, coach. Es gratis: Dayana te llama por WhatsApp para hacer tu evaluación y ofrecerte el mejor servicio.";
 
 /** A donde llevan «Agendar mi sesión gratis» (inicio, /enlaces, el anuncio) y los anuncios. */
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   title,
   description,
   alternates: { canonical: "/llamada" },
-  openGraph: {
-    type: "website",
-    locale: "es_ES",
-    url: "/llamada",
-    siteName: BRAND.shortName,
-    title,
-    description,
-    images: [{ url: "/og-image.png", width: 1083, height: 568, alt: `${BRAND.name}, coach` }],
-  },
-  twitter: { card: "summary_large_image", title, description, images: ["/og-image.png"] },
-};
+  ...(await siteOgMetadata({ title, description, url: "/llamada" })),
+});
 
 // Lee el país de quien visita, los ajustes del embudo y las horas en cada pedido.
 export const dynamic = "force-dynamic";

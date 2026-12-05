@@ -8,16 +8,17 @@ import Footer from "./components/home/Footer";
 import FloatingWhatsApp from "./components/ui/FloatingWhatsApp";
 import { getVisiblePublicPlans } from "@/lib/pricing/public-plans";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo/site-meta";
+import { siteOgMetadata } from "@/lib/seo/site-og";
 import CampaignHome from "./components/campana/CampaignHome";
 import { getResolvedCampaign } from "@/lib/site-campaign/store";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { url: "/", type: "website" },
-};
+  ...(await siteOgMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/" })),
+});
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

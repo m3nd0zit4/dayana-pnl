@@ -51,6 +51,49 @@ type Props = PaymentLook & {
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
+
+/**
+ * Navidad: un regalo envuelto — papel con un rombo suave, cinta vertical y
+ * horizontal que se cruzan arriba a la izquierda, el lazo encima del cruce y
+ * una etiqueta «Para ti». Sólo se usa con el diseño `navidad`: cuando termina
+ * la temporada (`resolveDesign` por fechas) las páginas vuelven a la tarjeta
+ * de siempre sin tocar nada.
+ */
+export const GiftBox = ({
+  children,
+  className = "relative",
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) => (
+  <div className={className} style={style}>
+    <div className="cmp-on-light relative overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--color-ivory)] text-[var(--color-pine-deep)] shadow-[0_40px_90px_-40px_var(--cmp-cta-glow),0_24px_60px_-30px_color-mix(in_oklab,var(--color-ink)_55%,transparent)] ring-1 ring-[var(--cmp-line)]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:repeating-linear-gradient(45deg,var(--color-garnet)_0_1px,transparent_1px_22px),repeating-linear-gradient(-45deg,var(--color-garnet)_0_1px,transparent_1px_22px)]"
+      />
+      <div aria-hidden="true" className="absolute inset-x-0 top-10 h-3.5 bg-[var(--color-garnet)] shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-gold)_70%,transparent),inset_0_-1px_0_color-mix(in_oklab,var(--color-gold)_70%,transparent)]" />
+      <div aria-hidden="true" className="absolute inset-y-0 left-10 w-3.5 bg-[var(--color-garnet)] shadow-[inset_1px_0_0_color-mix(in_oklab,var(--color-gold)_70%,transparent),inset_-1px_0_0_color-mix(in_oklab,var(--color-gold)_70%,transparent)]" />
+      <div className="relative pb-6 pl-[4.25rem] pr-5 pt-[4.5rem] sm:pb-8 sm:pr-8">{children}</div>
+    </div>
+    <svg aria-hidden="true" viewBox="0 0 96 72" className="absolute -top-5 left-[0.6rem] h-[4.5rem] w-24 drop-shadow-[0_6px_10px_color-mix(in_oklab,var(--color-ink)_35%,transparent)]">
+      <path d="M46 36 C30 8 4 10 8 30 C11 44 32 42 46 36Z" className="fill-[var(--color-garnet)]" />
+      <path d="M50 36 C66 8 92 10 88 30 C85 44 64 42 50 36Z" className="fill-[var(--color-garnet)]" />
+      <path d="M46 36 C34 24 18 22 16 30 C24 30 36 32 46 36Z M50 36 C62 24 78 22 80 30 C72 30 60 32 50 36Z" className="fill-[var(--color-gold)] opacity-60" />
+      <path d="M44 38 L30 70 L38 66 L42 72 L48 40Z M52 38 L66 70 L58 66 L54 72 L48 40Z" className="fill-[var(--color-garnet)]" />
+      <ellipse cx="48" cy="37" rx="8" ry="7" className="fill-[var(--color-garnet)] stroke-[var(--color-gold)]" strokeWidth="1.5" />
+    </svg>
+    <span
+      aria-hidden="true"
+      className="absolute -top-3 right-5 rotate-[6deg] rounded-md border border-[var(--color-gold)] bg-[var(--color-ivory)] px-3 py-1 font-[font2] text-[11px] uppercase tracking-[0.18em] text-[var(--color-garnet)] shadow-[0_6px_14px_-6px_color-mix(in_oklab,var(--color-ink)_45%,transparent)]"
+    >
+      Para ti
+    </span>
+  </div>
+);
+
 const PaymentSeasonFrame = ({
   design,
   style,
@@ -136,21 +179,18 @@ const PaymentSeasonFrame = ({
 
         {/* ── La tarjeta: todo lo del pago, igual que siempre ─────────────── */}
         <section className={`relative flow-root flex-1 px-4 pb-16 sm:px-8 md:pb-24 ${toneCard}`}>
-          {boxed ? (
+          {boxed && navidad ? (
+            /* Navidad: la tarjeta es un regalo envuelto (`GiftBox`). Fuera de
+               temporada (`normal`) es la tarjeta de siempre, sin nada de esto. */
+            <GiftBox className="cmp-enter relative z-[4] mx-auto -mt-24 max-w-[34rem]" style={d(200)}>
+              {children}
+            </GiftBox>
+          ) : boxed ? (
             <div
-              className={`cmp-enter cmp-on-light relative z-[4] mx-auto -mt-24 max-w-[34rem] overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--color-ivory)] ${navidad ? "text-[var(--color-pine-deep)]" : "text-[var(--color-ink)]"} shadow-[0_40px_90px_-40px_var(--cmp-cta-glow),0_24px_60px_-30px_color-mix(in_oklab,var(--color-ink)_55%,transparent)] ring-1 ring-[var(--cmp-line)]`}
+              className="cmp-enter cmp-on-light relative z-[4] mx-auto -mt-24 max-w-[34rem] overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--color-ivory)] text-[var(--color-ink)] shadow-[0_40px_90px_-40px_var(--cmp-cta-glow),0_24px_60px_-30px_color-mix(in_oklab,var(--color-ink)_55%,transparent)] ring-1 ring-[var(--cmp-line)]"
               style={d(200)}
             >
-              {navidad ? (
-                <>
-                  {/* Cinta de regalo: franja arriba y un lazo al centro. */}
-                  <div aria-hidden="true" className="h-2.5 bg-[linear-gradient(90deg,var(--color-garnet),var(--color-gold),var(--color-garnet))]" />
-                  <svg aria-hidden="true" viewBox="0 0 64 24" className="mx-auto -mt-px h-6 w-16">
-                    <path d="M32 0 C20 0 14 20 26 18 L32 6 L38 18 C50 20 44 0 32 0Z" className="fill-[var(--color-garnet)]" />
-                  </svg>
-                </>
-              ) : null}
-              <div className={`px-5 pb-6 sm:px-8 sm:pb-8 ${navidad ? "pt-2" : "pt-6 sm:pt-8"}`}>{children}</div>
+              <div className="px-5 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-8">{children}</div>
             </div>
           ) : (
             <div className="cmp-enter cmp-on-light relative z-[4] mx-auto max-w-[34rem] pt-10" style={d(200)}>

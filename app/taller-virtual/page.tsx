@@ -12,7 +12,7 @@ import type { Plan } from "@/lib/plans";
 import { buildBreadcrumbSchema, buildWorkshopEventSchema } from "@/lib/seo/schema";
 import { getCampaignLook } from "@/lib/site-campaign/store";
 
-const title = "Talleres Virtuales | Dayana Beltrán PNL";
+const title = "Talleres Virtuales | Dayana Beltrán";
 const description =
   "Talleres virtuales de transformación con Dayana Beltrán. Próxima edición en preparación; consulta por WhatsApp para avisarte de fechas, terapias o cursos en vivo.";
 

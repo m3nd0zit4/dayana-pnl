@@ -70,7 +70,7 @@ describe("emailFrom: nombre del remitente", () => {
 
   test("sin valor cae a la marca", () => {
     delete process.env[KEY];
-    expect(emailFrom().name).toBe("Dayana Beltrán PNL");
+    expect(emailFrom().name).toBe("Dayana Beltrán");
   });
 
   test("un valor sano se respeta, normalizado a NFC", () => {

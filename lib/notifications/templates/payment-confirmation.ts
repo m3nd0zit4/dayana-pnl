@@ -7,7 +7,7 @@ import {
 } from "./email-layout";
 
 export const paymentConfirmationSubject = (vars: TemplateVars): string =>
-  `Tu pago está confirmado — ${vars.product_title ?? "Dayana Beltrán PNL"}`;
+  `Tu pago está confirmado — ${vars.product_title ?? "Dayana Beltrán"}`;
 
 export const paymentConfirmationHtml = (vars: TemplateVars): string => {
   const firstName = escapeHtml(vars.first_name);
@@ -78,7 +78,7 @@ export const paymentConfirmationText = (vars: TemplateVars): string =>
       ? `Coordinar por WhatsApp: ${paymentWhatsAppHref(vars.first_name, vars.product_title)}`
       : vars.site_url,
     "",
-    "Dayana Beltrán PNL",
+    "Dayana Beltrán",
     "contacto@dayanabeltran.com",
   ]
     .filter(Boolean)

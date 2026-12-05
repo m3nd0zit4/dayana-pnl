@@ -214,7 +214,7 @@ export const protectedResourceMetadata = (origin: string) => ({
   authorization_servers: [origin],
   scopes_supported: [...MCP_SCOPES],
   bearer_methods_supported: ["header"],
-  resource_name: "CRM de Dayana Beltrán PNL",
+  resource_name: "CRM de Dayana Beltrán",
 });
 
 // ── clientes ─────────────────────────────────────────────────────────────────

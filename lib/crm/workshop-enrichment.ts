@@ -34,7 +34,7 @@ export const enrichWorkshopInput = (
     scheduleSectionDescription: null,
     metaTitle:
       input.metaTitle?.trim() ||
-      `${title} | Taller Virtual | Dayana Beltrán PNL`,
+      `${title} | Taller Virtual | Dayana Beltrán`,
     metaDescription: input.metaDescription?.trim() || description,
     whatsappTemplate: input.whatsappTemplate?.trim() || whatsappDefault,
     introOpen: input.introOpen?.trim() || DEFAULT_OPEN_CTA,

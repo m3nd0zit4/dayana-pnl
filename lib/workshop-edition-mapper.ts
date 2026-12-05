@@ -91,7 +91,7 @@ export const mapEditionToDetail = (
 
   const metaTitle =
     edition.metaTitle?.trim() ||
-    `${edition.title} | Taller Virtual | Dayana Beltrán PNL`;
+    `${edition.title} | Taller Virtual | Dayana Beltrán`;
   const metaDescription =
     edition.metaDescription?.trim() ||
     edition.cardSummary?.trim() ||

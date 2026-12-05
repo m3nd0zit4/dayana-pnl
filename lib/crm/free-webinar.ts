@@ -330,7 +330,7 @@ export const DEFAULT_FREE_WEBINAR = {
   ] as FreeWebinarFaqItem[],
   ctaLabel: "Registrarme gratis",
   formTitle: "Reserva tu lugar",
-  metaTitle: "Webinar gratuito de PNL | Dayana Beltrán",
+  metaTitle: "Encuentro gratuito | Dayana Beltrán, coach",
   metaDescription:
     "Regístrate al webinar gratuito en vivo con Dayana Beltrán.",
 };

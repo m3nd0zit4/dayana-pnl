@@ -4,17 +4,18 @@ import LinktreePage from "@/app/components/enlaces/LinktreePage";
 import { getOpenFreeEvent } from "@/lib/crm/free-webinar";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 import { getResolvedCampaign } from "@/lib/site-campaign/store";
+import { siteOgMetadata } from "@/lib/seo/site-og";
 
 const title = `Enlaces — ${BRAND.name}`;
 const description =
   "Todos los enlaces de Dayana Beltrán: WhatsApp, eventos gratuitos, servicios, talleres, portal de miembros y redes sociales.";
 
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   title,
   description,
   alternates: { canonical: "/enlaces" },
-  openGraph: { title, description, url: "/enlaces", type: "website" },
-};
+  ...(await siteOgMetadata({ title, description, url: "/enlaces" })),
+});
 
 export const dynamic = "force-dynamic";
 

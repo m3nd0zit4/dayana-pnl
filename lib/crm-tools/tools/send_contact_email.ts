@@ -68,7 +68,7 @@ export default defineTool({
 
     const html = wrapEmailHtml({
       preheader: body.slice(0, 120),
-      eyebrow: "Dayana Beltrán PNL",
+      eyebrow: "Dayana Beltrán",
       title: subject,
       bodyHtml: bodyToHtml(body),
       ctaPrimary:

@@ -29,7 +29,7 @@ export const POST = withStaff("testEmail", async ({ req, staff }) => {
   const to = parsed.data.to?.trim() || staff.email;
   const dryRun = await resolveDryRun();
   const sentAt = new Date();
-  const subject = "Correo de prueba — CRM Dayana Beltrán PNL";
+  const subject = "Correo de prueba — CRM Dayana Beltrán";
 
   const html = wrapEmailHtml({
     eyebrow: "Diagnóstico",
@@ -48,7 +48,7 @@ export const POST = withStaff("testEmail", async ({ req, staff }) => {
   });
 
   const text = [
-    "Correo de prueba del CRM Dayana Beltrán PNL.",
+    "Correo de prueba del CRM Dayana Beltrán.",
     "",
     `Solicitado por: ${staff.displayName}`,
     `Destinatario: ${to}`,

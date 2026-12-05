@@ -10,12 +10,18 @@ import CookieConsentBanner from "./components/legal/CookieConsentBanner";
 import JsonLd from "./components/seo/JsonLd";
 import { getSiteUrl } from "@/lib/site-url";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/lib/seo/site-meta";
+import { SITE_OG } from "@/lib/seo/site-og";
 import { buildOrganizationSchema } from "@/lib/seo/schema";
 import { TEMPORADA_SCRIPT } from "@/lib/site-campaign/temporada";
 
 const siteUrl = getSiteUrl();
 const siteTitle = SITE_TITLE;
 const siteDescription = SITE_DESCRIPTION;
+
+// Imagen fija: el layout también envuelve páginas estáticas (generadas al
+// publicar), que se quedarían con la de Navidad pasado el 6-ene. La de
+// temporada la ponen las páginas dinámicas (`siteOgMetadata`).
+const og = SITE_OG.normal;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -66,23 +72,16 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_ES",
     url: siteUrl,
-    siteName: "Dayana Beltrán PNL",
+    siteName: "Dayana Beltrán",
     title: siteTitle,
     description: siteDescription,
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1083,
-        height: 568,
-        alt: "Dayana Beltrán PNL — Cambiamos Realidades",
-      },
-    ],
+    images: [og],
   },
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/og-image.png"],
+    images: [og.url],
   },
 };
 

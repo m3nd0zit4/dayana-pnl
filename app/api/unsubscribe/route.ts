@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const page = (body: string, status = 200) =>
   new NextResponse(
-    `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Dayana Beltrán PNL</title></head><body style="font-family:Helvetica,Arial,sans-serif;max-width:480px;margin:60px auto;padding:0 20px;color:#0a0a0a;">${body}</body></html>`,
+    `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Dayana Beltrán</title></head><body style="font-family:Helvetica,Arial,sans-serif;max-width:480px;margin:60px auto;padding:0 20px;color:#0a0a0a;">${body}</body></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8" } }
   );
 
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   return page(`
     <h1 style="font-size:20px;">Dejar de recibir correos</h1>
-    <p>¿Quieres dejar de recibir correos de Dayana Beltrán PNL?</p>
+    <p>¿Quieres dejar de recibir correos de Dayana Beltrán?</p>
     <form method="POST" action="/api/unsubscribe?token=${encodeURIComponent(token as string)}">
       <button type="submit" style="background:#c0654a;color:#fff;border:none;padding:12px 24px;border-radius:999px;font-size:14px;cursor:pointer;">Sí, darme de baja</button>
     </form>
@@ -53,5 +53,5 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return page("<p>Listo — no recibirás más correos de Dayana Beltrán PNL.</p>");
+  return page("<p>Listo — no recibirás más correos de Dayana Beltrán.</p>");
 }

@@ -142,7 +142,7 @@ export const WORKSHOP_DETAIL_SEED = {
   scheduleSectionDescription:
     "Así fue la jornada virtual: de apertura a cierre, con bloques de trabajo guiado y aplicación práctica en tiempo real.",
   metaTitle:
-    "Taller Virtual — Saca Tu Mejor Versión | Dayana Beltrán PNL",
+    "Taller Virtual — Saca Tu Mejor Versión | Dayana Beltrán",
   metaDescription:
     "Edición del taller virtual Saca tu mejor versión. Conoce el contenido y escríbenos por WhatsApp para próximas fechas.",
 } as const;

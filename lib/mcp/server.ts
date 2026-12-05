@@ -23,7 +23,7 @@ import type { McpCaller } from "./tokens";
 export const MCP_SERVER_INFO = { name: "dayana-crm", version: "1.0.0" };
 
 export const MCP_INSTRUCTIONS = [
-  "CRM de Dayana Beltrán PNL (terapia, cursos, talleres y eventos gratuitos). Los datos y las respuestas están en español.",
+  "CRM de Dayana Beltrán (terapia, cursos, talleres y eventos gratuitos). Los datos y las respuestas están en español.",
   "Dinero: cada importe va en su moneda y en unidades menores (`amountMinor`): centavos en USD, pesos completos en COP. Nunca sumes monedas distintas.",
   "Para totales, comparaciones entre periodos y desgloses usa crm_stats (p. ej. {area: \"ventas\"}); list_payments es para ver pagos concretos.",
   "Busca a una persona con search_contacts y luego get_contact; los chats de WhatsApp con whatsapp_find_chat o list_conversations.",

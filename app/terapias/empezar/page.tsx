@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import DiagnosticoWizard from "@/app/components/diagnostico/DiagnosticoWizard";
 import { getServerUserCountry } from "@/lib/geo/user-country";
 
-const title = "Empezar tu proceso | Dayana Beltrán PNL";
+const title = "Empezar tu proceso | Dayana Beltrán";
 const description =
   "Unas pocas preguntas, tres minutos. Al final sabes qué patrón te está frenando, qué proceso necesitas y cuál es tu siguiente paso.";
 

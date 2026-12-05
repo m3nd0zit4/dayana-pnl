@@ -36,7 +36,7 @@ export const dynamic = "force-dynamic";
  * alguien comparta su enlace en un foro.
  */
 export const metadata: Metadata = {
-  title: "Tu resultado | Dayana Beltrán PNL",
+  title: "Tu resultado | Dayana Beltrán",
   robots: { index: false, follow: false },
 };
 

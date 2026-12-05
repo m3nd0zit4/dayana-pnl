@@ -109,7 +109,7 @@ export const webinarMeetLinkText = (i: WebinarMailInput): string =>
     ``,
     `Te recomiendo entrar unos minutos antes.`,
     ``,
-    `Dayana Beltrán PNL`,
+    `Dayana Beltrán`,
     pageUrl(),
   ]
     .filter(Boolean)
@@ -206,7 +206,7 @@ export const webinarReminderText = (i: WebinarReminderInput): string =>
     i.meetUrl ? `Enlace: ${i.meetUrl}` : "",
     i.materialFileName ? materialText(i.materialFileName, i.eventId) : "",
     ``,
-    `Dayana Beltrán PNL`,
+    `Dayana Beltrán`,
     pageUrl(),
   ]
     .filter(Boolean)

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import PublicProductCard from "@/app/components/productos/PublicProductCard";
-import PaymentSeasonFrame, { type PaymentLook } from "@/app/components/pagar/PaymentSeasonFrame";
+import PaymentSeasonFrame, { GiftBox, type PaymentLook } from "@/app/components/pagar/PaymentSeasonFrame";
 import { BRAND } from "@/lib/contact";
 import type { Plan } from "@/lib/plans";
 
@@ -92,17 +92,21 @@ const PagarShell = ({
   >
     {/* Una sola opción: va dentro de la tarjeta de regalo. Varias: cada una
         es ya una tarjeta, una debajo de otra. */}
-    <div className="flex flex-col gap-6">
-      {plans.map((plan) => (
-        <PublicProductCard
-          key={plan.id}
-          plan={plan}
-          isColombia={isColombia}
-          size="sm"
-          priceLabel={priceLabel}
-          action={action(plan)}
-        />
-      ))}
+    {/* En Navidad, con varias opciones, cada una va envuelta como regalo. */}
+    <div className={`flex flex-col ${look.design === "navidad" && plans.length > 1 ? "gap-12" : "gap-6"}`}>
+      {plans.map((plan) => {
+        const card = (
+          <PublicProductCard
+            key={plan.id}
+            plan={plan}
+            isColombia={isColombia}
+            size="sm"
+            priceLabel={priceLabel}
+            action={action(plan)}
+          />
+        );
+        return look.design === "navidad" && plans.length > 1 ? <GiftBox key={plan.id}>{card}</GiftBox> : card;
+      })}
     </div>
   </PaymentSeasonFrame>
 );

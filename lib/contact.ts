@@ -1,7 +1,7 @@
 export const BRAND = {
   name: "Dayana Beltrán",
   tagline: "Maestra en Programación Neurolingüística",
-  shortName: "Dayana Beltrán PNL",
+  shortName: "Dayana Beltrán",
   startedYear: 2024,
 };
 

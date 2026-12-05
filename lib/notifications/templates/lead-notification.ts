@@ -115,7 +115,7 @@ export const leadConfirmationText = (i: LeadEmailInput): string =>
     `Gracias por escribirme. Tu mensaje llegó bien y lo leo personalmente — te contacto muy pronto.`,
     i.interest ? `Anoté que te interesa: ${i.interest}.` : "",
     ``,
-    `Dayana Beltrán PNL`,
+    `Dayana Beltrán`,
     siteUrl(),
   ]
     .filter(Boolean)
@@ -227,7 +227,7 @@ export const webinarConfirmationText = (i: WebinarLeadEmailInput): string =>
         ? `Cuando actualicemos la fecha o el enlace, te escribimos al mismo correo.`
         : `Te enviaremos la fecha confirmada y el enlace de acceso.`,
     ``,
-    `Dayana Beltrán PNL`,
+    `Dayana Beltrán`,
     eventPageUrl(),
   ]
     .filter(Boolean)
