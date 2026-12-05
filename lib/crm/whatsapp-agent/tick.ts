@@ -66,6 +66,7 @@ export const CLOCK_BLOCKLIST_KEY = "whatsapp.clock.blocklist_at";
 /** La revisión única de comprobantes atrasados (3-dic): la fila existe = ya se hizo. */
 export const RECEIPT_BACKFILL_KEY = "whatsapp.receipts.backfill.20261203";
 export const RECEIPT_BACKFILL_2_KEY = "whatsapp.receipts.backfill.20261203b";
+export const WEB_WELCOME_TEMPLATE_CLOCK_KEY = "whatsapp.clock.web_welcome_template_at";
 export const CLOCK_SYNC_EVERY_MS = 15 * 60_000;
 export const CLOCK_REMINDERS_EVERY_MS = 5 * 60_000;
 export const CLOCK_FOLLOWUP_EVERY_MS = 5 * 60_000;
@@ -257,6 +258,17 @@ export const runClockTick = async (deps: ClockTickDeps = {}): Promise<StepResult
               return syncBlockList({ now });
             })
         )
+      );
+    }
+    // La plantilla de bienvenida de la agenda web (4-dic): a aprobar apenas se publica, no cuando
+    // la primera persona agende sin haber escrito (esa ya no la recibiría). Cada 6 h revisa que exista.
+    if (!deps.light && (await claimClockSlot(WEB_WELCOME_TEMPLATE_CLOCK_KEY, 6 * 3600_000, now))) {
+      steps.push(
+        await step("plantilla agenda web", async () => {
+          const { ensureTemplatesSubmitted } = await import("../whatsapp-templates");
+          const { WEB_BOOKING_TEMPLATE_KEY } = await import("../call-funnel/welcome");
+          return ensureTemplatesSubmitted([WEB_BOOKING_TEMPLATE_KEY]);
+        })
       );
     }
     // Una sola vez (dueña, 3-dic: «verifica cuáles han enviado y la idea es registrarlos»): las

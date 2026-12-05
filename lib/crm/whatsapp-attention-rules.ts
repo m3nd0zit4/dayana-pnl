@@ -57,7 +57,7 @@ export type ReplyMessage = {
 
 /** `source` de los envíos que no son una respuesta a la persona (`taller:<edición>:<pase>`: recordatorios del taller). */
 /** `regalo:` y `campana:` (29/30-nov): los regalos y campañas también salen a muchas personas a la vez. */
-const AUTO_SOURCES = ["bulk:", "recordatorio:", "evento:", "taller:", "regalo:", "campana:"];
+const AUTO_SOURCES = ["bulk:", "recordatorio:", "evento:", "taller:", "regalo:", "campana:", "llamada-web:"];
 /** Por la clave del envío: el saludo no lleva `source` (`welcome:<chat>`). */
 const AUTO_CLIENT_KEYS = ["welcome:", "reminder:", "bulk:", "taller:"];
 

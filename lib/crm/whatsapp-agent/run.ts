@@ -142,7 +142,7 @@ export type RunStatus =
 const isSystemSource = (source: string | null | undefined) =>
   Boolean(
     source &&
-      (source.startsWith("bulk:") || source.startsWith("regalo:") || source.startsWith("campana:") || source === "approval" || source === "autoevaluacion")
+      (source.startsWith("bulk:") || source.startsWith("regalo:") || source.startsWith("campana:") || source.startsWith("llamada-web:") || source === "approval" || source === "autoevaluacion")
   );
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
