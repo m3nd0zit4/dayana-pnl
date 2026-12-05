@@ -40,7 +40,31 @@ type Props = {
    * oscuro.
    */
   themed?: boolean;
+  /** Bandera de cada país (SVG propios en `public/flags`; el emoji no se ve en Windows). */
+  flags?: boolean;
+  /** Clases del botón en lugar de las de la paleta (para igualarlo a los otros campos del formulario). */
+  triggerClassName?: string;
+  /** Clases de la etiqueta en lugar de las de la paleta. */
+  labelClassName?: string;
 };
+
+/** La bandera de un país (ISO-2), si tenemos su archivo. */
+const Flag = ({ iso }: { iso: string }) =>
+  /^[A-Z]{2}$/.test(iso) ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/flags/${iso}.svg`}
+      alt=""
+      aria-hidden="true"
+      width={21}
+      height={14}
+      loading="lazy"
+      className="h-3.5 w-[21px] shrink-0 rounded-[2px] object-cover shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-black)_10%,transparent)]"
+      onError={(e) => {
+        e.currentTarget.style.display = "none";
+      }}
+    />
+  ) : null;
 
 const CheckoutCountrySelect = ({
   id: idProp,
@@ -50,6 +74,9 @@ const CheckoutCountrySelect = ({
   disabled = false,
   light = false,
   themed = false,
+  flags = false,
+  triggerClassName,
+  labelClassName,
 }: Props) => {
   const autoId = useId();
   const id = idProp ?? autoId;
@@ -262,7 +289,10 @@ const CheckoutCountrySelect = ({
                 }`}
                 onClick={() => pick(o.value)}
               >
-                <span className="truncate">{o.label}</span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  {flags ? <Flag iso={o.value.toUpperCase()} /> : null}
+                  <span className="truncate">{o.label}</span>
+                </span>
                 <span className={`shrink-0 font-mono text-xs ${C.hint}`}>
                   {o.hint}
                 </span>
@@ -275,7 +305,7 @@ const CheckoutCountrySelect = ({
 
   return (
     <div ref={wrapRef} className="block">
-      <span className={`font-[font1] text-xs ${C.label} mb-1 block`}>{label}</span>
+      <span className={labelClassName ?? `font-[font1] text-xs ${C.label} mb-1 block`}>{label}</span>
       <button
         ref={triggerRef}
         id={id}
@@ -283,12 +313,19 @@ const CheckoutCountrySelect = ({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left font-[font1] text-sm transition-colors disabled:opacity-50 ${C.trigger} ${
-          open ? C.triggerOpen : ""
-        }`}
+        className={
+          triggerClassName
+            ? `flex w-full items-center justify-between gap-2 text-left disabled:opacity-50 ${triggerClassName}`
+            : `flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left font-[font1] text-sm transition-colors disabled:opacity-50 ${C.trigger} ${
+                open ? C.triggerOpen : ""
+              }`
+        }
         onClick={() => !disabled && setOpen((o) => !o)}
       >
-        <span className="truncate">{display}</span>
+        <span className="flex min-w-0 items-center gap-2.5">
+          {flags && selected ? <Flag iso={selected.iso2.toUpperCase()} /> : null}
+          <span className="truncate">{display}</span>
+        </span>
         <ChevronDown
           className={`size-4 shrink-0 ${C.icon} transition-transform ${
             open ? "rotate-180" : ""

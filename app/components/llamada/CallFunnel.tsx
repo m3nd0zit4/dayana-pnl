@@ -9,7 +9,7 @@ import CheckoutCountrySelect from "@/app/components/payments/CheckoutCountrySele
 import { useCookieConsent } from "@/app/context/CookieConsentContext";
 import { pushDataLayerEvent } from "@/lib/analytics/dataLayer";
 import { buildWhatsAppUrl } from "@/lib/contact";
-import { attributionFromUrl, GOALS, helpMessage, INTERESTS, INVESTS, URGENCIES, type GoalId, type InterestId, type InvestId, type UrgencyId } from "@/lib/crm/call-funnel/rules";
+import { attributionFromUrl, helpMessage, INTERESTS, INVESTS, URGENCIES, type InterestId, type InvestId, type UrgencyId } from "@/lib/crm/call-funnel/rules";
 import { getLocalPhonePlaceholder, sanitizeLocalPhoneInput, validateLocalPhone } from "@/lib/phone";
 
 import { captureAttribution, storedAttribution } from "./attribution";
@@ -52,11 +52,10 @@ export type CallFunnelProps = {
 type Step = 1 | 2 | 3;
 
 type DetailErrors = { firstName?: string; phone?: string; consent?: string };
-type AnswerErrors = { interests?: string; goal?: string; urgency?: string; invest?: string; commit?: string; email?: string };
+type AnswerErrors = { interests?: string; urgency?: string; invest?: string; commit?: string };
 
 const STEP_TITLE: Record<Step, string> = { 1: "Tus datos", 2: "Cuéntanos un poco", 3: "Elige tu hora" };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Lo mismo que rechaza el servidor en el nombre (`parseStartBody`). */
 const NOT_A_NAME = /https?:|www\.|[<>@]/i;
 
@@ -155,14 +154,9 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
   /** «¿En qué estás interesado?»: puede marcar varias. */
   const [interests, setInterests] = useState<InterestId[]>([]);
   const [urgency, setUrgency] = useState<UrgencyId | null>(null);
-  const [goal, setGoal] = useState<GoalId | null>(null);
   const [invest, setInvest] = useState<InvestId | null>(null);
-  const [occupation, setOccupation] = useState("");
-  const [social, setSocial] = useState("");
   /** «Si agendo, estaré a la hora que elija»: el compromiso de asistir (como en las páginas que más convierten). */
   const [commit, setCommit] = useState(false);
-  const [note, setNote] = useState("");
-  const [email, setEmail] = useState("");
   const [answerErrors, setAnswerErrors] = useState<AnswerErrors>({});
   const [savedAnswers, setSavedAnswers] = useState<string | null>(null);
 
@@ -312,18 +306,15 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
     e.preventDefault();
     if (busy.current) return;
 
-    const mail = email.trim();
     const errors: AnswerErrors = {};
-    if (!goal) errors.goal = "Elige a dónde te gustaría llegar.";
     if (!urgency) errors.urgency = "Elige una opción.";
     if (!interests.length) errors.interests = "Marca al menos una opción.";
     if (!invest) errors.invest = "Elige una opción. Ninguna te deja sin llamada.";
     if (!commit) errors.commit = "Marca esta casilla para seguir: Dayana reserva ese espacio solo para ti.";
-    if (mail && !EMAIL_RE.test(mail)) errors.email = "Revisa tu correo, o déjalo vacío.";
-    const first = (["goal", "urgency", "interests", "invest", "commit", "email"] as const).find((k) => errors[k]);
+    const first = (["interests", "urgency", "invest", "commit"] as const).find((k) => errors[k]);
     if (first) {
       setAnswerErrors(errors);
-      focusField({ interests: "interes", goal: "meta", urgency: "urgencia", invest: "invertir", commit: "compromiso", email: "correo" }[first]);
+      focusField({ interests: "interes", urgency: "urgencia", invest: "invertir", commit: "compromiso" }[first]);
       return;
     }
     setAnswerErrors({});
@@ -332,7 +323,7 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
       return;
     }
 
-    const answers = JSON.stringify([token, goal, urgency, interests, invest, occupation.trim(), social.trim(), note.trim(), mail]);
+    const answers = JSON.stringify([token, urgency, interests, invest]);
     if (answers === savedAnswers) {
       setStep(3);
       return;
@@ -346,14 +337,14 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           interests,
-          goal,
+          goal: null,
           urgency,
           invest,
-          occupation: occupation.trim() || null,
-          social: social.trim() || null,
+          occupation: null,
+          social: null,
           committed: commit,
-          note: note.trim() || null,
-          email: mail || null,
+          note: null,
+          email: null,
         }),
       });
       if (res.ok) {
@@ -461,7 +452,10 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
           <div role="group" aria-label="País de tu WhatsApp">
             <CheckoutCountrySelect
               themed
+              flags
               label="País de tu WhatsApp"
+              labelClassName={labelCls}
+              triggerClassName={`${fieldInput.replace("block ", "")} h-13`}
               value={country}
               disabled={sending}
               onChange={(iso) => {
@@ -553,20 +547,7 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
 
       {step === 2 ? (
         <form onSubmit={submitAnswers} noValidate className="mt-2 flex flex-col gap-6" data-testid="llamada-paso-2">
-          <p className="font-[font1] text-sm leading-relaxed text-muted-foreground">Así Dayana llega a la llamada sabiendo cómo ayudarte. Todo se responde tocando.</p>
-
-          <Choice
-            id={id}
-            name="meta"
-            legend="¿A dónde te gustaría llegar en los próximos meses?"
-            options={GOALS}
-            value={goal}
-            onChange={(v) => {
-              setGoal(v);
-              clearAnswerError("goal");
-            }}
-            error={answerErrors.goal}
-          />
+          <p className="font-[font1] text-sm leading-relaxed text-muted-foreground">Tres preguntas rápidas, para que Dayana sepa cómo ayudarte.</p>
 
           <Choice
             id={id}
@@ -620,80 +601,6 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
             error={answerErrors.invest}
           />
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`${id}-oficio`} className={labelCls}>
-                ¿A qué te dedicas hoy? <span className="font-[font1] text-muted-foreground">(opcional)</span>
-              </label>
-              <input
-                id={`${id}-oficio`}
-                value={occupation}
-                onChange={(e) => setOccupation(e.target.value)}
-                maxLength={120}
-                autoComplete="organization-title"
-                placeholder="Ej.: trabajo en una empresa, estudio…"
-                className={`${fieldInput} h-13`}
-              />
-            </div>
-            <div>
-              <label htmlFor={`${id}-redes`} className={labelCls}>
-                Tu Instagram o TikTok <span className="font-[font1] text-muted-foreground">(opcional)</span>
-              </label>
-              <input
-                id={`${id}-redes`}
-                value={social}
-                onChange={(e) => setSocial(e.target.value)}
-                maxLength={120}
-                autoCapitalize="none"
-                autoCorrect="off"
-                placeholder="@tuusuario"
-                className={`${fieldInput} h-13`}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor={`${id}-nota`} className={labelCls}>
-              ¿Algo que quieras contarle a Dayana? <span className="font-[font1] text-muted-foreground">(opcional)</span>
-            </label>
-            <textarea
-              id={`${id}-nota`}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={3}
-              maxLength={500}
-              aria-describedby={`${id}-nota-ayuda`}
-              className={`${fieldInput} resize-y py-3 leading-relaxed`}
-            />
-            <p id={`${id}-nota-ayuda`} className="mt-1.5 font-[font1] text-xs leading-snug text-muted-foreground">
-              Es opcional. Lo leen Dayana y su equipo, para preparar tu llamada.
-            </p>
-          </div>
-
-          <div>
-            <label htmlFor={`${id}-correo`} className={labelCls}>
-              Tu correo <span className="font-[font1] text-muted-foreground">(opcional)</span>
-            </label>
-            <input
-              id={`${id}-correo`}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                clearAnswerError("email");
-              }}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              maxLength={160}
-              placeholder="tu@correo.com"
-              aria-invalid={Boolean(answerErrors.email)}
-              aria-describedby={answerErrors.email ? `${id}-correo-error` : undefined}
-              className={`${fieldInput} h-13`}
-            />
-            <FieldError id={`${id}-correo-error`} text={answerErrors.email} />
-          </div>
-
           <div>
             <label className="flex cursor-pointer items-start gap-3 py-1">
               <input
@@ -709,7 +616,7 @@ const CallFunnel = ({ defaultCountry, hours, whatsappUrl, framed = false }: Call
                 className={checkbox}
               />
               <span className="font-[font1] text-sm leading-snug text-foreground">
-                Me comprometo a estar disponible a la hora que elija, con mi WhatsApp a mano. Si no puedo, la cambio desde mi página con tiempo.
+                Me comprometo a estar disponible a la hora que elija, con mi WhatsApp a mano.
               </span>
             </label>
             <FieldError id={`${id}-compromiso-error`} text={answerErrors.commit} />
