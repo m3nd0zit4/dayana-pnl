@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import PaymentLinkCheckout from "@/app/components/pagar/PaymentLinkCheckout";
 import PublicProductCard from "@/app/components/productos/PublicProductCard";
-import PaymentSeasonFrame from "@/app/components/pagar/PaymentSeasonFrame";
+import PaymentSeasonFrame, { GiftBox } from "@/app/components/pagar/PaymentSeasonFrame";
 import { pickVista } from "@/app/components/webinar/event-view";
 import { getPublicPlans } from "@/lib/plans-from-db";
 import { isPlanVisibleForRegion } from "@/lib/pricing/plan-visibility";
@@ -82,18 +82,22 @@ const PagarTerapiasPage = async ({
         </p>
       }
     >
-      <div className="flex flex-col gap-6">
-        {visiblePlans.map((plan) => (
-          <PublicProductCard
-            key={plan.id}
-            plan={plan}
-            isColombia={isColombia}
-            size="sm"
-            action={
-              <PaymentLinkCheckout plan={plan} userCountry={userCountry} />
-            }
-          />
-        ))}
+      {/* En Navidad cada paquete va envuelto como regalo, como en `PagarShell`. */}
+      <div className={`flex flex-col ${look.design === "navidad" ? "gap-12" : "gap-6"}`}>
+        {visiblePlans.map((plan) => {
+          const card = (
+            <PublicProductCard
+              key={plan.id}
+              plan={plan}
+              isColombia={isColombia}
+              size="sm"
+              action={
+                <PaymentLinkCheckout plan={plan} userCountry={userCountry} />
+              }
+            />
+          );
+          return look.design === "navidad" ? <GiftBox key={plan.id}>{card}</GiftBox> : card;
+        })}
       </div>
     </PaymentSeasonFrame>
   );

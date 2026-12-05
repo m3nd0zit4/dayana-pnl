@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import WhatsAppButton from "@/app/components/campana/WhatsAppButton";
 import { dayLabel, timeLabel, whenLabel } from "@/lib/crm/call-funnel/rules";
 
+import { cn } from "@/lib/utils";
+
 import { optionBox, primaryBtn, secondaryBtn } from "./styles";
 
 /**
@@ -140,6 +142,32 @@ const cleanSlots = (raw: unknown): Slot[] => {
     out.push({ startIso, endIso });
   }
   return out;
+};
+
+// ── Las horas de un día, por momento ───────────────────────────────────────
+
+/**
+ * Un día puede tener 30 horas libres de 15 minutos: todas juntas son una pared
+ * (dueña, 5-dic: «se ven muchas horas»). Se separan en mañana, tarde y noche
+ * —en la hora de la persona— y de cada parte se ven unas pocas; el resto,
+ * con «Ver más horas».
+ */
+type Period = "manana" | "tarde" | "noche";
+
+const PERIODS: { id: Period; label: string }[] = [
+  { id: "manana", label: "Mañana" },
+  { id: "tarde", label: "Tarde" },
+  { id: "noche", label: "Noche" },
+];
+
+/** Cuántas horas se ven de una parte del día antes de «Ver más horas». */
+const VISIBLE_HOURS = 6;
+
+const hourFormatter = (tz: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" });
+
+const periodOf = (iso: string, fmt: Intl.DateTimeFormat): Period => {
+  const h = Number(fmt.format(new Date(iso))) % 24;
+  return h < 12 ? "manana" : h < 18 ? "tarde" : "noche";
 };
 
 const sameInstant = (a: string | null | undefined, b: string | null | undefined): boolean =>
@@ -308,6 +336,9 @@ export function SlotPicker({ token, submitLabel, currentStartIso = null, onBooke
   /** El mes que se ve («2026-11»); `null` = el del día elegido. */
   const [viewMonth, setViewMonth] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  /** La parte del día que se ve; `null` = la primera con horas. */
+  const [period, setPeriod] = useState<Period | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** La hora que se agendó aquí (lo mismo en `bookedRef`, que no espera al render). */
@@ -370,6 +401,19 @@ export function SlotPicker({ token, submitLabel, currentStartIso = null, onBooke
   /** La hora elegida solo cuenta si sigue en la lista y es del día que se ve. */
   const chosen = activeDay?.slots.find((s) => s.startIso === selected) ?? null;
   const chosenIsCurrent = sameInstant(chosen?.startIso, currentStartIso);
+
+  const byPeriod = useMemo(() => {
+    const out: Record<Period, Slot[]> = { manana: [], tarde: [], noche: [] };
+    if (!activeDay || !tz) return out;
+    const fmt = hourFormatter(tz);
+    for (const slot of activeDay.slots) out[periodOf(slot.startIso, fmt)].push(slot);
+    return out;
+  }, [activeDay, tz]);
+  const activePeriod: Period =
+    period && byPeriod[period].length ? period : (PERIODS.find((p) => byPeriod[p.id].length)?.id ?? "manana");
+  const periodSlots = byPeriod[activePeriod];
+  const hiddenCount = Math.max(0, periodSlots.length - VISIBLE_HOURS);
+  const visibleSlots = showAll ? periodSlots : periodSlots.slice(0, VISIBLE_HOURS);
 
   const todayKey = useMemo(() => (tz ? dayKeyFormatter(tz).format(new Date(openedAt)) : ""), [tz, openedAt]);
   const dayByKey = useMemo(() => new Map(days.map((d) => [d.key, d])), [days]);
@@ -482,17 +526,12 @@ export function SlotPicker({ token, submitLabel, currentStartIso = null, onBooke
 
   return (
     <div className="flex flex-col gap-5" data-testid="llamada-horas">
-      <div className="font-[font1] text-sm leading-relaxed text-muted-foreground">
-        <p>
-          Horas en tu zona: <span className="font-[font2] text-foreground">{zoneCity(tz)}</span>
-          {offset ? ` (${offset})` : ""}
+      {/* La zona va junto a las horas («Hora de Bogotá (GMT-5)»), donde se leen. */}
+      {currentIsValid ? (
+        <p className="font-[font1] text-sm leading-relaxed text-muted-foreground">
+          Tu llamada actual: <span className="font-[font2] text-foreground">{whenLabel(currentStartIso as string, tz)}</span>
         </p>
-        {currentIsValid ? (
-          <p className="mt-1">
-            Tu llamada actual: <span className="font-[font2] text-foreground">{whenLabel(currentStartIso as string, tz)}</span>
-          </p>
-        ) : null}
-      </div>
+      ) : null}
 
       {notice ? (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3">
@@ -558,6 +597,8 @@ export function SlotPicker({ token, submitLabel, currentStartIso = null, onBooke
                 onClick={() => {
                   setDayKey(key);
                   setSelected(null);
+                  setPeriod(null);
+                  setShowAll(false);
                 }}
                 className={`relative flex aspect-square w-full items-center justify-center rounded-full text-sm transition-colors disabled:cursor-not-allowed ${dayFocus} ${state} ${key === todayKey ? "ring-1 ring-foreground/40" : ""}`}
               >
@@ -575,9 +616,37 @@ export function SlotPicker({ token, submitLabel, currentStartIso = null, onBooke
       </fieldset>
 
       <fieldset disabled={locked} className="min-w-0">
-        <legend className="mb-2 font-[font2] text-sm text-foreground first-letter:uppercase">{dayLabel(activeDay.firstIso, tz)}</legend>
-        <div className="grid grid-cols-2 gap-2 @lg:max-h-80 @lg:grid-cols-1 @lg:overflow-y-auto @lg:pr-1">
-          {activeDay.slots.map((slot) => {
+        <legend className="font-[font2] text-sm text-foreground first-letter:uppercase">{dayLabel(activeDay.firstIso, tz)}</legend>
+        <p className="mb-3 mt-0.5 font-[font1] text-xs text-muted-foreground">
+          Hora de {zoneCity(tz)}
+          {offset ? ` (${offset})` : ""}
+        </p>
+        <div role="group" aria-label="Parte del día" className="mb-3 grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
+          {PERIODS.map((p) => {
+            const n = byPeriod[p.id].length;
+            const on = p.id === activePeriod;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                disabled={n === 0}
+                aria-pressed={on}
+                onClick={() => {
+                  setPeriod(p.id);
+                  setShowAll(false);
+                }}
+                className={`rounded-full px-2 py-2 font-[font2] text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${dayFocus} ${
+                  on ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {p.label}
+                <span className="sr-only">{`, ${n} ${n === 1 ? "hora" : "horas"}`}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-3 gap-2 @lg:grid-cols-2">
+          {visibleSlots.map((slot) => {
             const isCurrent = sameInstant(slot.startIso, currentStartIso);
             return (
               <label key={slot.startIso} className="relative block">
@@ -593,14 +662,23 @@ export function SlotPicker({ token, submitLabel, currentStartIso = null, onBooke
                   disabled={isCurrent}
                   className="peer sr-only"
                 />
-                <span className={`${optionBox} flex-col justify-center px-2 text-center font-[font2]`}>
+                <span className={cn(optionBox, "min-h-11 flex-col justify-center px-1 text-center font-[font2] text-sm")}>
                   {timeLabel(slot.startIso, tz)}
-                  {isCurrent ? <span className="font-[font1] text-xs leading-tight">Tu hora actual</span> : null}
+                  {isCurrent ? <span className="font-[font1] text-[11px] leading-tight">Tu hora actual</span> : null}
                 </span>
               </label>
             );
           })}
         </div>
+        {hiddenCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className={`mt-3 w-full rounded-full py-2 font-[font2] text-sm text-primary underline-offset-4 hover:underline ${dayFocus}`}
+          >
+            {showAll ? "Ver menos horas" : `Ver ${hiddenCount} ${hiddenCount === 1 ? "hora más" : "horas más"}`}
+          </button>
+        ) : null}
       </fieldset>
        </div>
       </div>

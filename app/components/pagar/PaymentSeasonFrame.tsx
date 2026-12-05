@@ -44,6 +44,11 @@ type Props = PaymentLook & {
    * producto, cada una ya es una tarjeta). Por defecto, dentro de la tarjeta clara.
    */
   boxed?: boolean;
+  /**
+   * Navidad: la tarjeta como regalo envuelto (`GiftBox`). Sólo las tarjetas de
+   * pago de `/pagar` (dueña, 5-dic); `/llamada` y `/pago/*` llevan la cinta fina.
+   */
+  gift?: boolean;
   /** Nota bajo la tarjeta (pago seguro, «o escríbenos al…»). */
   below?: ReactNode;
   children: ReactNode;
@@ -105,6 +110,7 @@ const PaymentSeasonFrame = ({
   intro,
   withNav = false,
   boxed = true,
+  gift = false,
   below,
   children,
 }: Props) => {
@@ -179,7 +185,7 @@ const PaymentSeasonFrame = ({
 
         {/* ── La tarjeta: todo lo del pago, igual que siempre ─────────────── */}
         <section className={`relative flow-root flex-1 px-4 pb-16 sm:px-8 md:pb-24 ${toneCard}`}>
-          {boxed && navidad ? (
+          {boxed && navidad && gift ? (
             /* Navidad: la tarjeta es un regalo envuelto (`GiftBox`). Fuera de
                temporada (`normal`) es la tarjeta de siempre, sin nada de esto. */
             <GiftBox className="cmp-enter relative z-[4] mx-auto -mt-24 max-w-[34rem]" style={d(200)}>
@@ -187,10 +193,19 @@ const PaymentSeasonFrame = ({
             </GiftBox>
           ) : boxed ? (
             <div
-              className="cmp-enter cmp-on-light relative z-[4] mx-auto -mt-24 max-w-[34rem] overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--color-ivory)] text-[var(--color-ink)] shadow-[0_40px_90px_-40px_var(--cmp-cta-glow),0_24px_60px_-30px_color-mix(in_oklab,var(--color-ink)_55%,transparent)] ring-1 ring-[var(--cmp-line)]"
+              className={`cmp-enter cmp-on-light relative z-[4] mx-auto -mt-24 max-w-[34rem] overflow-hidden rounded-[var(--radius-3xl)] bg-[var(--color-ivory)] ${navidad ? "text-[var(--color-pine-deep)]" : "text-[var(--color-ink)]"} shadow-[0_40px_90px_-40px_var(--cmp-cta-glow),0_24px_60px_-30px_color-mix(in_oklab,var(--color-ink)_55%,transparent)] ring-1 ring-[var(--cmp-line)]`}
               style={d(200)}
             >
-              <div className="px-5 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-8">{children}</div>
+              {navidad ? (
+                <>
+                  {/* Cinta fina arriba y un lazo al centro. */}
+                  <div aria-hidden="true" className="h-2.5 bg-[linear-gradient(90deg,var(--color-garnet),var(--color-gold),var(--color-garnet))]" />
+                  <svg aria-hidden="true" viewBox="0 0 64 24" className="mx-auto -mt-px h-6 w-16">
+                    <path d="M32 0 C20 0 14 20 26 18 L32 6 L38 18 C50 20 44 0 32 0Z" className="fill-[var(--color-garnet)]" />
+                  </svg>
+                </>
+              ) : null}
+              <div className={`px-5 pb-6 sm:px-8 sm:pb-8 ${navidad ? "pt-2" : "pt-6 sm:pt-8"}`}>{children}</div>
             </div>
           ) : (
             <div className="cmp-enter cmp-on-light relative z-[4] mx-auto max-w-[34rem] pt-10" style={d(200)}>

@@ -83,6 +83,7 @@ const PagarShell = ({
       ) : undefined
     }
     boxed={plans.length === 1}
+    gift
     below={
       <p className="font-[font1] text-xs leading-relaxed text-[var(--cmp-muted)]">
         Pago seguro. Al terminar recibes la confirmación por correo y
