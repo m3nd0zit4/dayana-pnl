@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { after } from "next/server";
+import { sendWebBookingWelcome } from "./welcome";
 import type { CountryCode } from "libphonenumber-js";
 
 import { buildWhatsAppUrl } from "@/lib/contact";
@@ -398,6 +399,7 @@ export const bookCall = async (token: string, startIso: string, opts: { ip?: str
       // La hora nueva no está confirmada (la confirmación era de la anterior).
       await prisma.callFunnelLead.update({ where: { id: lead.id }, data: { confirmClickAt: null, bookedAt: new Date() } }).catch(() => undefined);
       afterFreeCallMoved({ conversationId: lead.conversationId, booking: moved, dayanaTz: offered.dayanaTz });
+      welcomeAfter({ lead, bookingId: current.id, start: moved.startsAt, personTz, dayanaTz: offered.dayanaTz });
       refreshStage(lead.conversationId);
       return { status: "booked", startIso: moved.startsAt.toISOString(), endIso: moved.endsAt.toISOString(), moved: true };
     }
@@ -430,6 +432,7 @@ export const bookCall = async (token: string, startIso: string, opts: { ip?: str
       entityId: lead.conversationId,
       staff: "ALL",
     });
+    welcomeAfter({ lead, bookingId: booking.bookingId, start: booking.startsAt, personTz, dayanaTz: offered.dayanaTz });
     refreshStage(lead.conversationId);
     return { status: "booked", startIso: booking.startsAt.toISOString(), endIso: booking.endsAt.toISOString(), moved: false };
   } catch (e) {
@@ -441,6 +444,37 @@ export const bookCall = async (token: string, startIso: string, opts: { ip?: str
     }
     console.error("[llamada-web] no se pudo agendar", e);
     return { status: "closed" };
+  }
+};
+
+/**
+ * La bienvenida por WhatsApp después de agendar o mover (`welcome.ts`), sin hacer esperar a la
+ * página: corre después de responder.
+ */
+const welcomeAfter = (input: {
+  lead: { id: string; token: string; conversationId: string | null; firstName: string };
+  bookingId: string;
+  start: Date;
+  personTz: string;
+  dayanaTz: string;
+}) => {
+  if (!input.lead.conversationId) return;
+  const run = () =>
+    sendWebBookingWelcome({
+      leadId: input.lead.id,
+      conversationId: input.lead.conversationId!,
+      firstName: input.lead.firstName,
+      bookingId: input.bookingId,
+      start: input.start,
+      personTz: input.personTz,
+      dayanaTz: input.dayanaTz,
+      pageUrl: funnelPageUrl(input.lead.token),
+    });
+  try {
+    after(run);
+  } catch {
+    // Fuera de una petición (pruebas, scripts): directo.
+    void run();
   }
 };
 

@@ -111,6 +111,17 @@ export const V2_TEMPLATES: V2Template[] = [
     replaces: ["cita_confirmacion"],
   },
   {
+    // Bienvenida a quien agendó su llamada gratis en la página /llamada (dueña, 4-dic: «después de
+    // que la gente agenda ahí… la plantilla de muchas gracias, bienvenidos, por iniciar su proceso»).
+    // Esa persona puede no haberle escrito nunca al WhatsApp: sin esta plantilla no le llegaba nada.
+    key: "llamada_agendada_web_v2",
+    title: "Llamada agendada en la página: bienvenida (v2)",
+    category: "UTILITY",
+    body: "Hola {{nombre}}, ¡te damos la bienvenida! Gracias por dar el primer paso para iniciar tu proceso con Dayana. Tu llamada gratis quedó agendada para el {{fecha}} a las {{hora}}. Dayana te llamará por WhatsApp a este número: busca un espacio tranquilo a esa hora.",
+    example: { ...EX, fecha: "martes 8 de diciembre", hora: "3:00 p. m." },
+    buttons: [qr("Sí, ahí estaré"), qr("Necesito cambiarla"), link("Ver mi cita")],
+  },
+  {
     key: "cita_recordatorio_v2",
     title: "Cita: recordatorio 24 h (v2)",
     category: "UTILITY",

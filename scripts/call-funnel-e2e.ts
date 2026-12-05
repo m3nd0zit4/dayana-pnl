@@ -144,6 +144,8 @@ const main = async () => {
     // 5 ────────────────────────────────────────────────────────────────────
     const notOffered = await bookCall(a.token, new Date(Date.parse(first.startIso) + 60_000).toISOString());
     check("5. una hora que no se ofrece no se agenda", notOffered.status === "unavailable" && notOffered.slots.length > 0, notOffered.status);
+    // Ya le escribió al WhatsApp (ventana abierta): la bienvenida sale como texto, sin plantilla.
+    await prisma.conversation.update({ where: { id: a.conversationId! }, data: { lastInboundAt: new Date() } });
     const booked = await bookCall(a.token, first.startIso);
     check("5. agenda la hora elegida", booked.status === "booked" && !booked.moved && booked.startIso === first.startIso, booked);
     const leadBooked = await prisma.callFunnelLead.findUniqueOrThrow({ where: { token: a.token } });
@@ -154,6 +156,16 @@ const main = async () => {
     check("5. queda en la Agenda del CRM", appointment?.status === "active" && appointment.contactId === a.contactId, appointment?.status);
     const page = await getFunnelPage(a.token);
     check("5. su página: agendada, con su hora", page?.stage === "agendada" && page.call?.startIso === first.startIso && page.canChange, page?.stage);
+    // Bienvenida por WhatsApp (dueña, 4-dic): sale después de responder; se espera un momento.
+    let welcome: { body: string | null; source: string | null } | null = null;
+    for (let i = 0; i < 20 && !welcome; i++) {
+      welcome = await prisma.conversationMessage.findFirst({
+        where: { conversationId: a.conversationId!, direction: "OUTBOUND", source: { startsWith: "llamada-web:" } },
+        select: { body: true, source: true },
+      });
+      if (!welcome) await new Promise((r) => setTimeout(r, 250));
+    }
+    check("5. le llega la bienvenida por WhatsApp", Boolean(welcome?.body?.includes("¡te damos la bienvenida!") && welcome.body.includes("/llamada/")), welcome);
     check("5. su página: confirmar, calendario y .ics", Boolean(page?.confirmUrl?.includes("wa.me") && page.googleCalendarUrl && page.icsPath?.endsWith("/calendario")));
     check("5. el mensaje de confirmación va en SU hora (México)", Boolean(page?.confirmUrl && decodeURIComponent(page.confirmUrl).includes("Ana")));
     check("5. el .ics tiene la cita", (await getCallForIcs(a.token))?.startIso === first.startIso);
